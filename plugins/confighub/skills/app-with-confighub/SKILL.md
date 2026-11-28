@@ -9,10 +9,9 @@ The person asks for development work. Work from their app, files and delivery pa
 they do not need to know ConfigHub commands or roadmap names. The plugin already keeps
 its local record without a hub or account. Building an ordinary app does not require setup.
 
-For a recap, use any settings history supplied with the question alongside the
-working tree and Git history. For other recorded settings, run
-`"$CONFIGHUB_PLUGIN_PROGRAM" mini changes --summary` from the app folder. Match
-each reason to its own edit. If a change has no recorded reason, say so.
+For a recap or any question about why a setting has its current value (such as "Why is the cache on?"), check ConfigHub's recorded history first—use any history supplied with the question or run `"$CONFIGHUB_PLUGIN_PROGRAM" mini changes --why KEY` / `mini changes --summary` from the app folder before searching shell history or old transcripts. Match each reason to its own edit. If a change has no recorded reason, say so.
+
+Keep the person inside their chat session: run `cub mini preview --status` yourself instead of telling them to run CLI plumbing, and never mention `run-codex`, `owner launcher`, or internal terms like `base`, `Space`, `Unit`, or `change order` in Claude Code. Use plain words: `preview` (temporary test copy), `staging` (shared test copy), `production` (protected copy), and `shared defaults`.
 
 An explicit request to build an app **using ConfigHub**, or to attach ConfigHub, is already
 a setup choice. Complete that requested setup; do not replace it with plain files or ask
