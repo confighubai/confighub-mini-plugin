@@ -1,18 +1,21 @@
 # Rails on Fly
 
-Connect a Rails app that already runs on Fly. Give your agent a staging copy of its settings and review what goes to production.
+Connect a Rails app on Fly (or ask Claude to spin up a tiny test app first). Give your agent a staging copy of its settings and review what goes to production.
 
-## Connect and approve with two commands
+> **Don't have a Fly app deployed yet?** Ask Claude inside an empty folder:
+> *"Create a tiny 1-endpoint Rails app that reads `APP_SUPPORT_HOURS` (default `Weekdays`) from `[env]` in `fly.toml`, deploy it to a disposable Fly app with `flyctl`, and verify it responds."*
+> Or expand **Try it without a Fly account** below to run two local containers with Docker.
 
-Use Claude Code with the [ConfigHub plugin](../README.md#install) and the [current mini package](install-mini.md#the-current-release), a signed-in `flyctl`, and a `fly.toml` naming your disposable app. Use a Fly registry image and a readable setting such as `APP_SUPPORT_HOURS`. An app with several Machines takes the settings on each, one at a time, and a stopped standby stays stopped. A normal tagged deploy works when Fly reports the running image’s digest. Delivery uses that exact digest and stops if it cannot verify it.
+## Stay in Claude: connect, change staging, approve production
 
-1. **Connect.** In the app folder in Claude Code, type `/confighub:staging`. ConfigHub installs and starts the local hub if needed. **Start a new Claude Code session in the same folder** to pick up the agent’s key.
-2. **Ask for a change.** “Set `APP_SUPPORT_HOURS` to `Daily` in staging. Propose the same change for production and show me the approval command.” This updates the hub’s staging settings. The running Fly app still serves its old value.
-3. **Review and deliver.** In your own terminal, paste the printed approval command, such as `~/.confighub/mini/cub mini approve SPACE/ORDER`. On the first delivery you’ll confirm two things:
-   - **Approve the change.** Check the old and new values.
-   - **Authorize delivery.** Check the Fly app name. That permission applies to future delivery to the same app. Each production change still needs approval.
+Prerequisites: the [ConfigHub plugin](../README.md#install), a signed-in `flyctl` (`flyctl auth whoami`), and a `fly.toml` with at least one non-secret setting under `[env]` (for example `APP_SUPPORT_HOURS = "Weekdays"`). Delivery keeps your exact running Machine image digest and rolls settings across Machines one at a time while leaving stopped standbys stopped.
 
-When the command reports **Live on Fly**, check the new value in the running app. The sample Rails app exposes it at `/api/settings`. See [what ran on Fly](#testing).
+1. **Connect in Claude Code.** In the app folder, type `/confighub:staging`. ConfigHub installs and starts the local hub automatically and reads your Fly app's non-secret settings.
+2. **Load the staging-only key.** Open a fresh Claude Code chat in the same folder (Claude Code loads new folder permissions on startup, which locks Claude to staging-only writes for this app).
+3. **Ask Claude for a change:** *"Set `APP_SUPPORT_HOURS` to `Daily` in staging. Propose the same change for production and show me the approval command."* Staging updates immediately; your live Fly app still serves `Weekdays`.
+4. **Approve in your own terminal.** Because Claude cannot self-approve production, paste the single printed approval command (such as `~/.confighub/mini/cub mini approve SPACE/ORDER`) into your own terminal. On first delivery you'll confirm both the value diff and the Fly app name; future deliveries to the same app only ask you to approve each change.
+
+When the command reports **Live on Fly**, check the new value in the running app (the sample app exposes it at `/api/settings`). See [what ran on Fly](#testing).
 
 ## Use the starter for two Rails apps
 
@@ -41,6 +44,9 @@ docker run --rm --name rails-cart-example --env-file "$OUT/rails-cart.staging.en
 
 Once both start, read `/api/settings` on [port 3101](http://127.0.0.1:3101/api/settings) and [port 3102](http://127.0.0.1:3102/api/settings). Both should show `Daily`, with the separate values below. Stop the two containers with `docker stop rails-shop-example rails-cart-example`.
 </details>
+
+<details>
+<summary><strong>Manual CLI reference: connect two Rails apps &amp; deliver by hand</strong></summary>
 
 ## Connect the two apps
 
@@ -118,6 +124,8 @@ The command checks the approval before contacting Fly. It changes only the named
 To go back, propose the old settings as a new change. Wait for approval, then use the new order and revision in the same command. Anyone with Fly deploy access can still deploy directly; this check applies only to this command.
 
 If you created the disposable hub, run `cub mini uninstall --name rails-fly-example --delete-data` in the same terminal after your last check.
+
+</details>
 
 ## Testing
 
