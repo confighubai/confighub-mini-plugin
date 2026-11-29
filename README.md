@@ -17,7 +17,7 @@ package.json                              ├─▶ staging     (agent edits fre
 
 ## Install
 
-Install the **MIT-licensed plugin** once—works offline right away with zero background servers. A lightweight local hub (`cub mini`) auto-downloads only if you later ask for previews or staging/production separation.
+Install the **free, open-source plugin** once—works offline right away with zero background servers. A lightweight local hub (`cub mini`) auto-downloads only if you later ask for previews or staging/production separation.
 
 ```sh
 claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub
