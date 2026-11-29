@@ -9,8 +9,6 @@ budget_seconds: 240
 
 Your agent works in a Daytona sandbox that holds a clone of your app. Connect the app once from its folder, and your agent runs it in that sandbox with staging's settings. Production stays behind your approval, in the local hub on your machine or in a shared hub (on `confighub.com` or self-hosted) that cloud Daytona sandboxes can reach even when your laptop is asleep, so deleting the sandbox loses nothing.
 
-## Quick start
-
 **1-Screen Claude Code Card** — paste in Claude Code: *"Try a batch limit of 240 in my Daytona sandbox because the queue spiked, verify it, and propose it for production."*
 ```text
 ╭─ ConfigHub · Daytona sandbox handoff ──────────────────────────╮
@@ -20,6 +18,8 @@ Your agent works in a Daytona sandbox that holds a clone of your app. Connect th
 │                 └── your gate: cub mini approve APP            │
 ╰────────────────────────────────────────────────────────────────╯
 ```
+
+## Quick start
 
 You need: Claude Code with the [ConfigHub plugin](../../README.md#install), the `daytona` command signed in (`daytona login`), and a started sandbox that holds a copy of your app, as it does for your agent's work.
 
