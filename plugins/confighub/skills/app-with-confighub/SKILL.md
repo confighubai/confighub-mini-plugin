@@ -131,7 +131,10 @@ in a fenced code block so ConfigHub's role is immediately visible at a glance:
 
 Use that same card style for setting history (`file → key: old → new → asked: "..."`) and
 multi-app inheritance (`shared default → app-1, app-2 (with own overrides)`). Keep cards
-under 75 columns wide and never use internal jargon (`base`, `Space`, `Unit`, `change order`).
+under 75 columns wide, show only the tiers this app actually uses, and keep state markers
+strictly consistent: `⏳ waiting` = paused for a human decision (prod approval, starter
+upgrade, sandbox promotion, held command), `⚠ drifted` = 1:1 live host mismatch, and
+`✓ recorded` = cross-session memory. Never use internal jargon (`base`, `Space`, `Unit`, `change order`).
 Use that same line as the skill-use announcement; a separate technical skill-name update
 is unnecessary. Name the useful action the person asked for.
 The hooks also supply activity metadata and a reminder for recognised direct shell
