@@ -13,7 +13,7 @@ package.json                              ├─▶ staging     (agent edits fre
                                               └── 1:1 target: Fly / Vercel / K8s
 ```
 
-**[Install the plugin](#install)** · [5-min test in Claude](#try-one-setting) · [Sandboxes & real hosts](#sandboxes--real-hosts) · [Platform & GitOps teams](#add-only-what-you-need) · [Product overview](https://confighub.github.io/helm-expt/ai-agents/)
+**[Install the plugin](#install)** · [5-min test in Claude](#try-one-setting-5-minutes-stay-inside-claude) · [Sandboxes & real hosts](#sandboxes--real-hosts) · [Platform & GitOps teams](#add-only-what-you-need) · [Product overview](https://confighub.github.io/helm-expt/ai-agents/)
 
 ## Install
 
