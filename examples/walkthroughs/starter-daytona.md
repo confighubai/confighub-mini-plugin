@@ -26,7 +26,7 @@ You need: Claude Code with the [ConfigHub plugin](../../README.md#install), the 
 | | By hand | Ask your agent |
 |---|---|---|
 | Connect your app | `/confighub:staging` in the app's folder, in Claude Code | You type it yourself. |
-| Run it in your sandbox | `cub mini preview --staging --daytona SANDBOX` | "Run this app in my Daytona sandbox dev-box with staging's settings, and show me what it serves." |
+| Run it in your sandbox | `cub mini preview --staging --daytona SANDBOX` or `confighub mini exec --app APP --mode test --conn stripe=test:env://STRIPE_TEST_KEY --capture -- daytona exec -- CMD` | "Run this app in my Daytona sandbox dev-box in test mode, block live keys, and save tuned settings." |
 | Try a change | `cub mini set APP KEY=VALUE --variant staging --change-desc "Why"`, then run it again | "Try a batch limit of 240 in staging because the queue spiked, run it in the sandbox again, and propose it for production." |
 | Approve or refuse | `cub mini approve APP` or `cub mini refuse APP --reason "Why"` | You decide yourself. |
 | Reach from cloud sandboxes (shared hub) | `cub context create shared --server https://hub.confighub.com && cub --context shared auth login` (or your self-hosted hub URL), then copy the app up with `cub mini copy` | "Copy this app to my `shared` hub context so cloud Daytona sandboxes can reach staging without my laptop." |
