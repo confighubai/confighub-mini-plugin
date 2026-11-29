@@ -160,6 +160,17 @@ its rendered base becomes the base, and what each overlay changes becomes that c
 values; `cub mini upload` on the repository's folder takes a later change the same way. Then,
 from the folder above the app's:
 
+For a brand-new local-only app with no deployed host (for example a local prototype or
+greeting app), pass `--existing-baseline` so production starts in sync with no ceremony
+until the person intentionally proposes a production change:
+
+```
+cub mini adopt APP-FOLDER --existing-baseline
+```
+
+For an existing app attached to a live host (Vercel, Fly, Heroku, Kubernetes, VM), keep
+the initial production gate:
+
 ```
 cub mini adopt APP-FOLDER --dry-run
 cub mini adopt APP-FOLDER

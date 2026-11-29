@@ -4,7 +4,7 @@ disable-model-invocation: true
 allowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/bin/confighub":*)
 ---
 
-!`"${CLAUDE_PLUGIN_ROOT}/bin/confighub" mini changes --summary`
+!`"${CLAUDE_PLUGIN_ROOT}/bin/confighub" mini changes --summary --card`
 
 Show the record above verbatim in a code block. Follow it with one next step for the person to try in this chat.
 
