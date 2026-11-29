@@ -13,7 +13,7 @@ package.json                              ├─▶ staging     (agent edits fre
                                               └── 1:1 target: Fly / Vercel / K8s
 ```
 
-**[Install the plugin](#install)** · [5-min test in Claude](#try-one-setting) · [Sandboxes & real hosts](#sandboxes--real-hosts) · [Platform & GitOps teams](#add-only-what-you-need) · [Product overview](https://confighub.github.io/helm-expt/ai-agents/)
+**[Install the plugin](#install)** · [5-min test in Claude](#try-one-setting-5-minutes-stay-inside-claude) · [Sandboxes & real hosts](#sandboxes--real-hosts) · [Platform & GitOps teams](#add-only-what-you-need) · [Product overview](https://confighub.github.io/helm-expt/ai-agents/)
 
 ## Install
 
@@ -49,6 +49,14 @@ claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin
    ```
 
 ([Full five-minute guide](docs/try-the-plugin.md#try-it-in-five-minutes) · [Three guided exercises on the web](https://confighub.github.io/helm-expt/ai-agents/first-look.html))
+
+### How to read every ConfigHub card
+
+| State | Meaning | Action |
+|---|---|---|
+| `⏳ waiting` | Paused safely for **your decision** (prod approval, sandbox promotion, starter v2, upgrade) | Review & approve (`cub mini waiting --card`) |
+| `↻ syncing` / `⚠ drifted` | Live host delivery state or 1:1 mismatch against your approved config | Inspect 1:1 live check (`cub mini deliver --compare --card`) |
+| `✓ recorded` | Saved to cross-session memory (`~/.confighub` or hub) | No action needed |
 
 ## Sandboxes & real hosts
 
