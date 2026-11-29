@@ -11,6 +11,16 @@ Your agent works in a Daytona sandbox that holds a clone of your app. Connect th
 
 ## Quick start
 
+**1-Screen Claude Code Card** — paste in Claude Code: *"Try a batch limit of 240 in my Daytona sandbox because the queue spiked, verify it, and propose it for production."*
+```text
+╭─ ConfigHub · Daytona sandbox handoff ──────────────────────────╮
+│ ├── 1. sandbox  ● daytona/dev-box  BATCH_SIZE: 120 → 240 ✓     │
+│ ├── 2. teardown ✗ sandbox deleted  container & local disk wiped│
+│ └── 3. durable  ⏳ prod waiting    staging=240 · prod=120 (1:1)│
+│                 └── your gate: cub mini approve APP            │
+╰────────────────────────────────────────────────────────────────╯
+```
+
 You need: Claude Code with the [ConfigHub plugin](../../README.md#install), the `daytona` command signed in (`daytona login`), and a started sandbox that holds a copy of your app, as it does for your agent's work.
 
 | | By hand | Ask your agent |

@@ -11,6 +11,16 @@ Your app is built from its `Kraftfile` and already runs on Unikraft Cloud, with 
 
 ## Quick start
 
+**1-Screen Claude Code Card** — paste in Claude Code: *"Turn on the incident banner in Unikraft staging on the same image digest and propose it for production."*
+```text
+╭─ ConfigHub · Unikraft 1:1 rollover ────────────────────────────╮
+│ ├── staging     ✓ updated by agent   INCIDENT_BANNER="Delayed" │
+│ └── production  ⏳ waiting for you   INCIDENT_BANNER="Normal"  │
+│                 ├── 1:1 live target: Unikraft service (digest) │
+│                 └── your gate: cub mini approve APP            │
+╰────────────────────────────────────────────────────────────────╯
+```
+
 You need: Claude Code with the [ConfigHub plugin](../../README.md#install), the `unikraft` command signed in (`unikraft login`), and your app's folder, whose service runs one or more instances of an image pinned by digest.
 
 | | By hand | Ask your agent |
