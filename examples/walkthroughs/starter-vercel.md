@@ -8,18 +8,13 @@ live_budget_seconds: 1200
 -->
 # An app on Vercel, with production behind your approval
 Connect a Vercel app and keep a reason for every approved production setting. Try a personal Hobby project or use the local stand-in without a Vercel account.
-## Quick start
-
-**1-Screen Claude Code Card** — paste in Claude Code: *"Try a 30-second price cache in Vercel preview/staging for the sale and propose it for production."*
 ```text
 ╭─ ConfigHub · Vercel 1:1 live mapping ──────────────────────────╮
-│ ├── preview     ● Vercel preview     EDGE_CACHE_SECONDS=30 ✓   │
-│ ├── staging     ✓ updated by agent   EDGE_CACHE_SECONDS=30 ✓   │
-│ └── production  ⏳ waiting for you   EDGE_CACHE_SECONDS=60     │
-│                 ├── 1:1 live target: Vercel prod (fra1 kept)   │
-│                 └── your gate: cub mini approve ORDER          │
+│ ├── preview/staging ✓ EDGE_CACHE_SECONDS=30 (agent edits)      │
+│ └── production      ⏳ EDGE_CACHE_SECONDS=60 (cub mini approve)│
 ╰────────────────────────────────────────────────────────────────╯
 ```
+## Quick start
 
 You need: a [local hub](../../docs/install-mini.md) with starters switched on, and the app's folder linked to its Vercel project.
 
