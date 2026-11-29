@@ -1,19 +1,26 @@
-# Why not just Git, your hosting service or a rules file
+# Why not just Git, your hosting service, or a rules file?
 
-For anyone asking what ConfigHub replaces. [The front page](../README.md) tells the durable config story: why it is needed now, one setup becoming two apps, and how it differs from platform engineering. This page compares ConfigHub with the tools you already have, and shows one team using it across ten services.
+Developers already have Git, `.env` files, host dashboards, and `CLAUDE.md`. ConfigHub does not replace any of them—it fills the specific gap created when **ephemeral coding agents, sandboxes, and containers** change live configuration.
 
-## Why Git, your hosting service and a rules file are not enough
+## Ephemeral work vs. durable config
 
-- **Git** keeps a diff once someone commits. It shows nothing for a change nobody committed. If all you want is a reason in each commit message, one line in `CLAUDE.md` asks for that. ConfigHub keeps the reason by value, across sessions, and tells the next agent before it undoes one ([limits](limits.md)).
-- **Your hosting service's settings** keep the current value. They don't know what you asked your agent for, and an agent with your sign-in can change production there. ConfigHub sits beside your host: with Vercel or Fly, you try a setting in staging, and when you approve a production change the same command puts it live on the host ([Next.js on Vercel](nextjs-on-vercel.md)).
-- **A rule in `CLAUDE.md`** that says "ask first" is only a request. An agent that holds the keys can be talked past it ([an agent that can propose and cannot approve](../examples/walkthroughs/story-11-propose-not-approve.md)).
-- **Branch protection and CODEOWNERS** approve a commit, and they stay the gate when Argo CD or Flux deploys from Git. ConfigHub adds the reason for each value, and a pull-request check that names any value nobody approved ([an app Argo CD or Flux deploys](journeys/gitops-app.md)).
+```text
+EPHEMERAL (come and go)                    DURABLE (ConfigHub)
+───────────────────────────────────────    ──────────────────────────────────────────
+Claude / Codex chat   (forgets tomorrow) ┐
+Local preview         (temp local port)  ├──▶ ConfigHub (local, cloud, or self-host)
+Daytona sandbox       (deleted!)         │    ├── settings + exact reason ("why")
+Unikraft / Fly / Vercel (redeployed)     ┘    ├── shared defaults → staging / prod
+                                              └── 1:1 production gate (human approves)
+```
 
-## One team, many apps, many agents
+- **Git** records committed diffs. It shows nothing for gitignored `.env` files, untracked tweaks, or settings tuned inside a disposable cloud sandbox before teardown. ConfigHub stores the reason alongside each setting value across sessions ([limits](limits.md)).
+- **Your host's env var UI** (Vercel, Fly, Heroku, Unikraft) holds the latest value, not *why* an agent changed it—and a shared host login lets an agent modify production directly. ConfigHub maps each production config **1:1** to its live host target so your agent updates staging freely while production waits (`⏳`) for your approval ([Next.js on Vercel](nextjs-on-vercel.md) · [Rails on Fly](rails-on-fly.md)).
+- **A rule in `CLAUDE.md`** that says "ask before touching production" is only a prompt hint. A ConfigHub hub enforces the boundary cryptographically: the agent's scoped key is refused by the server if it tries to self-approve production ([propose, not approve](../examples/walkthroughs/story-11-propose-not-approve.md)).
+- **Branch protection and CODEOWNERS** remain your gate when Argo CD or Flux deploys from Git. ConfigHub sits beside them to record *why* each rendered value changed and verify every cluster's live state 1:1 against approved revisions ([Argo CD / Flux guide](journeys/gitops-app.md)).
 
-Priya's platform team looks after ten services, and coding agents change their configuration.
+## When a team grows (many apps, many agents)
 
-1. **One base for all ten.** The team keeps the settings every service shares in one base, and each service keeps the few values it sets itself. When the team changes the base once, every service takes the change, and no service's own values are touched ([one base for every service](../examples/walkthroughs/story-24-company-base.md)).
-2. **Agents propose, and a person approves.** Each agent has a key of its own. It proposes Friday's change, it is refused when it tries to approve it, and production changes only when Priya says yes ([propose, not approve](../examples/walkthroughs/story-11-propose-not-approve.md)).
-3. **A yes in Slack counts only when it is hers.** Priya is told in the thread where the work was asked for, and her Approve there records the approval as hers. An agent relaying "Priya said yes" approves nothing ([approve from Slack](../examples/walkthroughs/story-22-priya-slack.md)).
-4. **What is running, and why.** For an app Argo CD deploys, the team sees Git, the hub and the cluster side by side, and sorts each difference into deliberate, drift, or Git out of date ([Git, the hub and what is running](../examples/walkthroughs/story-09-git-hub-and-running.md)).
+1. **Shared defaults without copy-paste drift:** Keep shared settings (timeouts, log levels, security rules) in one linked starter while every app keeps its own overrides. Updating the starter once propagates cleanly across apps ([shared defaults across services](../examples/walkthroughs/story-24-company-base.md)).
+2. **Named human approvals:** Agents propose; named owners approve via Terminal, GitHub PRs, or Slack (an agent relaying "owner said yes" approves nothing: [approve from Slack](../examples/walkthroughs/story-22-priya-slack.md)).
+3. **1:1 live drift visibility:** Compare Git, approved ConfigHub state, and what is actually running on the host or cluster side by side ([Git, hub, and running state](../examples/walkthroughs/story-09-git-hub-and-running.md)).

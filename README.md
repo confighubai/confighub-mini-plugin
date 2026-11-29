@@ -1,113 +1,96 @@
-# Build your app with your agent. Keep it easy to change.
+# ConfigHub for Claude Code & Codex
 
-Ask Claude or Codex to build an app, or start with one you already run. Try your next idea in a preview. Decide what goes live. When you build a second app, give it the setup that worked for the first.
+Safe previews, settings history, and production approvals—right inside your coding agent.
 
-ConfigHub remembers which settings worked, why you chose them, and which ones each app keeps for itself. Start on your laptop. There’s no platform to build first.
+**Git** tracks committed code. **Claude or Codex** edits files and runs commands. **ConfigHub** holds the durable settings above ephemeral chats, sandboxes, and deploys—with the exact reason each value changed, a 1:1 mapping to your live production host, and an approval gate your agent cannot bypass.
 
-A **hub** is a ConfigHub server and database that stores your app’s settings, the reason for each value, and who approved each change — on your laptop (the local hub, `confighub mini`), hosted on confighub.com, or self-hosted in your own cluster.
+```text
+Git (your code)          ConfigHub (settings + reasons + 1:1 live mapping)
+─────────────────────    ────────────────────────────────────────────────────────
+server.js                shared defaults ─┬─▶ preview     (temp local test copy)
+package.json                              ├─▶ staging     (agent edits freely)
+                                          └─▶ production  ⏳ waits for YOUR yes
+                                              └── 1:1 target: Fly / Vercel / K8s
+```
 
-**[Install the plugin](#install)** · [Start in my app](#try-one-setting) · [Build my first app](#build-my-first-app)
+**[Install the plugin](#install)** · [5-min test in Claude](#try-one-setting) · [Sandboxes & real hosts](#sandboxes--real-hosts) · [Platform & GitOps teams](#add-only-what-you-need) · [Product overview](https://confighub.github.io/helm-expt/ai-agents/)
 
 ## Install
 
-Run these two commands in Terminal for **Claude Code**, then open a fresh `claude` session in your app folder:
+Install the **MIT-licensed plugin** once—works offline right away with zero background servers. A lightweight local hub (`cub mini`) auto-downloads only if you later ask for previews or staging/production separation.
 
 ```sh
-claude plugin marketplace add confighubai/confighub-mini-plugin
-claude plugin install confighub@confighub
+claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub
 ```
 
 <details>
-<summary><strong>Using Codex CLI or standalone local hub?</strong></summary>
+<summary><strong>Using Codex CLI, standalone local hub, or already a team?</strong></summary>
 
 - **Codex CLI:** run `curl -sSfL https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/install-codex.sh | bash`, then `/hooks` in Codex to approve ConfigHub hooks ([Codex setup](docs/codex.md#set-it-up)).
-- **Standalone local hub (no coding agent):** [install `confighub mini` on its own](docs/install-mini.md).
+- **Standalone local hub (no coding agent):** [install `confighub mini` on its own](docs/install-mini.md) (SHA-256 checksums included).
+- **Already a team or regulated org?** Start directly on a **shared hub** (`confighub.com` or [self-hosted Helm + OIDC/SSO](docs/self-hosted-helm.md)) so full audit history lives in one place from day 1.
 </details>
 
-## Try it
+## Try one setting (5 minutes, stay inside Claude)
 
-### Try one setting
-
-1. In a throwaway Git folder, start a fresh `claude` (or `codex`) session:
-   ```sh
-   mkdir try-confighub && cd try-confighub && git init -q &&
-     printf 'CACHE=off\n' > .env && git add -f .env
+1. Open `claude` in any folder (uses `app-config.json` so strict `.env` permission rules never block you) and ask:
+   ```text
+   Create app-config.json with {"cache": false}, then turn cache to true for Saturday’s sale and leave it uncommitted.
    ```
-2. Ask: `Set CACHE=on in .env for Saturday’s sale. Leave it uncommitted.`
-   Look for **ConfigHub plugin** at the end of the turn (`CACHE off → on`, quoting your request).
-3. Open a fresh chat in the same folder and ask: `Why is the cache on?`
-   It recovers `"for Saturday’s sale"` before you commit. ([Full five-minute guide](docs/try-the-plugin.md#try-it-in-five-minutes))
+2. Open a fresh `claude` chat in the same folder and ask `Why is the cache on?` (or type `/confighub:why cache`):
+   ```text
+   ╭─ ConfigHub · Why cache changed ───────────────────────────────────────╮
+   │ └── app-config.json · cache (true in the file now)                    │
+   │     ├── false → true  session sess-1                                  │
+   │     └── asked: "Create app-config.json ... for Saturday’s sale..."    │
+   ├───────────────────────────────────────────────────────────────────────┤
+   │ recorded locally in ~/.confighub (offline, no hub needed)             │
+   ╰───────────────────────────────────────────────────────────────────────╯
+   ```
 
-### Try a change in my app (local hub + preview)
+([Full five-minute guide](docs/try-the-plugin.md#try-it-in-five-minutes) · [Three guided exercises on the web](https://confighub.github.io/helm-expt/ai-agents/first-look.html))
 
-In a Node app reading its heading from `.env`, ask your agent:
+## Sandboxes & real hosts
 
-```text
-Show me my app as it is and a local preview with the heading “Evening collection.” Give me both links and keep the preview running for tomorrow.
-```
+ConfigHub pairs with ephemeral runtimes and real hosts—keeping what survives after a chat closes, a sandbox is deleted, or a container redeploys:
 
-First local setup downloads the local hub once ([package size](docs/install-mini.md#the-current-release)) and runs two `127.0.0.1` processes (ConfigHub + PostgreSQL, no Docker); remove anytime with `cub mini uninstall --delete-data`. [Existing app guide](docs/journeys/existing-app.md#run-a-preview-of-my-app)
-
-### Build my first app
-
-In an empty Git folder, ask:
-
-```text
-Build a small Node app for my neighborhood market. Give it a heading I can change in .env, run it locally and give me the link.
-```
-
-Then ask for a preview heading or start a second app from the first. [New app guide](docs/journeys/new-app.md) · [Three things to try first](https://confighub.github.io/helm-expt/ai-agents/first-look.html)
+| Pattern | What is isolated | What ConfigHub makes durable | Guide |
+|---|---|---|---|
+| **Local settings preview** | App settings + local port *(not your external DB)* | Preview settings + reason survive across fresh chats | [Local preview](docs/journeys/existing-app.md#run-a-preview-of-my-app) |
+| **Daytona cloud sandbox** | Disposable cloud container/VM | Winning setting + reason survive **after the sandbox is deleted** | [Daytona](examples/walkthroughs/starter-daytona.md) |
+| **Unikraft microVM** | Same immutable image in staging & prod | 1:1 gated config rollover when you approve | [Unikraft](examples/walkthroughs/starter-unikraft.md) |
+| **Vercel / Fly / Heroku** | Staging vs. live production host | Agent updates staging; production waits (`⏳`) for your approval | [Vercel](docs/nextjs-on-vercel.md) · [Fly](docs/rails-on-fly.md) · [Heroku](docs/heroku.md) |
 
 ## Add only what you need
 
 | Moment | What you use | Guide |
 |---|---|---|
-| Inspect an unfamiliar repo (read-only) | `/confighub:inventory` | [Inventory](docs/inventory.md) |
+| Inspect an unfamiliar GitOps repo (read-only, no install needed) | `/confighub:inventory` | [Inventory](docs/inventory.md) |
 | Review agent PRs on GitHub | [PR review Action](review/README.md) | [Git & GitHub](docs/git-and-github.md) |
-| Staging + gated production (local hub) | `/confighub:staging` | [Vercel](docs/nextjs-on-vercel.md) · [Fly](docs/rails-on-fly.md) · [Heroku](docs/heroku.md) · [Unikraft](examples/walkthroughs/starter-unikraft.md) |
-| Team, CI, or self-hosted SSO audit | Shared hub (`confighub.com` or Helm) | [Self-hosted Helm](docs/self-hosted-helm.md) · [PR audit hub](examples/walkthroughs/tool-record-pr-hub.md) |
+| Staging + gated production (1:1 live host delivery) | `/confighub:staging` | [Vercel](docs/nextjs-on-vercel.md) · [Fly](docs/rails-on-fly.md) · [Heroku](docs/heroku.md) · [Unikraft](examples/walkthroughs/starter-unikraft.md) |
+| Team, CI, or self-hosted Helm + OIDC/SSO audit hub | Shared hub (`confighub.com` or Helm) | [Self-hosted Helm](docs/self-hosted-helm.md) · [PR audit hub](examples/walkthroughs/tool-record-pr-hub.md) |
 
-See all 11 steps in [Add only what you need, step by step](docs/add-as-you-grow.md).
-
-<details>
-<summary><strong>Why durable config matters with coding agents</strong></summary>
-
-1. **A fresh session can explain yesterday’s change.** If you turned on caching for a sale, your next agent finds that request alongside the edit.
-2. **Prompts alone don’t protect production.** A hub gives the agent a scoped key: free to update `staging`, refused by the server if it tries to approve `live`.
-3. **Templates rot after day one; linked setups stay live.** Shared fixes flow from a base or [starter](docs/starters.md) to every linked app while each keeps its own overrides ([Alice ships it, Bob hardens it](examples/walkthroughs/story-25-alice-bob-hardened.md) · [Why not just Git?](docs/why-durable-config.md)).
-
-ConfigHub does not host or run your app—your cluster, VM, Vercel, or Fly.io still does. ([Product overview](https://confighub.github.io/helm-expt/ai-agents/))
-</details>
+ConfigHub never replaces Git, your host, or Argo CD / Flux—they still run and deliver your app. ([Why not just Git?](docs/why-durable-config.md) · [All 11 steps](docs/add-as-you-grow.md))
 
 ## Commands in Claude Code
 
 ```text
-/confighub:changes        what agents changed, and why
-/confighub:why LOG_LEVEL  every change to one setting, and what was asked each time
-/confighub:inventory      what this repository deploys, and what deploys it
+/confighub:status         ASCII card of recorded history, staging/prod mode & waiting gates
+/confighub:why LOG_LEVEL  ASCII trace of every change to one setting and what was asked
+/confighub:changes        ASCII summary of what agents changed in this folder and why
+/confighub:staging        connect this folder for staging + approval-gated production
+/confighub:inventory      read-only map of what this GitOps repository deploys
 /confighub:permissions    what your agents may run
 /confighub:checks         how closely MCP tool calls are watched
-/confighub:to-hub         copy the record into a hub
-/confighub:staging        a staging and a production copy for this app
-/confighub:start-from APP start this app from another app in the hub
+/confighub:to-hub         copy recorded history into a hub
+/confighub:start-from APP start a new app inheriting shared defaults from an existing app
 ```
 
-`cub` is ConfigHub’s CLI; `cub mini` wraps common multi-step `cub` operations into single commands for local or shared hubs ([`cub mini` and plain `cub`](docs/cub-mini-and-cub.md)).
+`cub` is ConfigHub’s CLI for any hub (hosted or self-hosted); `cub mini` is its local-hub helper subcommand ([`cub mini` and plain `cub`](docs/cub-mini-and-cub.md)).
 
-## Documentation & stacks
+## Licensing, security & downloads
 
-- **Browse:** [Docs index](docs/README.md) · [Walkthroughs](examples/walkthroughs/README.md) · [Security (plugin)](docs/security.md) · [Security (hub)](docs/security-hub.md) · [Limits](docs/limits.md) · [Instructions for AI agents](AGENTS.md)
-- **Web guide:** [ConfigHub for Coding Agents](https://confighub.github.io/helm-expt/ai-agents/) · [Kubernetes Workshop](https://confighub.github.io/helm-expt/site/index.html)
-
-<details>
-<summary><strong>All supported runtimes, hosts &amp; integrations</strong></summary>
-
-- **Hosts & runtimes:** [Web (`.env`)](examples/walkthroughs/starter-web.md) · [Vercel](examples/walkthroughs/starter-vercel.md) · [Next.js on Vercel](docs/nextjs-on-vercel.md) · [Heroku](docs/heroku.md) · [Rails on Fly](docs/rails-on-fly.md) · [AWS Parameter Store](examples/walkthroughs/starter-parameter-store.md) · [Argo CD](examples/walkthroughs/starter-kustomize-argocd.md) · [Flux](examples/walkthroughs/starter-kustomize-flux.md) · [Temporal worker](examples/walkthroughs/starter-temporal-worker.md) · [Daytona](examples/walkthroughs/starter-daytona.md) · [Unikraft](examples/walkthroughs/starter-unikraft.md) · [Linux VM](docs/vm.md) · [Bundled inside software](docs/journeys/bundled.md)
-- **Integrations:** Git/GitHub, Vault, Sigstore, SPIFFE, OpenTelemetry, [Entire](docs/entire.md), MCP servers, [Codex](docs/codex.md) ([all integrations](docs/integrations.md))
-</details>
-
-## Open, and yours to extend
-
-- **MIT-licensed plugin** ([LICENSE](LICENSE); third-party notices in [`plugins/confighub/THIRD_PARTY_LICENSES.txt`](plugins/confighub/THIRD_PARTY_LICENSES.txt); [contributing](CONTRIBUTING.md)).
-- **Plain-YAML starters & open SDKs:** [Write a starter](docs/write-a-starter.md) · [UI](https://github.com/confighub/ui) · [Go SDK](https://github.com/confighub/sdk) · [JS SDK](https://github.com/confighub/js-sdk) · [Server docs](https://docs.confighub.com).
-- **Standalone local hub binary:** Free, no account required — **[download the current release](docs/install-mini.md#the-current-release)**.
+- **Open source (MIT):** Plugin, hooks, YAML starters ([LICENSE](LICENSE)), [Web UI](https://github.com/confighub/ui), [Go SDK](https://github.com/confighub/sdk), [JS SDK](https://github.com/confighub/js-sdk).
+- **Local hub binary (`confighub mini`):** Free to use, closed-source binary (no account or Docker; [SHA-256 download](docs/install-mini.md#the-current-release)). Remove anytime with `cub mini uninstall --delete-data`.
+- **Shared / Enterprise hub:** Hosted on [confighub.com](https://docs.confighub.com) or self-hosted via [Helm + OIDC/SSO](docs/self-hosted-helm.md).
+- **Security & limits:** [Security (plugin)](docs/security.md) · [Security (hub)](docs/security-hub.md) · [Limits](docs/limits.md) · [Docs index](docs/README.md) · [Walkthroughs](examples/walkthroughs/README.md) · [Kubernetes Workshop](https://confighub.github.io/helm-expt/site/index.html)
