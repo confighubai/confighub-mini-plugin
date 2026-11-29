@@ -11,11 +11,12 @@ You run a web app wired to Stripe, Supabase, and Resend Mail. Keep `STRIPE_MODE=
 
 ## Quick start
 
-You need: the [local hub](../../docs/install-mini.md), unpacked, with starters switched on (`starters/stripe.yaml`, `starters/supabase.yaml`, `starters/resend-mail.yaml`).
+You need: the [local hub](../../docs/install-mini.md), unpacked, with starters switched on (`starters/stripe.yaml`, `starters/supabase.yaml`, `starters/resend-mail.yaml`, plus `starters/openai.yaml` and `starters/nono.yaml` shipped in `0.11.1-mini.48`).
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Connect the app | `cub mini adopt shop-addons` | "Connect shop-addons with the Stripe, Supabase, and Resend starters; keep staging in test/sandbox mode and hold production for my approval." |
+| Connect the app | `cub mini adopt shop-addons` | "Connect shop-addons with Stripe, Supabase, Resend, or OpenAI starters; keep staging in test/sandbox mode and hold production for my approval." |
+| Guard a sandbox run | `confighub mini exec --app shop-addons --mode test --conn stripe=test:env://STRIPE_TEST_KEY --capture -- CMD` | "Boot my test command in `--mode test`, refuse any live keys, and capture tuned settings." |
 | Change a setting | Edit `shop-addons/.env`, then `cub mini upload shop-addons --change-desc "Raise mail rate limit for launch"` | "Raise MAIL_RATE_LIMIT_PER_MIN from 30 to 120 for launch and hold production for my approval." |
 | Approve production | `cub mini approve BASE/ORDER` (step 4) | You approve it yourself. |
 | Undo | `cub mini rollback shop-addons-live --change-order BASE/ORDER --reason "Return to 30/min after launch"` | "Undo the mail rate limit increase in production; return to 30 per minute." |
