@@ -75,7 +75,6 @@ ConfigHub never replaces Git, your host, or Argo CD / Flux—they still run and 
 ## Commands in Claude Code
 
 ```text
-/confighub:status         ASCII card of recorded history, staging/prod mode & waiting gates
 /confighub:why LOG_LEVEL  ASCII trace of every change to one setting and what was asked
 /confighub:changes        ASCII summary of what agents changed in this folder and why
 /confighub:staging        connect this folder for staging + approval-gated production
