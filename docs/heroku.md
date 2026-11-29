@@ -35,15 +35,22 @@ Step 1 reports how many settings it left on Heroku.
 
 ### Read-only compare first (no hub installed)
 
-Diff Heroku against Fly or Vercel without installing a hub or changing either host:
+Diff Heroku against Fly or Vercel without installing or starting a local hub, and without changing either host. Uses the `confighub` binary bundled with the [Claude Code / Codex plugin](../README.md#install) (or `cub` if you already have the CLI installed):
 
 ```sh
+# In Claude Code, simply ask:
+# "Compare my Heroku app HEROKU_APP with Fly app FLY_APP without changing anything."
+# Or run directly in Terminal:
 cub mini deliver --compare --heroku HEROKU_APP --fly FLY_APP
 # or, after `vercel link` in the app's folder:
 cub mini deliver --compare --heroku HEROKU_APP --vercel PROJECT
 ```
 
 Writes nothing, never prints credential values, and prints missing/differing non-secret vars plus a safe credential copy command.
+
+### Moving staging off Heroku too
+
+Once production is live on Fly or Vercel, connect a separate staging app on the new host (e.g., `FLY_STAGING_APP` or Vercel Preview environment) and run `/confighub:staging` in that folder—or copy the same staging vars via `cub mini deliver --compare --heroku HEROKU_STAGING_APP --fly FLY_STAGING_APP` before retiring your Heroku pipeline.
 
 ### Managed move with approvals (with the hub)
 
