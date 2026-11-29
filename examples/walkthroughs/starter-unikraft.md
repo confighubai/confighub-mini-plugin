@@ -9,8 +9,6 @@ budget_seconds: 600
 
 Your app is built from its `Kraftfile` and already runs on Unikraft Cloud, with one or several instances. Connect that service as it is, let your coding agent change staging, and approve each production change. Approving rolls the service over to new instances of the same image with the approved settings, so no image is rebuilt.
 
-## Quick start
-
 **1-Screen Claude Code Card** — paste in Claude Code: *"Turn on the incident banner in Unikraft staging on the same image digest and propose it for production."*
 ```text
 ╭─ ConfigHub · Unikraft 1:1 rollover ────────────────────────────╮
@@ -20,6 +18,8 @@ Your app is built from its `Kraftfile` and already runs on Unikraft Cloud, with 
 │                 └── your gate: cub mini approve APP            │
 ╰────────────────────────────────────────────────────────────────╯
 ```
+
+## Quick start
 
 You need: Claude Code with the [ConfigHub plugin](../../README.md#install), the `unikraft` command signed in (`unikraft login`), and your app's folder, whose service runs one or more instances of an image pinned by digest.
 

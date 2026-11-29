@@ -9,8 +9,6 @@ budget_seconds: 550
 
 Argo CD already deploys your Kustomize app from Git. Move delivery to ConfigHub’s OCI gateway without replacing the running pods, then verify which approved revision Argo CD actually syncs. Try it in a local kind cluster with the real controller before using it on your own app.
 
-## Quick start
-
 **1-Screen Claude Code Card** — Direct-push vs. Gated-OCI (paste in Claude Code: *"Allow 250 orders/min for the holiday sale; I'll approve production myself."*):
 ```text
 ╭─ ConfigHub · Argo CD Gated-OCI ────────────────────────────────╮
@@ -20,6 +18,8 @@ Argo CD already deploys your Kustomize app from Git. Move delivery to ConfigHub�
 │ └── Argo CD     ✓ 1:1 cluster sync   zero pod restarts on cut  │
 ╰────────────────────────────────────────────────────────────────╯
 ```
+
+## Quick start
 
 You need: the [local hub](../../docs/install-mini.md), Docker, `kind`, `kubectl`, Git and Python 3. Step 1 makes a local kind cluster with Argo CD.
 
