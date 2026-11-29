@@ -110,12 +110,28 @@ the source app unchanged; seed settings from its base, with the new app's own va
 and never copy source credentials. Say when placement, adoption or a new session is still
 needed. Do not stop at suggested commands when the files can be prepared safely.
 
-## Make ConfigHub activity visible
+## Make ConfigHub activity visible with compact ASCII cards
 
 Before a meaningful ConfigHub action, give one short **ConfigHub:** line in visible
 commentary, with the action and target. Group related commands; do not announce every
-individual setting. For example: "ConfigHub: proposing the memory change for api live;
-it will wait for your approval."
+individual setting.
+
+When reporting a ConfigHub result to the person—why a setting changed, running preview
+vs. staging vs. production status, shared defaults inherited across two apps, or a
+production change waiting for approval—include a compact rounded-box ASCII tree card
+in a fenced code block so ConfigHub's role is immediately visible at a glance:
+
+```text
+╭─ ConfigHub · <app or topic> ──────────────────────────────╮
+│ ├── preview     ● http://127.0.0.1:49210  GREETING="Warm" │
+│ ├── staging     ✓ updated by agent        GREETING="Hi"   │
+│ └── production  ⏳ waiting for approval   GREETING="Hi"   │
+╰───────────────────────────────────────────────────────────╯
+```
+
+Use that same card style for setting history (`file → key: old → new → asked: "..."`) and
+multi-app inheritance (`shared default → app-1, app-2 (with own overrides)`). Keep cards
+under 75 columns wide and never use internal jargon (`base`, `Space`, `Unit`, `change order`).
 Use that same line as the skill-use announcement; a separate technical skill-name update
 is unnecessary. Name the useful action the person asked for.
 The hooks also supply activity metadata and a reminder for recognised direct shell
