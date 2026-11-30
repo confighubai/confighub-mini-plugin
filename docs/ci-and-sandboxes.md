@@ -50,3 +50,11 @@ For example, asked to roll out a new image to every environment, the agent took 
 See [ci/agent-proposes.yml](../ci/README.md#an-agent-in-ci-that-proposes-and-a-person-who-approves). This runs on the organization's shared hub. The agent has a key of its own. With it, the agent can change the base, which is the version of the configuration you change, and ask for approval. It can never approve. The person you name approves in ConfigHub, and Argo CD or Flux deploys the change. The words are explained in [approvals](approvals.md).
 
 It works from GitHub against a shared hub on confighub.com. For example, the agent proposes 3 replicas, production stays at 2 until the approval, and runs 3 a few seconds after it.
+
+## Guarding sandbox boot with `mini exec` and `.confighub/connections.yaml`
+
+For local `nono` containers, Daytona sandboxes, or CI test runners where live production credentials must never enter the environment:
+
+- Declare typed connections in `.confighub/connections.yaml` (`env://VAR`, `1password://vault/item`, `vault://path#field`, or host-only `host://...`) and pass `--mode test` or `--env sandbox|staging`: `confighub mini exec --app shop --mode test --connections .confighub/connections.yaml --capture -- CMD`.
+- Any resolved key starting with `sk_live_`, `rk_live_`, `pk_live_`, or pointing at `mode: prod`, fails before the child process boots.
+- With `--capture`, tuned non-secret changes survive sandbox exit: they propose into `cub mini waiting --card` when the folder is attached to a hub, or save locally in `~/.confighub` (`confighub mini exec --list`) until you attach. See the [nono + Daytona safe sandbox guide](../examples/walkthroughs/tool-nono-daytona.md).
