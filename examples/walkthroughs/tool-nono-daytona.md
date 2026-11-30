@@ -13,7 +13,7 @@ Run agents autonomously inside `nono` or Daytona without exposing live productio
 **1-Screen Claude Code Card** — paste in Claude Code: *"Lock `STRIPE_MODE=test`, boot my test suite inside a test-mode sandbox with `.confighub/connections.yaml`, block any live keys before execution, and propose any tuned batch settings into `waiting`."*
 ```text
 ╭─ ConfigHub · Safe sandbox mode (nono + Daytona) ──────────────────────╮
-│ ├── 1. locks    ✓ mini lock STRIPE_MODE   (PreToolUse keeps it test)  │
+│ ├── 1. locks    ✓ mini lock STRIPE_MODE   (before-edit guard keeps it test) │
 │ ├── 2. boot     ✓ --mode test             sk_live_* & prod blocked    │
 │ ├── 3. OS box   ✓ nono + Daytona          host prod files unreadable  │
 │ └── 4. capture  ⏳ waiting for you        tuned diffs saved on exit   │
@@ -70,7 +70,7 @@ The ConfigHub plugin binary (`confighub` on your plugin `bin` path), `jq` or `py
    YAML
    ```
 
-2. Lock critical safety settings locally so coding-agent `PreToolUse` hooks block any overwrite until you explicitly unlock them:
+2. Lock critical safety settings locally so coding-agent before-edit hooks block any overwrite until you explicitly unlock them:
    <!-- run: lock -->
    ```sh
    confighub mini lock STRIPE_MODE --reason "Keep sandbox runs in Stripe test mode"
@@ -121,7 +121,7 @@ Never pass a `prod` secret reference or `sk_live_`, `rk_live_`, or `pk_live_` cr
 <!-- next-step boundary=same-tier: connect a hub to track staging and production | Want captured sandbox changes to land directly in an approval-gated Decision Inbox? -->
 <!-- arms: a -->
 
-This proves: a developer can lock safety keys in `PreToolUse`, resolve typed service connections from `.confighub/connections.yaml`, block live production credentials before sandbox boot, and retain scrubbed configuration diffs after an ephemeral sandbox exits without sending credentials to the hub.
+This proves: a developer can lock safety keys before edits, resolve typed service connections from `.confighub/connections.yaml`, block live production credentials before sandbox boot, and retain scrubbed configuration diffs after an ephemeral sandbox exits without sending credentials to the hub.
 
 <!-- results:begin -->
 
