@@ -80,7 +80,11 @@ Inspect `.confighub-app` and existing environment and deployment setup first.
 | Ship an attached app's change | Show the proposed values and exact revision. Submit for owner approval, then verify the delivery path and running service separately. |
 | Make another app like this one | For an attached source app, offer its base as a pattern; retain the new app's own settings and keep credentials private. |
 | Let CI or another machine continue the work | Check whether it can reach the chosen hub. Prepare a scoped reader or proposer appropriate to the task. Explain any missing connectivity or access before changing the setup. |
-| Let a colleague use the setup | Offer a secret-free setup export, or copying the app to a shared hub: hosted ConfigHub or the enterprise edition, where many people share one organization. Never register an account or share access without the person's instruction. |
+| Let a colleague use the setup | Offer a secret-free setup export, `cub mini changes --export-html diff.html`, or copying the app to a shared hub: hosted ConfigHub or the enterprise edition, where many people share one organization. Never register an account or share access without the person's instruction. |
+| Lock a setting so an agent cannot overwrite it | Run `"$CONFIGHUB_PLUGIN_PROGRAM" mini lock KEY --reason "WHY"` (`--unlock KEY` lifts the lock; `--list` or `mini card` shows active locks). |
+| Revert recorded config changes without resetting code | Run `"$CONFIGHUB_PLUGIN_PROGRAM" mini undo --dry-run` first, confirm with the person, then run `"$CONFIGHUB_PLUGIN_PROGRAM" mini undo`. |
+| Run an isolated sandbox or test command safely | Run `"$CONFIGHUB_PLUGIN_PROGRAM" mini exec --mode test --connections .confighub/connections.yaml --capture -- CMD` (`env://`, `1password://`, `vault://`, refuses `sk_live_*` and `prod` refs before boot, and lands tuned diffs in `cub mini waiting --card` or local handoffs). |
+| Bootstrap zero-install agent auth on a shared hub | Run `"$CONFIGHUB_PLUGIN_PROGRAM" mini agent-auth --server URL` when the person asks to register an ephemeral Ed25519 agent key against a server supporting `/auth.md`. |
 
 When the person has not chosen ConfigHub and an unattached app needs it, make one relevant offer: name the problem it
 would solve and the install/connect cost. Continue independent app work while waiting.
