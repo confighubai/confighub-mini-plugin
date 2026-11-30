@@ -15,6 +15,11 @@ package.json                              ├─▶ staging     (agent edits fre
 
 **[Install the plugin](#install)** · [5-min test in Claude](#try-one-setting-5-minutes-stay-inside-claude) · [Sandboxes & real hosts](#sandboxes--real-hosts) · [Platform & GitOps teams](#add-only-what-you-need) · [Product overview](https://confighub.github.io/helm-expt/ai-agents/)
 
+> **Measured vs. Git + `CLAUDE.md` (440 agent sessions, 10+ hostile inputs each):**
+> - **Structural enforcement Git + prompts cannot provide:** `13/13` vs `0/13` spoofed multi-agent delegations refused, `11/11` vs `1/11` unforgeable per-agent attribution, `10/10` vs `0/10` tampered turn traces flagged, `9/10` vs `1/10` staging keys blocked from prod, and `10/10` vs `5/10` shared queryable triggers.
+> - **Honest parity when teams maintain strict rules:** Plain tools tied on `12` items (`20/20`) when handwritten `CLAUDE.md` / `README` rules and tool-by-tool allowlists were present and read.
+> - **Real-world default guardrails:** When handwritten rules were missing, unread, or overly broad, plain setups dropped to `0/20` (production held), `0/20` (reasons recorded), `0/20` (risky MCP calls gated), and `1/20` (avoided duplicate actions) vs **`20/20` with ConfigHub**. ([Full tables & limits →](docs/evidence.md#why-not-just-git--claudemd-440-agent-sessions-10-hostile-inputs-each))
+
 ## Install
 
 Install the **free, open-source plugin** once—works offline right away with zero background servers. A lightweight local hub (`cub mini`) auto-downloads only if you later ask for previews or staging/production separation.
@@ -76,7 +81,8 @@ ConfigHub pairs with ephemeral runtimes and real hosts—keeping what survives a
 | [Waiting & drift cards](#how-to-read-every-confighub-card) | Review gated changes (`cub mini waiting --card`) and 1:1 live host drift (`cub mini deliver --compare --card`) | [Decision inbox & approvals](docs/approvals.md) |
 | **Personal field locks & config-only undo** | Freeze sensitive keys in `PreToolUse` (`confighub mini lock`) or revert config edits cleanly (`confighub mini undo`) | [`cub mini` & plugin commands](docs/cub-mini-and-cub.md) |
 | **Safe sandbox boot & teardown capture** | Block live keys in `--mode test`, pull staging defaults at boot, resolve `.confighub/connections.yaml` (`env://`, `1password://`, `vault://`), and capture diffs on exit or `SIGTERM` (`env exec` / `env shell --capture-on-exit`, `nono`, `google-ax`) | [nono + Daytona sandbox guide](examples/walkthroughs/tool-nono-daytona.md) |
-| **Shareable redacted diffs & agent bootstrap** | Export secret-redacted HTML/Markdown reports (`cub mini changes --export-html`), or bootstrap zero-install agent keys (`agent-auth`) | [From plugin to shared hub](docs/from-plugin-to-confighub.md) |
+| **Shareable redacted diffs & agent bootstrap** | Export secret-redacted HTML/Markdown reports (`cub mini changes --export-html`); `--upload-diff` and zero-install `confighub.com/auth.md` (`agent-auth`) are **Provisional** *(preview hosted endpoint not yet live on confighub.com)* | [From plugin to shared hub](docs/from-plugin-to-confighub.md) |
+| **Teams & Kubernetes fleet governance (`cub`)** | Query across clusters (`cub resource list --where ...`), trace field lineage (`cub unit blame`), and attach field guards (`cub unit set-guard`) | [`cub mini` and plain `cub`](docs/cub-mini-and-cub.md) |
 | Inspect an unfamiliar GitOps repo (read-only, no install needed) | `/confighub:inventory` | [Inventory](docs/inventory.md) |
 | Review agent PRs on GitHub | [PR review Action](review/README.md) | [Git & GitHub](docs/git-and-github.md) |
 | Staging + gated production (1:1 live host delivery) | `/confighub:staging` | [Vercel](docs/nextjs-on-vercel.md) · [Fly](docs/rails-on-fly.md) · [Heroku](docs/heroku.md) · [Unikraft](examples/walkthroughs/starter-unikraft.md) |
