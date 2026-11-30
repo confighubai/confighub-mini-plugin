@@ -98,7 +98,7 @@ The ConfigHub plugin binary (`confighub` on your plugin `bin` path), `jq` or `py
    confighub mini lock --unlock STRIPE_MODE
    ```
 
-   To pair with OS isolation or cloud sandboxes, prefix step 4 with `nono run --` and run `daytona exec -- <cmd>` after `--`. When the folder is attached to a hub via `.confighub-app`, `--capture` proposes tuned non-secret keys straight into `cub mini waiting --card`.
+   To pair with OS isolation or cloud sandboxes, prefix step 4 with `nono run --` and run `daytona exec -- <cmd>` after `--` (or run `eval "$(confighub env shell --app sandbox-demo --env sandbox --mode test --capture-on-exit)"` inside a persistent sandbox shell). When the folder is attached to a hub via `.confighub-app`, boot automatically pulls non-secret staging settings and `--capture` (including on `SIGTERM`) proposes tuned non-secret keys straight into `cub mini waiting --card`.
 
 ## Agent
 
