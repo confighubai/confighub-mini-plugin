@@ -78,6 +78,14 @@ Codex can recover the same history. Its hooks record `apply_patch` edits **after
 - **Never recorded:** Command outputs, full file copies, or anything resembling a password, secret, key, or connection-string credential. Nothing leaves your machine unless you opt in ([all details](how-it-works.md#what-it-records-and-what-it-does-not) · [what we do not claim](limits.md)).
 
 <details>
+<summary><strong>Personal field locks, config-only undo, status card &amp; redacted diff export</strong></summary>
+
+- **Lock a critical key locally:** `confighub mini lock STRIPE_MODE --reason "Keep test mode"` makes `PreToolUse` refuse agent overwrites until you run `confighub mini lock --unlock STRIPE_MODE`. Check active locks and recent reasons anytime with `confighub mini card`.
+- **Undo only config edits cleanly:** `confighub mini undo --dry-run` previews reverting tracked settings recorded by the plugin without touching source code (`confighub mini undo` applies it).
+- **Share a redacted diff report:** `confighub mini changes --export-html diff.html` or `--export-md diff.md` writes a standalone secret-redacted diff summary (or `--upload-diff URL` on a server supporting `/v1/diffs`).
+</details>
+
+<details>
 <summary><strong>Emergency stop &amp; MCP tool guardrails</strong></summary>
 
 - **Pause all Claude Code sessions at their next tool call:**
