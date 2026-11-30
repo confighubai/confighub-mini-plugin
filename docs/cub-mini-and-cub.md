@@ -33,9 +33,17 @@ The walkthrough [the `cub mini` commands](../examples/walkthroughs/tool-cub-mini
 | `cub mini exec [--app NAME] [--env ENV] [--mode test] [--connections PATH] [--conn NAME=MODE:REF] [--capture] [--list] -- CMD` | Nothing yet | Boots a command or sandbox (`nono`, Daytona) with `.confighub/connections.yaml` (`env://`, `1password://`, `vault://`), refuses `sk_live_*` and `prod` refs before boot in test/sandbox/staging, and captures scrubbed diffs into `cub mini waiting` |
 | `cub mini waiting [--card] [--commands]` | `cub changeorder list`, `cub space list` | With `--card`, shows the compact Decision Inbox (`⏳ waiting`) across hub orders and captured sandbox handoffs |
 | `cub mini deliver --compare --card` | Nothing yet | Compares the approved revision 1:1 against the live target host (`✓ match` or `⚠ drifted`), keeping host secrets hidden |
-| `cub mini changes --why KEY \| --export-md FILE \| --export-html FILE \| --upload-diff URL` | Nothing yet | Explains any tracked setting or exports a secret-redacted Markdown/HTML diff report (or uploads a TTL short link) |
-| `cub mini agent-auth [--server URL] [--agent NAME]` | Nothing yet | Bootstraps a zero-install Ed25519 agent identity against a hosted `/auth.md` endpoint |
+| `cub mini changes --why KEY \| --export-md FILE \| --export-html FILE \| --upload-diff URL` | Nothing yet | Explains any tracked setting or exports a secret-redacted Markdown/HTML diff report. `--upload-diff URL` is **Provisional** *(preview hosted contract — not yet live on `confighub.com`)* |
+| `cub mini agent-auth [--server URL] [--agent NAME]` | Nothing yet | **Provisional** *(preview hosted contract — not yet live on `confighub.com`)*: bootstraps a zero-install Ed25519 agent identity against a hosted `/auth.md` endpoint |
 
 Where the table says "Nothing yet", plain `cub` has no equivalent, and only `cub mini` does it for now. These are the commands that carry work between hubs: out to files and Git, and up from a hub of your own to your organization's shared hub.
+
+## Team & Kubernetes fleet `cub` commands
+
+When working across shared hubs, teams, and Kubernetes fleets, plain `cub` adds fleet query, lineage, and field-guard commands alongside the `cub mini` helpers above:
+
+- `cub resource list --where ...` — query live resources, drift, and configuration fields across Spaces and clusters.
+- `cub unit blame` — trace which base, environment override, revision, and reason supplied each field in a Unit.
+- `cub unit set-guard` — attach field-level guards on a Unit so protected or high-risk keys require policy or approval checks before promotion.
 
 The words on this page, such as *hub*, *base* and *change order*, are explained in [the glossary](README.md#words).
