@@ -41,7 +41,7 @@ The [pull-request review](../review/README.md) Action needs neither the Claude p
 
 ## An agent in CI that keeps your team's reasons
 
-See [ci/](../ci/README.md). The agent makes its change in a local hub of its own. The local hub is ConfigHub, small, for one machine ([install the local hub](install-mini.md)). The agent's the local hub is started from a file in the repository. The job hands back a pull request with each changed value, and a `CHANGES.md` that says why each is set.
+See [ci/](../ci/README.md). The agent makes its change in a local hub of its own. The local hub is ConfigHub, small, for one machine ([install the local hub](install-mini.md)). The agent's local hub is started from a file in the repository. The job hands back a pull request with each changed value, and a `CHANGES.md` that says why each is set.
 
 For example, asked to roll out a new image to every environment, the agent took the image into dev and prod after a dry run of each, and kept production's 4 replicas for a sale. The branch it handed back said why in `CHANGES.md`.
 
