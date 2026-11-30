@@ -127,7 +127,7 @@ This proves: a developer can lock safety keys in `PreToolUse`, resolve typed ser
 
 <details><summary>Test results</summary>
 
-30 November 2026: Go unit and hook tests (`TestSandboxExec*`, `TestDeclarativeConnections*`, `TestFieldLocks*`, `TestUndo*`, `TestRenderWaitingCard*`) pass cleanly across `0.11.24-mini.50` and plugin `0.99.33`.
+30 November 2026: Go unit and hook tests (`TestSandboxExec*`, `TestDeclarativeConnections*`, `TestFieldLocks*`, `TestUndo*`, `TestRenderWaitingCard*`, `TestPullSandboxConfig`) pass on `0.11.24-mini.51` and plugin `0.99.34` (plus `#1044` for boot-pull, `SIGTERM` capture, `confighub env shell --capture-on-exit`, and `google-ax`). A live EU Daytona sandbox run (`daytona create` + `confighub mini exec --app shop --env sandbox --mode test --file app.env --capture -- daytona exec ...`) verified pre-boot `sk_live_` blocking, auto-proposed `BATCH_SIZE: 120 → 240` into `shop-base` (`shop-staging updated`, `shop-live waiting`), displayed it in `cub mini waiting --card`, and deleted the sandbox cleanly.
 
 </details>
 
