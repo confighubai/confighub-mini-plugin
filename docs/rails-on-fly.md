@@ -70,7 +70,7 @@ cub() { "$MINI/bin/cub" "$@"; }
 cub mini install --name rails-fly-example --use
 ```
 
-Continue below in this terminal so both apps use the same hub.
+(In the unpacked package, `"$MINI/bin/confighub-mini-app"` is the bundled CLI that installs the `mini` plugin into `$CUB_CONFIG` before the `cub()` shell helper wraps `"$MINI/bin/cub"`—matching `cub mini` / `confighub mini` once installed.) Continue below in this terminal so both apps use the same hub.
 </details>
 
 Adopt `shop` first, then start `cart` from `shop`’s setup (your agent can run these, or run them in Terminal):
