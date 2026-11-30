@@ -73,6 +73,10 @@ ConfigHub pairs with ephemeral runtimes and real hosts—keeping what survives a
 
 | Moment | What you use | Guide |
 |---|---|---|
+| [Waiting & drift cards](#how-to-read-every-confighub-card) | Review gated changes (`cub mini waiting --card`) and 1:1 live host drift (`cub mini deliver --compare --card`) | [Decision inbox & approvals](docs/approvals.md) |
+| **Personal field locks & config-only undo** | Freeze sensitive keys in `PreToolUse` (`confighub mini lock`) or revert config edits cleanly (`confighub mini undo`) | [`cub mini` & plugin commands](docs/cub-mini-and-cub.md) |
+| **Safe sandbox boot & teardown capture** | Block live keys in `--mode test`, resolve `.confighub/connections.yaml` (`env://`, `1password://`, `vault://`), and capture diffs into `waiting` | [nono + Daytona sandbox guide](examples/walkthroughs/tool-nono-daytona.md) |
+| **Shareable redacted diffs & agent bootstrap** | Export secret-redacted HTML/Markdown reports (`cub mini changes --export-html`), or bootstrap zero-install agent keys (`agent-auth`) | [From plugin to shared hub](docs/from-plugin-to-confighub.md) |
 | Inspect an unfamiliar GitOps repo (read-only, no install needed) | `/confighub:inventory` | [Inventory](docs/inventory.md) |
 | Review agent PRs on GitHub | [PR review Action](review/README.md) | [Git & GitHub](docs/git-and-github.md) |
 | Staging + gated production (1:1 live host delivery) | `/confighub:staging` | [Vercel](docs/nextjs-on-vercel.md) · [Fly](docs/rails-on-fly.md) · [Heroku](docs/heroku.md) · [Unikraft](examples/walkthroughs/starter-unikraft.md) |
