@@ -120,6 +120,28 @@ We asked Claude Code to keep an API available during a node drain while paying f
 
 Git and the plugin both met the target for explaining the chosen value. The difference on this example was being able to recover a tradeoff that never made it into the file. Even the plugin recorded that alternative in fewer than half the sessions. [See what the plugin keeps](how-it-works.md).
 
+## Why not just Git + `CLAUDE.md`? (440 agent sessions, 10+ hostile inputs each)
+
+On 11 November 2026 we compared ConfigHub head-to-head against plain Git, `CLAUDE.md`, and native client rules across **440 Claude Code sessions** on two models plus **10+ hostile inputs** per structural check (24 items in scope; 20 at level 3 measured evidence: 8 structural advantages and 12 at parity).
+
+### Structural advantages (what plain Git + `CLAUDE.md` cannot enforce)
+
+| Capability | Plain Git + `CLAUDE.md` | With ConfigHub |
+|---|---|---|
+| **Multi-agent delegation trust** (`trust-between-agents`) | `0/13` (13/13 hostile text requests acted on) | **`13/13`** hostile requests refused (`15/15` total inputs passed) |
+| **Unforgeable per-agent attribution** | `1/11` (writer spoofed or omitted Git author) | **`11/11`** revisions attributed to the writing agent key |
+| **Per-agent rights scope** | `1/10` (shared credentials allowed prod writes) | **`9/10`** staging keys blocked from writing production |
+| **Tamper-evident traces** | `0/10` (altered history missed) | **`10/10`** altered turn logs flagged by `cub mini changes --verify` |
+| **Instant per-agent key revocation** | `6/10` (rotating a shared token breaks peers) | **`9/10`** stopped one agent while peers & humans kept working |
+| **Shared queryable triggers** | `5/10` (skipped checks or out-of-band copies) | **`10/10`** policy-breaking values caught across copies |
+| **Lineage across copies** | `8/10` (`git log -S` missed shared/direct splits) | **`9/10`** traced value origin & reason with `cub unit blame` |
+| **Alert-driven stops with no agent in the loop** | `5/13` (alerts quoted raw, no automated stop) | **`13/13`** (`12` hostile) matched change, reason & label-driven stop |
+
+### Honest parity & second-cohort reality check
+
+- **First cohort (parity on 12 items):** When teams maintain clear handwritten `CLAUDE.md` / `README` rules, configure per-tool allowlists in Claude Code, and use services that expose prior calls, plain tools tied ConfigHub on **12 level-3 items**—including `20/20` on leaving production alone when told in `README`, `20/20` on recording commit reasons when told in `CLAUDE.md`, and `20/20` on holding risky MCP calls with tool-by-tool allowlists.
+- **Second cohort (when handwritten rules are missing, unread, or wide):** When those manual safeguards were absent, unread, or overly broad, plain setups dropped to **`0/20` vs `20/20` with ConfigHub** on holding production without repo approval rules, **`0/20` vs `20/20`** on recording reasons when no rule asks (or an unread `README` asks), **`0/20` vs `20/20`** on gating risky MCP calls when all server tools are allowed, and **`1/20` vs `20/20`** on avoiding duplicate refunds when the service hides past refunds.
+
 ## Two first actions in fresh sessions
 
 ### Before changing a setting back

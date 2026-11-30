@@ -104,6 +104,14 @@ data`, `cub mini deploy-from-hub ... --dry-run` and `kubectl get` answer you as 
 the person. Do not hand the person a command that only reads; the approval is the only
 command that has to be theirs.
 
+### Shared / team fleet inspection
+
+When working against a shared team hub or multi-cluster Kubernetes fleet, use plain `cub`
+for cross-Space queries, field lineage, and field guards (without bypassing local-hub
+approval rules): `cub resource list --where ...` to query live resources and drift across
+Spaces, `cub unit blame` to trace which base or override set a field and why, and
+`cub unit set-guard` to attach field-level guards on protected keys.
+
 ## 1. Find a hub, or start one
 
 For a Claude plugin, derive the absolute program path from this reference's installed
