@@ -2,7 +2,7 @@
   "author": {
     "name": "ConfigHub"
   },
-  "description": "Keeps a record of what the agent changes in configuration, and why: each value changed, what it ran against a cluster, and what it said. When the agent opens a file that earlier sessions changed, it is given what they changed and why. Read it with /confighub:changes. Needs no hub, server or account.",
+  "description": "Stop coding agents from silently undoing config edits (.env, YAML, Helm, Terraform) or pushing straight to production (kubectl, fly, vercel, heroku). Remembers why every value changed across sessions (/confighub:why, /confighub:changes, lock, undo) and adds staging/production approval gates when ready. Works offline — zero server or account required.",
   "license": "MIT",
   "name": "confighub",
   "version": "0.99.35"

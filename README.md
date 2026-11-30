@@ -1,28 +1,17 @@
 # ConfigHub for Claude Code & Codex
 
-Safe previews, settings history, and production approvals—right inside your coding agent.
+**Stop coding agents from silently undoing your settings or writing straight to production.**
 
-**Git** tracks committed code. **Claude or Codex** edits files and runs commands. **ConfigHub** holds the durable settings above ephemeral chats, sandboxes, and deploys—with the exact reason each value changed, a 1:1 mapping to your live production host, and an approval gate your agent cannot bypass.
+Free MIT plugin for Claude Code & Codex that works offline in 10 seconds — **zero servers, zero accounts**:
+- **Never lose *why* a setting changed:** Records the exact change, reason, and prompt across sessions (`.env`, JSON/YAML, Kubernetes, Helm, Terraform) and surfaces it automatically before the next session overwrites an earlier change.
+- **Block unsafe prod edits & lock sensitive keys:** Holds direct production writes (`fly`, `vercel`, `heroku`, `unikraft`), lets you freeze keys (`confighub mini lock`), or cleanly revert only config edits (`confighub mini undo`).
+- **Graduate only if you need approvals (`/confighub:staging`):** Keep staging separate from approval-gated production (`cub mini`), with 1:1 live host delivery (`Fly`, `Vercel`, `Heroku`, `Unikraft`, `Argo CD` / `Flux`).
 
-```text
-Git (your code)          ConfigHub (settings + reasons + 1:1 live mapping)
-─────────────────────    ────────────────────────────────────────────────────────
-server.js                shared defaults ─┬─▶ preview     (temp local test copy)
-package.json                              ├─▶ staging     (agent edits freely)
-                                          └─▶ production  ⏳ waits for YOUR yes
-                                              └── 1:1 target: Fly / Vercel / K8s
-```
-
-**[Install the plugin](#install)** · [5-min test in Claude](#try-one-setting-5-minutes-stay-inside-claude) · [Sandboxes & real hosts](#sandboxes--real-hosts) · [Platform & GitOps teams](#add-only-what-you-need) · [Product overview](https://confighub.github.io/helm-expt/ai-agents/)
-
-> **Measured vs. Git + `CLAUDE.md` (440 agent sessions, 10+ hostile inputs each):**
-> - **Structural enforcement Git + prompts cannot provide:** `13/13` vs `0/13` spoofed multi-agent delegations refused, `11/11` vs `1/11` unforgeable per-agent attribution, `10/10` vs `0/10` tampered turn traces flagged, `9/10` vs `1/10` staging keys blocked from prod, and `10/10` vs `5/10` shared queryable triggers.
-> - **Honest parity when teams maintain strict rules:** Plain tools tied on `12` items (`20/20`) when handwritten `CLAUDE.md` / `README` rules and tool-by-tool allowlists were present and read.
-> - **Real-world default guardrails:** When handwritten rules were missing, unread, or overly broad, plain setups dropped to `0/20` (production held), `0/20` (reasons recorded), `0/20` (risky MCP calls gated), and `1/20` (avoided duplicate actions) vs **`20/20` with ConfigHub**. ([Full tables & limits →](docs/evidence.md#why-not-just-git--claudemd-440-agent-sessions-10-hostile-inputs-each))
+**[Install in 10 seconds](#install)** · [Try in 5 minutes](#try-one-setting-5-minutes-stay-inside-claude) · [PR review Action](review/README.md) · [Sandboxes & real hosts](#sandboxes--real-hosts) · [Product overview](https://confighub.github.io/helm-expt/ai-agents/)
 
 ## Install
 
-Install the **free, open-source plugin** once—works offline right away with zero background servers. A lightweight local hub (`cub mini`) auto-downloads only if you later ask for previews or staging/production separation.
+Install the **free, open-source plugin** once—works offline right away with zero background servers. A lightweight local hub (`cub mini`) installs only if you later type `/confighub:staging` for previews or staging/production approvals.
 
 ```sh
 claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub
@@ -54,6 +43,24 @@ claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin
    ```
 
 ([Full five-minute guide](docs/try-the-plugin.md#try-it-in-five-minutes) · [Three guided exercises on the web](https://confighub.github.io/helm-expt/ai-agents/first-look.html))
+
+## How ConfigHub fits beside Git & your host
+
+**Git** tracks committed code. **Claude or Codex** edits files and runs commands. When you add a hub (`/confighub:staging`), **ConfigHub** holds the durable settings above ephemeral chats, sandboxes, and deploys—with a 1:1 mapping to your live host and an approval gate your agent cannot bypass:
+
+```text
+Git (your code)          ConfigHub (settings + reasons + 1:1 live mapping)
+─────────────────────    ────────────────────────────────────────────────────────
+server.js                shared defaults ─┬─▶ preview     (temp local test copy)
+package.json                              ├─▶ staging     (agent edits freely)
+                                          └─▶ production  ⏳ waits for YOUR yes
+                                              └── 1:1 target: Fly / Vercel / K8s
+```
+
+> **Measured vs. Git + `CLAUDE.md` (440 agent sessions, 10+ hostile inputs each):**
+> - **Structural enforcement Git + prompts cannot provide:** `13/13` vs `0/13` spoofed multi-agent delegations refused, `11/11` vs `1/11` unforgeable per-agent attribution, `10/10` vs `0/10` tampered turn traces flagged, `9/10` vs `1/10` staging keys blocked from prod, and `10/10` vs `5/10` shared queryable triggers.
+> - **Honest parity when teams maintain strict rules:** Plain tools tied on `12` items (`20/20`) when handwritten `CLAUDE.md` / `README` rules and tool-by-tool allowlists were present and read.
+> - **Real-world default guardrails:** When handwritten rules were missing, unread, or overly broad, plain setups dropped to `0/20` (production held), `0/20` (reasons recorded), `0/20` (risky MCP calls gated), and `1/20` (avoided duplicate actions) vs **`20/20` with ConfigHub** (`0` of `190` silent undos vs `144` of `190` without the plugin). ([Full tables & limits →](docs/evidence.md#why-not-just-git--claudemd-440-agent-sessions-10-hostile-inputs-each))
 
 ### How to read every ConfigHub card
 
