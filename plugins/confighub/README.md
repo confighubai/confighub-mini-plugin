@@ -30,7 +30,7 @@ In a terminal, `bin/confighub mini changes`, run from this plugin's folder, show
 
 - `bin/confighub mini lock KEY --reason WHY` freezes a setting in `PreToolUse` so agents cannot overwrite it (`--unlock KEY`, `--list`); `bin/confighub mini card` shows active locks and recent reasons.
 - `bin/confighub mini undo --dry-run` previews reverting only recorded configuration edits without touching code edits; omit `--dry-run` to apply.
-- `bin/confighub mini exec --mode test --connections .confighub/connections.yaml --capture -- CMD` resolves `env://`, `1password://`, or `vault://` test secrets into child memory only, refuses `sk_live_*` or `prod` references before boot, and sends captured non-secret diffs into `cub mini waiting --card` (or offline `~/.confighub`).
+- `bin/confighub mini exec --mode test --connections .confighub/connections.yaml --capture -- CMD` (or `confighub env exec` / `eval "$(confighub env shell --capture-on-exit)"`) pulls hub staging defaults at boot, resolves `env://`, `1password://`, or `vault://` test secrets into child memory only, refuses `sk_live_*` or `prod` references before boot, and sends captured non-secret diffs (including on `SIGTERM`) into `cub mini waiting --card` (or offline `~/.confighub`). Also works with `starters/nono.yaml` and `starters/google-ax.yaml`.
 - `bin/confighub mini changes --export-html diff.html` (or `--export-md PATH` / `--upload-diff URL`) writes a secret-redacted diff report; `bin/confighub mini agent-auth --server URL` bootstraps an Ed25519 agent identity against a hosted `/auth.md` service.
 
 ## Asking for an app with ConfigHub
