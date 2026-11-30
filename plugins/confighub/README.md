@@ -26,7 +26,12 @@ In a Claude Code session:
 - `/confighub:start-from APP`, typed in a new app's folder, starts that app from APP, an app already in the hub: it takes APP's shared settings and keeps the values its own files set. With no APP, it lists the apps it could start from.
 - `/confighub:to-hub` copies what agents changed here, and why, into the ConfigHub your `cub` is signed in to: your organization's, with no confighub mini, or your own. It names the hub and lists what it would write; `/confighub:to-hub --yes` writes it. With no hub at all, `--yes` first starts one on this machine, downloading confighub mini if it is not here, as `/confighub:staging` does.
 
-In a terminal, `bin/confighub mini changes`, run from this plugin's folder, shows the same record as `/confighub:changes`.
+In a terminal, `bin/confighub mini changes`, run from this plugin's folder, shows the same record as `/confighub:changes`. You can also use solo guardrails and sandbox commands right from the plugin binary before adding a hub:
+
+- `bin/confighub mini lock KEY --reason WHY` freezes a setting in `PreToolUse` so agents cannot overwrite it (`--unlock KEY`, `--list`); `bin/confighub mini card` shows active locks and recent reasons.
+- `bin/confighub mini undo --dry-run` previews reverting only recorded configuration edits without touching code edits; omit `--dry-run` to apply.
+- `bin/confighub mini exec --mode test --connections .confighub/connections.yaml --capture -- CMD` resolves `env://`, `1password://`, or `vault://` test secrets into child memory only, refuses `sk_live_*` or `prod` references before boot, and sends captured non-secret diffs into `cub mini waiting --card` (or offline `~/.confighub`).
+- `bin/confighub mini changes --export-html diff.html` (or `--export-md PATH` / `--upload-diff URL`) writes a secret-redacted diff report; `bin/confighub mini agent-auth --server URL` bootstraps an Ed25519 agent identity against a hosted `/auth.md` service.
 
 ## Asking for an app with ConfigHub
 
