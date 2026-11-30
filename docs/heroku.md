@@ -9,7 +9,7 @@ Moving off Heroku to Fly or Vercel right now? Jump straight to the [zero-hub rea
 You need Claude Code or Codex CLI with the [ConfigHub plugin](../README.md#install), `heroku login`, and a folder with a Heroku Git remote (`heroku git:remote -a APP`).
 
 1. **Connect:** Run `/confighub:staging` in Claude Code (or `/confighub:staging --heroku APP` if there is no Git remote).
-   - First run downloads and starts the local hub (~65 MB, two processes on `127.0.0.1`; remove anytime with `cub mini uninstall --delete-data`).
+   - First run downloads and starts the local hub (~60 MB, two processes on `127.0.0.1`; remove anytime with `cub mini uninstall --delete-data`).
    - Reads production (and pipeline staging, if present) config vars into the hub. Writes nothing to Heroku.
 2. **Propose:** Open a fresh Claude Code session (scoped agent key) and ask for a change, e.g. `Raise WEB_CONCURRENCY to 8 in production. Checkout times out under load.` Staging updates at once; production waits.
 3. **Approve:** In your terminal, run `cub mini approve APP` (full path printed by step 1). Confirm once that approved settings go to Heroku; ConfigHub sets the changed vars (Heroku restarts the app on change).

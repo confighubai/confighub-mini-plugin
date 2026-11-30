@@ -43,7 +43,7 @@ Where the table says "Nothing yet", plain `cub` has no equivalent, and only `cub
 When working across shared hubs, teams, and Kubernetes fleets, plain `cub` adds fleet query, lineage, and field-guard commands alongside the `cub mini` helpers above:
 
 - `cub resource list --where ...` — query live resources, drift, and configuration fields across Spaces and clusters.
-- `cub unit blame` — trace which base, environment override, revision, and reason supplied each field in a Unit.
-- `cub unit set-guard` — attach field-level guards on a Unit so protected or high-risk keys require policy or approval checks before promotion.
+- `cub unit blame UNIT --space SPACE` — trace which base, environment override, revision, and reason supplied each field in a Unit.
+- `cub unit set-guard UNIT --space SPACE --guard "RESOURCE_TYPE:RESOURCE_NAME:PATH=KEY=VALUE"` — attach path-level guards on a Unit (for example `--guard ":api:spec.template.spec.containers.*.image=Compliance=Locked"`) so protected fields require clearance before edits or merges overwrite them.
 
 The words on this page, such as *hub*, *base* and *change order*, are explained in [the glossary](README.md#words).

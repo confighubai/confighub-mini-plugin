@@ -104,6 +104,17 @@ data`, `cub mini deploy-from-hub ... --dry-run` and `kubectl get` answer you as 
 the person. Do not hand the person a command that only reads; the approval is the only
 command that has to be theirs.
 
+### Shared / team fleet inspection
+
+When working against a shared team hub or multi-cluster Kubernetes fleet, use plain `cub`
+for cross-Space queries, field lineage, and path guards (without bypassing local-hub
+approval rules): `cub resource list --space "*" --where "Data.spec.template.spec.containers.*.image LIKE '%...%'"`
+to query live resources and drift across Spaces, `cub unit blame UNIT --space SPACE` to
+trace which base or override set a field and why, and
+`cub unit set-guard UNIT --space SPACE --guard "RESOURCE_TYPE:RESOURCE_NAME:PATH=KEY=VALUE"`
+(for example `--guard ":api:spec.template.spec.containers.*.image=Compliance=Locked"`) to
+attach path-level guards on protected fields.
+
 ## 1. Find a hub, or start one
 
 For a Claude plugin, derive the absolute program path from this reference's installed
