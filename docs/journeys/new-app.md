@@ -1,6 +1,6 @@
-# Build a new app in Claude Code (with staging, preview, and gated production)
+# Build & deploy your first app (with staging, preview, and gated production)
 
-Start with the app you want. Ask **“Build a small Node app for my neighborhood market. Give it a heading I can change in .env, run it locally and give me the link.”** Open the page. When you want to compare two headings, ask for a preview you can reopen tomorrow. ConfigHub can keep that preview and help a fresh chat find it. [Try a running preview](existing-app.md#run-a-preview-of-my-app).
+Build a new app with your coding agent without juggling fiddly `.env` files, worrying about agents breaking live settings, or locking yourself into one host. Start with the app you want: ask **“Build a small Node app for my neighborhood market. Give it a heading I can change in .env, run it locally and give me the link.”** Open the page. When you want to compare two headings, ask for a preview you can reopen tomorrow. ConfigHub keeps that preview, helps a fresh chat find it, lets you deploy to any service easily, and makes it easy to go back anytime ([Learn in 8 tiny steps](../learn.md) · [Try a running preview](existing-app.md#run-a-preview-of-my-app)).
 
 ## If you want staging and production from the start
 
@@ -54,6 +54,18 @@ Ask **“Build a small catalog service using greeter’s ConfigHub setup. Let it
 - Later improvements on `greeter` can flow to `catalog` via `cub mini upgrade greeter-base/app` ([walkthrough with every command](../../examples/walkthroughs/story-18-dev-intent.md)).
 
 If you already have the catalog app and a settings file such as `.env`, open that folder in Claude Code and use `/confighub:start-from greeter` to link it. In an empty folder, use the request above to build the app first.
+
+## Deploy to any service easily (and go back anytime)
+
+Once your app works locally, connect a real host target—no clicking through fiddly env-variable screens on every cloud dashboard, and you can migrate across services later keeping your config:
+
+- **Vercel:** [Next.js on Vercel](../nextjs-on-vercel.md) · [Vercel walkthrough](../../examples/walkthroughs/starter-vercel.md)
+- **Fly.io:** [Rails on Fly](../rails-on-fly.md)
+- **Heroku (or moving off Heroku):** [An app on Heroku](../heroku.md) · [Heroku walkthrough](../../examples/walkthroughs/starter-heroku.md)
+- **Unikraft Cloud:** [Unikraft walkthrough](../../examples/walkthroughs/starter-unikraft.md)
+- **Kubernetes / Argo CD / Flux:** [GitOps app guide](gitops-app.md)
+
+**Need to go back?** Run `confighub mini undo` to revert only config edits while leaving your code untouched, refuse any pending production change with `cub mini refuse`, or export plain files and remove ConfigHub anytime ([Going back](going-back.md)).
 
 ## What it takes & what you have
 
