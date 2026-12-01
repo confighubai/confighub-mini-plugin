@@ -1,0 +1,253 @@
+# Learn ConfigHub in 8 tiny steps
+
+**Ship faster with coding agents—with durable config that remembers every setting and why it changed.** Spin up isolated previews, approve production rollouts on your terms, and carry your config across chats, sandboxes, hosts, and service migrations.
+
+In 8 short, plain-English steps (2–3 minutes each), you’ll unlock four superpowers:
+- **Every chat has a memory:** Always know *why* a setting has its value—even for uncommitted edits and `.env` files Git ignores.
+- **Confident guardrails from minute one:** Keep earlier edits intact, hold direct production writes for your yes, lock sensitive keys, and undo config cleanly.
+- **Live previews without touching your files:** Test changes on a dedicated local port while your repo, staging, and production stay clean.
+- **Config that travels with your app:** Stay 1:1 with Vercel, Fly, Heroku, Unikraft, or Kubernetes, survive disposable sandboxes, and migrate across services keeping your config.
+
+You do not need to read all 8 steps today. Stop after **Step 2** (offline plugin only) or **Step 4** (previews + production approvals) and you already have something genuinely useful every day.
+
+| Part | Steps | What you unlock | Time |
+|---|---|---|---|
+| **Part 1 · Your laptop, zero servers** | [Step 1](#step-1-give-every-chat-a-memory) – [Step 2](#step-2-move-fast-with-built-in-guardrails-and-prod-protection) | Cross-session memory, prod-write holds, key locks, config-only undo | 5 min |
+| **Part 2 · Durable config & safe environments** | [Step 3](#step-3-preview-ideas-live-without-touching-your-files) – [Step 4](#step-4-let-agents-ship-to-staging-while-you-approve-production) | Isolated local previews + human-approved production pipeline | 10 min |
+| **Part 3 · Real hosts, sandboxes & moving services** | [Step 5](#step-5-stay-11-with-your-real-host-and-spot-drift) – [Step 7](#step-7-migrate-across-services-keeping-your-config) | Live host sync, disposable sandboxes, cross-service migration | 10 min |
+| **Part 4 · Teams, upgrades & growing up** | [Step 8](#step-8-upgrade-cleanly-and-grow-into-a-team) | Upstream upgrades, PR reviews, shared hub, fleet queries (`cub`) | 5 min |
+
+---
+
+## Before you start (10 seconds)
+
+Install the free, open-source plugin once. It runs completely offline on your machine—no account, no background server, no Docker.
+
+**Claude Code:**
+```sh
+claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub
+```
+
+**Codex CLI:**
+```sh
+curl -sSfL https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/install-codex.sh | bash
+```
+*(In Codex, run `/hooks` once afterward to approve ConfigHub hooks. See [Codex setup](codex.md#set-it-up).)*
+
+---
+
+## Part 1 · Your laptop, zero servers
+
+### Step 1: Give every chat a memory
+
+**The moment:** Yesterday’s chat turned on a setting for a weekend sale and left it uncommitted. Today you open a fresh chat. Instead of guessing why the flag is on, your agent can instantly pick up right where you left off.
+
+**Try this (2 minutes):**
+
+1. Open Claude Code (or Codex) in any folder and ask:
+   ```text
+   Create app-config.json with {"cache": false}, then turn cache to true for Saturday’s sale and leave it uncommitted.
+   ```
+2. Close that chat, open a **brand-new chat** in the same folder, and ask:
+   ```text
+   Why is the cache on?
+   ```
+   *(You can also type `/confighub:why cache` in Claude Code, or run `~/.codex/confighub/bin/confighub mini changes` in Codex.)*
+
+**What you’ll see:**
+```text
+╭─ ConfigHub · Why cache changed ───────────────────────────────────────╮
+│ └── app-config.json · cache (true in the file now)                    │
+│     ├── false → true  session sess-1                                  │
+│     └── asked: "Create app-config.json ... for Saturday’s sale..."    │
+├───────────────────────────────────────────────────────────────────────┤
+│ recorded locally in ~/.confighub (offline, no hub needed)             │
+╰───────────────────────────────────────────────────────────────────────╯
+```
+
+**What you just learned:** Your settings now have a memory that outlives any single chat. Git tracks committed code; ConfigHub quietly records **each setting change and the reason behind it** locally (`~/.confighub`)—even for uncommitted edits or `.env` files Git ignores. *(Passwords and secrets are never recorded.)*
+
+---
+
+### Step 2: Move fast with built-in guardrails (and prod protection)
+
+**The moment:** You want your coding agent to work quickly without worrying that a new chat will accidentally overwrite an earlier tweak, push straight to production, or tangle config edits with your code.
+
+**Try this (2 minutes):**
+
+1. **See earlier work stay protected:** In that fresh chat, ask your agent to turn `cache` back to `false`. In Claude Code, ConfigHub surfaces the earlier value and your Saturday sale reason *before* overwriting it. *(Across 190 measured sessions, ConfigHub recorded `0` silent undos vs `144` without it—[see evidence](evidence.md#why-not-just-git--claudemd-440-agent-sessions-10-hostile-inputs-each).)*
+2. **Approve production on your terms—even offline:** Right out of the box, the plugin holds direct production commands (`fly`, `vercel`, `heroku`, `unikraft`) for your confirmation so production stays yours.
+3. **Lock sensitive keys:** Freeze any key you want untouched until you say otherwise:
+   ```sh
+   confighub mini lock STRIPE_MODE --reason "Keep test mode"
+   ```
+   *(Check active locks and recent reasons anytime with `confighub mini card`; unlock later with `confighub mini lock --unlock STRIPE_MODE`.)*
+4. **Undo only config edits cleanly:** Roll back agent config changes while keeping all your source-code edits intact:
+   ```sh
+   confighub mini undo --dry-run
+   ```
+   Run `confighub mini undo` when you’re ready to apply it.
+
+**What you just learned:** Confidence comes built in—no giant `CLAUDE.md` required. Every chat builds on your earlier decisions, production writes wait for your yes, sensitive keys stay locked, and config reverts stay clean.
+
+> **Checkpoint 1 — You already have daily superpowers.**
+> With just Steps 1 and 2, every chat remembers *why*, earlier edits stay intact, direct production writes wait for you, and config-only undo is one command away—100% offline with zero servers. Stop here if you like, or continue to Part 2 for live previews and a dedicated staging → production workflow.
+
+---
+
+## Part 2 · Durable config & safe environments
+
+### Step 3: Preview ideas live without touching your files
+
+**The moment:** You want to see a setting change running live in your app right now—keeping your repo spotless, leaving staging and production untouched, and finding that exact preview again tomorrow in a new chat.
+
+**Try this (3 minutes):**
+
+1. In an app folder (or a tiny sample app like `greeter` with a `GREETING` setting), type:
+   ```text
+   /confighub:staging
+   ```
+   On first use, this installs the lightweight local hub (`cub mini`)—still on your laptop, still no account or Docker.
+2. Ask your agent:
+   ```text
+   Try a warmer greeting in preview.
+   ```
+
+**What you’ll see:**
+```text
+╭─ ConfigHub · greeter ──────────────────────────────────────────────────╮
+│ ├── preview     ● http://127.0.0.1:49210  GREETING="Welcome!"          │
+│ ├── staging     ✓ ready (agent updates)   GREETING="Hello, world!"     │
+│ └── production  ✓ in sync (protected)     GREETING="Hello, world!"     │
+├────────────────────────────────────────────────────────────────────────┤
+│ repo files untouched · tomorrow’s chat still finds the preview URL     │
+╰────────────────────────────────────────────────────────────────────────╯
+```
+
+**What you just learned:** This is **durable config**. Your settings now live *above* individual chats, files on disk, and any single host. Your preview runs on its own local port, tomorrow’s chat still knows where it is and why, and—as you’ll see in Part 3—that same durable config is what lets your settings survive disposable sandboxes and move cleanly when you switch services. *(You can also run a preview yourself anytime with `cub mini preview --staging`.)*
+
+---
+
+### Step 4: Let agents ship to staging while you approve production
+
+**The moment:** You want your coding agent to iterate at full speed in `staging`, while `production` rolls out cleanly on *your* schedule and *your* approval.
+
+**Try this (3 minutes):**
+
+1. Ask your agent to promote the warmer greeting to `staging`—it updates immediately.
+2. Now ask your agent to promote that change to `production`. Instead of writing straight to production, ConfigHub queues it cleanly at `⏳ waiting`.
+3. Review the exact diff and reason, then approve it yourself:
+   ```sh
+   cub mini waiting --card
+   ```
+
+Every ConfigHub status card uses the same three clear states:
+
+| Badge | What it means | What you do |
+|---|---|---|
+| `⏳ waiting` | Ready for **your yes** (prod approval, sandbox promotion, upgrade) | Review & approve (`cub mini waiting --card`) |
+| `↻ syncing` / `⚠ drifted` | Delivering to your host, or live host differs from approved config | Inspect 1:1 check (`cub mini deliver --compare --card`) |
+| `✓ recorded` / `✓ in sync` | Saved to memory or matching your live host | Nothing—you’re good |
+
+**What you just learned:** Speed and safety go together. Your agent moves fast in `preview` and `staging`, and `production` rolls out with a clear, human-approved diff every time.
+
+> **Checkpoint 2 — A complete local workflow for solo builders.**
+> You now have cross-session memory, isolated local previews, fast staging iteration, and human-approved production rollouts right on your laptop. Continue to Part 3 when you connect live cloud hosts, sandboxes, or multiple apps.
+
+---
+
+## Part 3 · Real hosts, sandboxes & moving services
+
+### Step 5: Stay 1:1 with your real host (and spot drift)
+
+**The moment:** Your app runs on Vercel, Fly.io, Heroku, Unikraft, or Kubernetes. You want approved settings to land 1:1 on your live host—and immediately know if someone tweaked an environment variable out-of-band in a dashboard.
+
+**Try this (3 minutes):**
+
+1. Connect your app’s host target inside your project folder (`/confighub:staging`, or follow your platform’s guide: [Vercel](nextjs-on-vercel.md) · [Fly](rails-on-fly.md) · [Heroku](heroku.md) · [Unikraft](../examples/walkthroughs/starter-unikraft.md)).
+2. Compare your approved config against what is actually running live:
+   ```sh
+   cub mini deliver --compare --card
+   ```
+
+**What you’ll see:** A 1:1 live check showing either `✓ in sync` or `⚠ drifted` with the exact key that differs.
+
+**What you just learned:** ConfigHub works *beside* Git and your hosting platform—never replacing them. And because your approved settings live in durable config rather than only inside one vendor’s dashboard, you stay in sync today and stay free to move hosts tomorrow.
+
+---
+
+### Step 6: Keep your best settings when sandboxes vanish
+
+**The moment:** You run coding agents inside disposable cloud sandboxes (like Daytona) so they can experiment freely. When the agent finds the winning setting and the sandbox is deleted, you want that setting—and the reason it worked—waiting for you back home.
+
+**Try this (3 minutes):**
+
+1. Run your preview inside a Daytona sandbox with staging’s settings (with no production credentials or ConfigHub key inside the sandbox):
+   ```sh
+   cub mini preview --staging --daytona SANDBOX
+   ```
+2. Tear down the sandbox—then inspect your settings back in ConfigHub. The winning value and why it worked are still there, ready for your review.
+
+*(See the full [Daytona sandbox walkthrough](../examples/walkthroughs/starter-daytona.md) and [CI & sandboxes guide](ci-and-sandboxes.md).)*
+
+**What you just learned:** Ephemeral chats and disposable sandboxes are meant to come and go. Your durable config—and the story of *why* each setting works—outlives them all.
+
+---
+
+### Step 7: Migrate across services keeping your config
+
+**The moment:** You’re ready to move an app to a new host (say, Heroku to Fly.io or Vercel)—or launch a second service that shares your proven baseline settings—without hand-copying 30 environment variables or losing the history behind them.
+
+**Try this (3 minutes):**
+
+- **Move an existing app to a new host:** Connect your new host target and deliver your approved durable config 1:1—keeping every environment (`staging` / `production`), value, and reason intact. *(See [Moving from Heroku to Fly or Vercel](heroku.md).)*
+- **Launch your next app in minutes with proven defaults:** Type:
+  ```text
+  /confighub:start-from EXISTING_APP
+  ```
+  Your new app inherits the shared baseline defaults and their reasons while keeping its own overrides cleanly separated. *(See [Starters](starters.md).)*
+
+**What you just learned:** Your configuration belongs to **your app**, not to one platform’s dashboard. Migrating across services or spinning up your next app becomes fast, clean, and repeatable.
+
+---
+
+## Part 4 · Teams, upgrades & growing up
+
+### Step 8: Upgrade cleanly and grow into a team
+
+**The moment:** An upstream starter or Helm chart ships a new release (and you want the upgrade while keeping all your overrides)—or teammates, pull requests, and CI agents join the project.
+
+**Four upgrades you can turn on whenever you’re ready:**
+
+1. **Map any unfamiliar GitOps repo (read-only):** Run `/confighub:inventory` to see everything a repository deploys before anyone edits a file ([Inventory](inventory.md)).
+2. **Put recorded reasons on every GitHub PR:** Add the [GitHub PR review Action](../review/README.md) so teammates automatically see every changed setting and *why*—even without a hub.
+3. **Take upstream updates while keeping your overrides:** When a starter or [Helm chart](your-own-chart.md) updates, ConfigHub previews the incoming change while preserving your custom values and reasons.
+4. **Graduate from laptop to team:** Run `/confighub:to-hub` to copy your local history into a **shared hub** ([confighub.com](https://docs.confighub.com) or [self-hosted Helm + OIDC/SSO](self-hosted-helm.md)). From there, you get per-agent keys, instant revocation, named human approvers, and fleet-wide queries with plain `cub` (`cub resource list --where ...`, `cub unit blame`, `cub unit set-guard`).
+
+**What you just learned:** You never have to start over. The same 10-second plugin grows smoothly from one developer’s laptop to a full team and Kubernetes fleet.
+
+---
+
+## Quick cheat sheet of everything you unlocked
+
+| What you want to do | Command |
+|---|---|
+| See why a setting changed | `/confighub:why SETTING` |
+| Summarize all agent config edits in this folder | `/confighub:changes` |
+| Lock a sensitive key against agent edits | `confighub mini lock KEY --reason "..."` |
+| Undo only config edits (leave code untouched) | `confighub mini undo --dry-run` |
+| Add previews, staging, and gated production | `/confighub:staging` |
+| Review & approve changes waiting for you | `cub mini waiting --card` |
+| Check live host vs. approved config (1:1 drift) | `cub mini deliver --compare --card` |
+| Start a new app inheriting shared defaults | `/confighub:start-from APP` |
+| Map an unfamiliar GitOps repo (read-only) | `/confighub:inventory` |
+| Copy local history into a shared team hub | `/confighub:to-hub` |
+| Remove everything cleanly if you ever stop | `cub mini uninstall --delete-data` ([Going back](journeys/going-back.md)) |
+
+---
+
+## Where to go next
+
+- **Try the 3 short interactive exercises:** [First look](https://confighub.github.io/helm-expt/ai-agents/first-look.html)
+- **Pick your exact stack:** [Next.js on Vercel](nextjs-on-vercel.md) · [Rails on Fly](rails-on-fly.md) · [Heroku](heroku.md) · [Unikraft](../examples/walkthroughs/starter-unikraft.md) · [GitOps / Argo CD & Flux](journeys/gitops-app.md)
+- **Look up any term:** [Words (Glossary)](words.md) · [`cub mini` and plain `cub`](cub-mini-and-cub.md)
