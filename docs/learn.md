@@ -222,7 +222,14 @@ Every ConfigHub status card uses the same three clear states:
 1. **Map any unfamiliar GitOps repo (read-only):** Run `/confighub:inventory` to see everything a repository deploys before anyone edits a file ([Inventory](inventory.md)).
 2. **Put recorded reasons on every GitHub PR:** Add the [GitHub PR review Action](../review/README.md) so teammates automatically see every changed setting and *why*—even without a hub.
 3. **Take upstream updates while keeping your overrides:** When a starter or [Helm chart](your-own-chart.md) updates, ConfigHub previews the incoming change while preserving your custom values and reasons.
-4. **Graduate from laptop to team:** Run `/confighub:to-hub` to copy your local history into a **shared hub** ([confighub.com](https://docs.confighub.com) or [self-hosted Helm + OIDC/SSO](self-hosted-helm.md)). From there, you get per-agent keys, instant revocation, named human approvers, and fleet-wide queries with plain `cub` (`cub resource list --where ...`, `cub unit blame`, `cub unit set-guard`).
+4. **Graduate from laptop to team:** Run `/confighub:to-hub` to copy your local history into a **shared hub** ([confighub.com](https://docs.confighub.com) or [self-hosted Helm + OIDC/SSO](self-hosted-helm.md)). From there, the exact same durable config you used on one app becomes **shared operational truth** across your whole team and fleet:
+
+| Same durable config | 1 app today (plugin + local hub) | 1,000 apps tomorrow (shared hub + `cub`) |
+|---|---|---|
+| **Operational truth** | No fiddly `.env` files—settings & reasons survive chats, sandboxes, and host switches | Query across every app, cloud, and cluster (`cub resource list --where ...`, `cub unit blame`) |
+| **Creation & reuse** | Start a second app or let a colleague fork yours keeping their overrides | Golden bases across a fleet: push one fix to 50 services while each app’s overrides stay intact |
+| **Built-in guardrails** | Agents update staging, production waits for your yes, keys lock, easy `undo` | Named human approvers, per-agent keys, instant revocation, signed audit trail, OIDC/SSO |
+| **Sandboxes to hand** | Local port previews, Friday replays, disposable Daytona sandboxes | Unattended CI agents running for weeks, plus OCI delivery to Argo CD / Flux |
 
 **What you just learned:** You never have to start over. The same 10-second plugin grows smoothly from one developer’s laptop to a full team and Kubernetes fleet.
 
