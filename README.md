@@ -2,7 +2,7 @@
 
 **Stop coding agents from silently undoing your settings or writing straight to production.**
 
-Free MIT plugin for Claude Code & Codex that works offline in 10 seconds — **zero servers, zero accounts**:
+Free, open-source plugin (MIT license) for Claude Code & Codex that works offline in 10 seconds — **zero servers, zero accounts**:
 - **Never lose *why* a setting changed:** Records the exact change, reason, and prompt across sessions (`.env`, JSON/YAML, Kubernetes, Helm, Terraform) and surfaces it automatically before the next session overwrites an earlier change.
 - **Block unsafe prod edits & lock sensitive keys:** Holds direct production writes (`fly`, `vercel`, `heroku`, `unikraft`), lets you freeze keys (`confighub mini lock`), or cleanly revert only config edits (`confighub mini undo`).
 - **Graduate only if you need approvals (`/confighub:staging`):** Keep staging separate from approval-gated production (`cub mini`), with 1:1 live host delivery (`Fly`, `Vercel`, `Heroku`, `Unikraft`, `Argo CD` / `Flux`).
