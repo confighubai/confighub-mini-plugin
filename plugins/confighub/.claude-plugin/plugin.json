@@ -2,7 +2,7 @@
   "author": {
     "name": "ConfigHub"
   },
-  "description": "Stop coding agents from silently undoing config edits (.env, YAML, Helm, Terraform) or pushing straight to production (kubectl, fly, vercel, heroku). Remembers why every value changed across sessions (/confighub:why, /confighub:changes, lock, undo) and adds staging/production approval gates when ready. Works offline — zero server or account required.",
+  "description": "Stop coding agents from silently undoing settings (.env, YAML, Helm, Terraform) or changing production without your approval (kubectl, fly, vercel, heroku). Remembers why every value changed across sessions (/confighub:why, /confighub:changes, lock, undo), adds staging/production approval gates, and migrates across services keeping your config. Works offline — zero server or account required.",
   "license": "MIT",
   "name": "confighub",
   "version": "0.99.36"

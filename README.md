@@ -1,11 +1,11 @@
 # ConfigHub for Claude Code & Codex
 
-**Stop coding agents from silently undoing your settings or writing straight to production.**
+**Stop coding agents from silently undoing your settings—or changing production without your approval.**
 
 Free, open-source plugin (MIT license) for Claude Code & Codex that works offline in 10 seconds — **zero servers, zero accounts**:
 - **Never lose *why* a setting changed:** Records the exact change, reason, and prompt across sessions (`.env`, JSON/YAML, Kubernetes, Helm, Terraform) and surfaces it automatically before the next session overwrites an earlier change.
-- **Block unsafe prod edits & lock sensitive keys:** Holds direct production writes (`fly`, `vercel`, `heroku`, `unikraft`), lets you freeze keys (`confighub mini lock`), or cleanly revert only config edits (`confighub mini undo`).
-- **Graduate only if you need approvals (`/confighub:staging`):** Keep staging separate from approval-gated production (`cub mini`), with 1:1 live host delivery (`Fly`, `Vercel`, `Heroku`, `Unikraft`, `Argo CD` / `Flux`).
+- **Block unapproved prod writes & lock sensitive keys:** Holds direct production writes (`fly`, `vercel`, `heroku`, `unikraft`), lets you freeze keys (`confighub mini lock`), or cleanly revert only config edits (`confighub mini undo`).
+- **Graduate or migrate cleanly (`/confighub:staging`):** Keep staging separate from approval-gated production (`cub mini`), deliver 1:1 to `Fly`, `Vercel`, `Heroku`, `Unikraft`, or `Argo CD` / `Flux`, and migrate across services keeping your config.
 
 **[Install in 10 seconds](#install)** · [Try in 5 minutes](#try-one-setting-5-minutes-stay-inside-claude) · [PR review Action](review/README.md) · [Sandboxes & real hosts](#sandboxes--real-hosts) · [Product overview](https://confighub.github.io/helm-expt/ai-agents/)
 
