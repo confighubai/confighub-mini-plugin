@@ -7,7 +7,7 @@ Free, open-source plugin (MIT license) for Claude Code & Codex that works offlin
 - **Approve production on your terms:** Holds direct production writes (`fly`, `vercel`, `heroku`, `unikraft`) for your yes, lets you lock sensitive keys (`confighub mini lock`), or cleanly revert only config edits (`confighub mini undo`).
 - **Preview, ship, and migrate cleanly (`/confighub:staging`):** Keep isolated previews and staging separate from human-approved production (`cub mini`), deliver 1:1 to `Fly`, `Vercel`, `Heroku`, `Unikraft`, or `Argo CD` / `Flux`, and migrate across services keeping your config.
 
-**[Install in 10 seconds](#install)** · [Learn in 8 tiny steps](docs/learn.md) · [Try in 5 minutes](#try-one-setting-5-minutes-stay-inside-claude) · [PR review Action](review/README.md) · [Sandboxes & real hosts](#sandboxes--real-hosts) · [Product overview](https://confighub.github.io/helm-expt/ai-agents/)
+**[Install in 10 seconds](#install)** · [Learn step by step](docs/learn.md) · [Try in 5 minutes](#try-one-setting-5-minutes-stay-inside-claude) · [PR review Action](review/README.md) · [Sandboxes & real hosts](#sandboxes--real-hosts) · [Product overview](https://confighub.github.io/helm-expt/ai-agents/)
 
 ## Install
 

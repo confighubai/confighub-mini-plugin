@@ -1,14 +1,14 @@
-# Learn ConfigHub in 8 tiny steps
+# Learn ConfigHub, step by step
 
 **Ship faster with coding agents—with durable config that remembers every setting and why it changed.** Spin up isolated previews, approve production rollouts on your terms, and carry your config across chats, sandboxes, hosts, and service migrations.
 
-In 8 short, plain-English steps (2–3 minutes each), you’ll unlock four everyday basics:
+In short, plain-English steps (2–3 minutes each), you’ll unlock four everyday basics:
 - **No need to worry about fiddly env variables:** Stop juggling mystery `.env` files and host dashboards—every setting keeps its value and *why* it’s there across chats.
 - **Agents make changes without breaking things:** Test ideas in isolated previews, keep earlier edits intact, lock sensitive keys, and approve production on your terms.
 - **Deploy apps to any service easily:** Ship cleanly to Vercel, Fly, Heroku, Unikraft, or Kubernetes—survive disposable sandboxes, and migrate across services keeping your config.
 - **Always easy to go back:** Roll back any setting, undo only config edits without touching code (`confighub mini undo`), or export plain files and uninstall anytime with zero lock-in.
 
-You do not need to read all 8 steps today. Stop after **Step 2** (offline plugin only) or **Step 4** (previews + production approvals) and you already have something genuinely useful every day.
+You can stop whenever you want. Stop after **Step 2** (offline plugin only) or **Step 4** (previews + production approvals) and you already have something genuinely useful every day.
 
 | Part | Steps | What you unlock | Time |
 |---|---|---|---|

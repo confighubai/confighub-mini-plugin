@@ -1,6 +1,6 @@
 # Build & deploy your first app (with staging, preview, and gated production)
 
-Build a new app with your coding agent without juggling fiddly `.env` files, worrying about agents breaking live settings, or locking yourself into one host. Start with the app you want: ask **“Build a small Node app for my neighborhood market. Give it a heading I can change in .env, run it locally and give me the link.”** Open the page. When you want to compare two headings, ask for a preview you can reopen tomorrow. ConfigHub keeps that preview, helps a fresh chat find it, lets you deploy to any service easily, and makes it easy to go back anytime ([Learn in 8 tiny steps](../learn.md) · [Try a running preview](existing-app.md#run-a-preview-of-my-app)).
+Build a new app with your coding agent without juggling fiddly `.env` files, worrying about agents breaking live settings, or locking yourself into one host. Start with the app you want: ask **“Build a small Node app for my neighborhood market. Give it a heading I can change in .env, run it locally and give me the link.”** Open the page. When you want to compare two headings, ask for a preview you can reopen tomorrow. ConfigHub keeps that preview, helps a fresh chat find it, lets you deploy to any service easily, and makes it easy to go back anytime ([Learn step by step](../learn.md) · [Try a running preview](existing-app.md#run-a-preview-of-my-app)).
 
 ## If you want staging and production from the start
 

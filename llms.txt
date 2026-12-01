@@ -58,7 +58,7 @@ An agent in Claude Code with the plugin also has its skill, [app-with-confighub]
 
 ## Get started
 
-- [Learn ConfigHub in 8 tiny steps](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/docs/learn.md): Plain-English, stage-by-stage tutorial from offline plugin to shared hub
+- [Learn ConfigHub, step by step](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/docs/learn.md): Plain-English, stage-by-stage tutorial from offline plugin to shared hub
 - [Walkthroughs](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/examples/walkthroughs/README.md): End-to-end jobs with exact commands and expected output
 - [Try the Claude plugin on its own](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/docs/try-the-plugin.md): Record agent edits and reasons with no hub
 - [Install the local hub](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/docs/install-mini.md): Free single-machine hub on your laptop (no account, no Docker)
