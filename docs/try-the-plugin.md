@@ -1,8 +1,8 @@
-# Try the plugin on its own
+# Try the plugin on its own (changing env & config settings safely)
 
-Give your next session the reason for an uncommitted edit. The plugin records the change on your machine. You need Git and Claude Code or Codex. No server or ConfigHub account is required.
+No need to worry about fiddly `.env` files, mystery settings, or agents accidentally breaking things. The plugin runs offline on your machine—zero servers, zero accounts—so every chat remembers *why* a setting changed, earlier edits stay intact, direct production writes wait for your yes, and `confighub mini undo` makes it easy to go back. When you’re ready to deploy to any service easily (Vercel, Fly, Heroku, Unikraft, or Kubernetes), add `/confighub:staging` anytime.
 
-Already in your own app? Ask **“What does ConfigHub remember about a setting we changed here, and why?”** If your local record is empty, make one change with a reason. The example below gives you a setting to try. Starting from an empty folder? [Build your first app](journeys/new-app.md).
+Already in your own app? Ask **“What does ConfigHub remember about a setting we changed here, and why?”** If your local record is empty, make one change with a reason. Starting from an empty folder? [Build & deploy your first app](journeys/new-app.md) · [Bring your own app](journeys/existing-app.md) · [Learn in 8 tiny steps](learn.md).
 
 Once the plugin has recorded an edit, open a fresh chat in the same app and ask **“What did we change here and why?”** The answer can include settings Git ignores. [See both clients’ answers](evidence.md#asking-what-changed-without-naming-confighub).
 

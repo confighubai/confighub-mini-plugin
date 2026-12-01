@@ -1,6 +1,6 @@
-# Attach an existing app: try previews while keeping staging and production safe
+# Bring your own app: change settings safely, preview live, and deploy anywhere
 
-Connect an app you already have without rewriting its config files or changing how it deploys. ConfigHub keeps separate `base`, `staging`, and `live` (production) copies in a local hub, lets your agent experiment in a preview or staging, and holds production changes for your approval.
+Connect an app you already have without rewriting its config files, fighting fiddly env variables, or changing how it deploys. ConfigHub keeps separate `base`, `staging`, and `live` (production) copies in a local hub so your agent can make changes without breaking things, you can deploy to any service easily, and you can always go back cleanly ([Learn in 8 tiny steps](../learn.md) · [Going back](going-back.md)).
 
 ---
 
@@ -128,5 +128,9 @@ Each hub copy holds `base/` resources with overlay value overrides. Overlays tha
 - **A secret-looking value was skipped:** Keep secrets out of `.env` and set them with `cub mini secret set` in your own terminal.
 - **Values in the hub don't match files:** Re-run `cub mini adopt APP-FOLDER --dry-run` or export hub copies with `cub mini copies APP --to DIR`.
 - **Agent asks for production write access or your login:** Say **no**—that would bypass the approval gate. Paste the `CLAUDE.md` / `AGENTS.md` instructions printed by `cub mini require-approval` so the agent proposes via change orders instead.
-- **Undo everything:** Your original files were never modified. Follow [going back](going-back.md) and delete `.confighub-app`.
+- **Undo everything:** Your original files were never modified. Run `confighub mini undo` to revert only config edits, or follow [going back](going-back.md) to export plain files and delete `.confighub-app`.
 </details>
+
+## Deploy to any service next
+
+Ready to deliver approved settings 1:1 to your live host (or move between services keeping your config)? Pick your platform: [Vercel](../nextjs-on-vercel.md) · [Fly.io](../rails-on-fly.md) · [Heroku](../heroku.md) · [Unikraft](../../examples/walkthroughs/starter-unikraft.md) · [Daytona sandbox](../../examples/walkthroughs/starter-daytona.md) · [Argo CD / Flux](gitops-app.md) · [Starters](../starters.md).
