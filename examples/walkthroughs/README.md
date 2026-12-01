@@ -1,6 +1,6 @@
 # Walkthroughs
 
-Each walkthrough shows one job, the commands to run, and what to expect. The tables say what you need to start. New to ConfigHub? Start with [Learn ConfigHub in 8 tiny steps](../../docs/learn.md), [Deploy your first app](../../docs/journeys/new-app.md), or [Bring your own app](../../docs/journeys/existing-app.md).
+Each walkthrough shows one job, the commands to run, and what to expect. The tables say what you need to start. New to ConfigHub? Start with [Learn ConfigHub, step by step](../../docs/learn.md), [Deploy your first app](../../docs/journeys/new-app.md), or [Bring your own app](../../docs/journeys/existing-app.md).
 
 Each walkthrough has three parts:
 

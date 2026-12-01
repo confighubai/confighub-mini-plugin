@@ -1,6 +1,6 @@
 # Bring your own app: change settings safely, preview live, and deploy anywhere
 
-Connect an app you already have without rewriting its config files, fighting fiddly env variables, or changing how it deploys. ConfigHub keeps separate `base`, `staging`, and `live` (production) copies in a local hub so your agent can make changes without breaking things, you can deploy to any service easily, and you can always go back cleanly ([Learn in 8 tiny steps](../learn.md) · [Going back](going-back.md)).
+Connect an app you already have without rewriting its config files, fighting fiddly env variables, or changing how it deploys. ConfigHub keeps separate `base`, `staging`, and `live` (production) copies in a local hub so your agent can make changes without breaking things, you can deploy to any service easily, and you can always go back cleanly ([Learn step by step](../learn.md) · [Going back](going-back.md)).
 
 ---
 
