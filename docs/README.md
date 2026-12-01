@@ -8,6 +8,7 @@ A **hub** is a ConfigHub server and database that stores your app's settings, th
 
 | Page | What it's for |
 |---|---|
+| [Learn ConfigHub in 8 tiny steps](learn.md) | Plain-English, stage-by-stage tutorial from offline plugin to shared hub |
 | [Walkthroughs](../examples/walkthroughs/README.md) | End-to-end jobs with exact commands and expected output |
 | [Try the Claude plugin on its own](try-the-plugin.md) | Record agent edits and reasons with no hub |
 | [Install the local hub](install-mini.md) | Free single-machine hub on your laptop (no account, no Docker) |

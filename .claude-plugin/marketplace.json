@@ -1,12 +1,12 @@
 {
-  "description": "ConfigHub for Claude Code & Codex: stop coding agents from silently undoing settings or changing production without your approval, record why values changed, and migrate across services keeping your config.",
+  "description": "ConfigHub for Claude Code & Codex: ship faster with durable config that remembers every setting and why it changed, previews safely, approves production on your terms, and migrates across services keeping your config.",
   "name": "confighub",
   "owner": {
     "name": "ConfigHub"
   },
   "plugins": [
     {
-      "description": "Stop coding agents from silently undoing settings (.env, YAML, Helm, Terraform) or changing production without your approval (kubectl, fly, vercel, heroku). Remembers why every value changed across sessions (/confighub:why, /confighub:changes, lock, undo), adds staging/production approval gates, and migrates across services keeping your config. Works offline — zero server or account required.",
+      "description": "Ship faster with durable config for Claude Code & Codex (.env, YAML, Helm, Terraform, kubectl, fly, vercel, heroku). Remembers why every value changed across sessions (/confighub:why, /confighub:changes, lock, undo), adds isolated previews and human-approved production rollouts, and migrates across services keeping your config. Works offline — zero server or account required.",
       "name": "confighub",
       "source": "./plugins/confighub",
       "version": "0.99.36"
