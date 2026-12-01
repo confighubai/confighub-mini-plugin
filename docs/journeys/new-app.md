@@ -39,7 +39,7 @@ Ask Claude for changes in plain words:
 
 ## A second app from the first
 
-**You** choose a greeting to share. **Your agent** makes it the shared default, then checks what both apps serve in staging. In the greeter session, ask **“Make the preview greeting our shared default for welcoming visitors. Put it in staging and show me what the greeter serves there.”**
+**You** choose a greeting to share. **Your agent** makes it the shared default, then checks what both apps serve in staging. **Your colleague can also fork your app** the exact same way—customizing their own overrides with reasons while still taking your future updates without losing their changes ([Colleague fork walkthrough](../../examples/walkthroughs/story-02-keep-your-changes.md)). In the greeter session, ask **“Make the preview greeting our shared default for welcoming visitors. Put it in staging and show me what the greeter serves there.”**
 
 From the folder that **contains** the greeter repo, create a sibling folder and start a fresh Claude Code session:
 
