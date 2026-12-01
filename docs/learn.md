@@ -201,11 +201,11 @@ Every ConfigHub status card uses the same three clear states:
 **Try this (3 minutes):**
 
 - **Move an existing app to a new host:** Connect your new host target and deliver your approved durable config 1:1—keeping every environment (`staging` / `production`), value, and reason intact. *(See [Moving from Heroku to Fly or Vercel](heroku.md).)*
-- **Launch your next app in minutes with proven defaults:** Type:
+- **Launch your next app—or let a colleague fork yours:** Type:
   ```text
   /confighub:start-from EXISTING_APP
   ```
-  Your new app inherits the shared baseline defaults and their reasons while keeping its own overrides cleanly separated. *(See [Starters](starters.md).)*
+  Your new app (or a colleague’s fork of your app) inherits the shared baseline defaults and their reasons while keeping its own overrides cleanly separated—so when you ship updates later, they get your improvements without losing their customizations. *(See [Starters](starters.md) · [Colleague forks your app walkthrough](../examples/walkthroughs/story-02-keep-your-changes.md).)*
 
 **What you just learned:** Your configuration belongs to **your app**, not to one platform’s dashboard. Migrating across services or spinning up your next app becomes fast, clean, and repeatable.
 
