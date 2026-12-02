@@ -28,7 +28,7 @@ env:
   COMPONENT: shop
   HUB_FILE: ci/shop/shop.tar.gz
   DEPLOY_DIR: ci/shop/deploy
-  PLUGIN: v0.99.37
+  PLUGIN: v0.99.38
   MINI: 0.11.24-mini.53
   CLAUDE_CODE: 2.1.285
 jobs:
