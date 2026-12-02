@@ -10,10 +10,33 @@ case "$(uname -m)" in
 esac
 program=$here/confighub-$os-$arch
 # The programs are kept compressed, four platforms being carried for the one that
-# runs. This machine's is unpacked once, beside them or, where the plugin's folder
-# cannot be written, in the person's own configuration.
+# runs. This machine's is unpacked once after verifying against SHA256SUMS (when
+# present), beside them or, where the plugin's folder cannot be written, in the
+# person's own configuration.
 # A Git checkout can keep yesterday's expanded executable beside today's gzip.
+verify_gz() {
+  sums=$here/SHA256SUMS
+  [ -f "$sums" ] || return 0
+  gz=confighub-$os-$arch.gz
+  expected=$(awk -v f="$gz" '$2 == f { print $1; exit }' "$sums")
+  if [ -z "$expected" ]; then
+    echo "confighub: $gz is not listed in $sums" >&2
+    return 1
+  fi
+  if command -v shasum >/dev/null 2>&1; then
+    actual=$(shasum -a 256 "$program.gz" | awk '{ print $1 }')
+  elif command -v sha256sum >/dev/null 2>&1; then
+    actual=$(sha256sum "$program.gz" | awk '{ print $1 }')
+  else
+    return 0
+  fi
+  if [ "$actual" != "$expected" ]; then
+    echo "confighub: SHA-256 mismatch for $gz (expected $expected, got $actual)" >&2
+    return 1
+  fi
+}
 if [ -f "$program.gz" ] && { [ ! -x "$program" ] || [ "$program.gz" -nt "$program" ]; }; then
+  verify_gz || exit 1
   if ! { gzip -dc "$program.gz" > "$program.$$" && chmod +x "$program.$$" && mv -f "$program.$$" "$program"; } 2>/dev/null; then
     rm -f "$program.$$" 2>/dev/null
     sum=$(cksum < "$program.gz" | cut -d' ' -f1)
