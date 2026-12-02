@@ -99,4 +99,11 @@ Each plugin release publishes the four programs and a `SHA256SUMS` file. The sam
 
 ## Team rollout: pinning versions &amp; enforcing off switches
 
-For a team or enterprise rollout in Claude Code, you can enforce any of the environment switches above centrally (for example, `CUB_MINI_EARLIER_SESSIONS=0` or `CUB_MINI_RECORD=0`) via your organization's managed Claude Code `env` settings or shell profile, and pin a specific release tag of `confighub-mini-plugin` by cloning or mirroring that tag as your internal marketplace source.
+For a team or enterprise rollout in Claude Code, you can enforce any of the environment switches above centrally (for example, `CUB_MINI_EARLIER_SESSIONS=0`, `CUB_MINI_USAGE=0`, or `CUB_MINI_RECORD=0`) via your organization's managed Claude Code `env` settings or shell profile, and pin a specific release tag of `confighub-mini-plugin` by cloning or mirroring that tag as your internal marketplace source.
+
+## Where secrets live, retention &amp; reporting vulnerabilities
+
+- **Where secrets live:** Credentials stay out of plain config copies by default. Keep production secrets in your host/secret store (Vercel, Fly, Vault, 1Password), or store them via `cub mini secret set` into a separate hub Space (`APP-V-secrets`) in the hub's PostgreSQL database where scoped agent keys have no read permission (see [Hub security review](security-hub.md)).
+- **Pattern-based redaction note:** Redaction catches named secret keys (including `fly secrets set` values) and common token prefixes (`ghp_`, `sk-`, `AKIA`, `xox`, JWTs), plus Stripe (`sk_live_`, `whsec_`) and Supabase service-role patterns when named—never paste unnamed raw secrets in chat prompts, as an unnamed value can be kept as written.
+- **Retention &amp; telemetry:** Local plugin records in `~/.confighub/agent-changes` auto-expire after 30 days without use while the plugin is installed (delete immediately anytime with `rm -rf ~/.confighub/agent-changes`). Hub records persist durably in PostgreSQL until you delete them. No external telemetry is sent; when signed in to a hub, model names and token counts are attached to hub changes unless you set `CUB_MINI_USAGE=0`.
+- **Private vulnerability disclosure:** Please report security issues privately to `security@confighub.com` rather than opening a public GitHub issue.

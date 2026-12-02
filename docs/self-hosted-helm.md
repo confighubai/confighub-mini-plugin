@@ -1,6 +1,6 @@
 # Self-hosting the ConfigHub hub in Kubernetes (Helm)
 
-For a platform team that wants to run a ConfigHub hub inside their own Kubernetes cluster behind corporate OIDC/SAML single sign-on (Dex, Okta, Microsoft Entra ID, or Keycloak) with persistent PostgreSQL storage, in-place Helm upgrades, and clean teardown.
+For a platform team that wants to run a ConfigHub hub inside their own Kubernetes cluster behind corporate OIDC single sign-on (Dex, Okta, Microsoft Entra ID, Keycloak, or GitHub OIDC; SAML works via an OIDC broker such as Dex or Keycloak) with persistent PostgreSQL storage, in-place Helm upgrades, and clean teardown.
 
 A **hub** is a ConfigHub server and PostgreSQL database that stores configuration, the reason for each value, and an immutable record of who approved each change.
 
@@ -37,10 +37,10 @@ Key chart defaults:
 
 ## Operations, HA & sizing
 
-- **Availability (single replica, not HA yet):** The chart runs one hub pod with an embedded single-writer PostgreSQL PVC (`strategy.type: Recreate`). Expect brief downtime (seconds) during `helm upgrade` while the old pod releases the PVC and the new pod runs migrations.
+- **Availability (single replica, not HA yet):** The chart runs one hub pod with an embedded single-writer PostgreSQL PVC (`strategy.type: Recreate`; external PostgreSQL is not yet exposed via chart values). Expect brief downtime (seconds) during `helm upgrade` while the old pod releases the PVC and the new pod runs migrations.
 - **Baseline sizing:** Start with `1 vCPU`, `1–2 GiB RAM`, and the default `10 Gi` PVC for a small-to-medium team (audit history and config revisions are compact text/JSON).
-- **Backup & restore:** Take scheduled snapshots of the `confighub-confighub-hub-data` PVC, or run `pg_dump` inside the pod before upgrades; export any app to plain files anytime with `cub mini copy APP --variant live --to-dir DIR`.
-- **Supported identity providers (OIDC/SAML):** Any OIDC-compliant IdP (Dex, Okta, Microsoft Entra ID, Keycloak, or GitHub OIDC) via `oidc.issuer` and `oidc.audience`.
+- **Backup, restore &amp; failed-upgrade rollback:** Take scheduled snapshots of the `confighub-confighub-hub-data` PVC, or run `pg_dump` inside the pod before upgrades (`kubectl -n confighub exec deploy/confighub-confighub-hub -- pg_dump -U confighub confighub > backup.sql`). To restore after a failed migration, roll back the chart (`helm rollback confighub -n confighub`) and restore the PVC snapshot or replay `backup.sql` with `psql`. Export any app to plain files anytime with `cub mini copy APP --variant live --to-dir DIR`.
+- **Supported identity providers (OIDC):** Any OIDC-compliant IdP (Dex, Okta, Microsoft Entra ID, Keycloak, or GitHub OIDC) via `oidc.issuer` and `oidc.audience` (SAML is supported via an OIDC broker such as Dex or Keycloak).
 
 ## Upgrade, back up, and remove
 
