@@ -20,6 +20,7 @@ A **hub** is a ConfigHub server and database that stores your app's settings, th
 | [A new app](journeys/new-app.md) | Build a new app with staging and gated production |
 | [An app you already have](journeys/existing-app.md) | Attach `.env`, Terraform, Kustomize, or Helm files as-is |
 | [An app that Argo CD or Flux deploys](journeys/gitops-app.md) | Hub beside Git, PR checks, or hub as OCI source |
+| [AI for Flux, Argo CD & Sveltos](../examples/walkthroughs/starter-flux-ai.md) | Repo-level `.claude/settings.json`, `AGENTS.md`, skills & MCP pairing ([Flux](../examples/walkthroughs/starter-flux-ai.md) · [Argo CD](../examples/walkthroughs/starter-argocd-ai.md) · [Sveltos partner kit](../examples/walkthroughs/starter-sveltos-ai.md)) |
 | [A Next.js app on Vercel](nextjs-on-vercel.md) | Staging on Vercel with approved production delivery |
 | [Rails on Fly](rails-on-fly.md) | Connect a running Fly app or share setup across apps |
 | [An app on Heroku](heroku.md) | Pipeline-style staging/prod on Heroku and move to Fly/Vercel |

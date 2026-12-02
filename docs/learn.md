@@ -261,5 +261,5 @@ Every ConfigHub status card uses the same three clear states:
 ## Where to go next
 
 - **Try the 3 short interactive exercises:** [First look](https://confighub.github.io/helm-expt/ai-agents/first-look.html)
-- **Pick your exact stack:** [Next.js on Vercel](nextjs-on-vercel.md) · [Rails on Fly](rails-on-fly.md) · [Heroku](heroku.md) · [Unikraft](../examples/walkthroughs/starter-unikraft.md) · [GitOps / Argo CD & Flux](journeys/gitops-app.md)
+- **Pick your exact stack:** [Next.js on Vercel](nextjs-on-vercel.md) · [Rails on Fly](rails-on-fly.md) · [Heroku](heroku.md) · [Unikraft](../examples/walkthroughs/starter-unikraft.md) · [GitOps / Argo CD & Flux](journeys/gitops-app.md) · [AI starter packs for Flux, Argo CD & Sveltos](../examples/walkthroughs/starter-flux-ai.md) ([Argo CD](../examples/walkthroughs/starter-argocd-ai.md) · [Sveltos](../examples/walkthroughs/starter-sveltos-ai.md))
 - **Look up any term:** [Words (Glossary)](words.md) · [`cub mini` and plain `cub`](cub-mini-and-cub.md)
