@@ -150,7 +150,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 
 One base and three apps made from it. One change to the base reached every app, and each app's own values stayed its own, with `cub unit blame` saying which value came from where. Production still waits for Priya's approval, one change order per app; `cub mini waiting` lists each change order as it was made, not everything a promotion now would carry.
 
-The full story runs ten apps on the team's a shared hub on confighub.com, where the same commands run with `--context` naming the shared hub. [From your laptop to a shared hub](../../docs/from-plugin-to-confighub.md) covers moving there.
+The full story runs ten apps on the team's a shared hub on confighub.com, where the same commands run with `--context` naming the shared hub. [From your laptop to a shared hub](../../docs/from-plugin-to-confighub.md) covers moving there. To share a hardened app's non-secret defaults and reasons across repos without any hosted account, run `confighub mini starter-export --out company-starter.yaml` to write a 1-file MIT starter YAML you can commit straight to Git.
 
 ## Agent
 
