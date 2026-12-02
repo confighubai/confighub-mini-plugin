@@ -18,10 +18,13 @@ A starter gives a new app of one kind its usual settings, each with a reason ([s
 |---|---|---|
 | [web: a small web service with a `.env`](starter-web.md) | Try a change in staging, approve it for production, then undo it | the local hub |
 | [kustomize-argocd: a Kustomize app that Argo CD deploys](starter-kustomize-argocd.md) | Try sending approved settings to Argo CD on a local cluster | the local hub |
+| [AI for Argo CD: repo starter + MCP pairing](starter-argocd-ai.md) | Drop `.claude/settings.json`, `AGENTS.md`, and `argocd-with-confighub` into an Argo CD repo (Helm or Kustomize) so Claude Code pairs Argo CD CLI/MCP with ConfigHub | the Claude plugin |
 | [parameter-store: an app that reads AWS Parameter Store](starter-parameter-store.md) | Try the local example. Testing also records delivery to real AWS from a shared hub | the local hub |
 | [vercel: an app on Vercel](starter-vercel.md) | Send approved settings to a Hobby project, or try it locally without a Vercel account | the local hub |
 | [heroku: an app on Heroku in a pipeline](starter-heroku.md) | Connect from the apps' config vars, send staging to the staging app, and approve production onto the production app, with a stand-in for Heroku | both |
 | [kustomize-flux: a Kustomize app that Flux deploys](starter-kustomize-flux.md) | Try sending approved settings to Flux on a local cluster | the local hub |
+| [AI for Flux: repo starter + Flux MCP pairing](starter-flux-ai.md) | Drop `.claude/settings.json`, `AGENTS.md`, and `flux-with-confighub` into a Flux repo (`HelmRelease` or Kustomize) so Claude Code pairs Flux CLI/MCP with ConfigHub | the Claude plugin |
+| [AI for Sveltos fleets: opt-in `sveltosctl ai setup` kit](starter-sveltos-ai.md) | Opt-in partner kit pairing `sveltosctl` with `cub sveltos plan`, `cub config check`, and ConfigHub change history (safe `--dry-run` and `--undo`) | the Claude plugin + `cub sveltos` |
 | [daytona: your app in your sandbox](starter-daytona.md) | Run your own app in your Daytona sandbox with staging's settings, with production behind your approval | `/confighub:staging` |
 | [temporal-worker: Activity retries](starter-temporal-worker.md) | See a local Temporal worker use a new retry limit, then go back to the old one | the local hub |
 | [unikraft: your service on Unikraft Cloud](starter-unikraft.md) | Connect the service your app already runs as, and approve each production change there | `/confighub:staging` |

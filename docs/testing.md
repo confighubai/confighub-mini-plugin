@@ -8,7 +8,7 @@ The release checks exercise the built packages and real agent sessions. The publ
 | Check that a walkthrough still works | Each [walkthrough](../examples/walkthroughs/README.md) ends with a Testing section: the request given to an agent, the commands that show whether the job was done, and the results of its own test runs |
 | Compare whether agents keep an earlier change | [Run the Claude plugin evaluation](../evaluate/README.md). It runs the same job with and without the Claude plugin on the models you choose. |
 | Exercise the hub with an app and an approval | [Try the local hub](try-confighub-mini.md) or run the [roadmap examples](../examples/roadmap/README.md). |
-| Check a starter or a provider | [Starters](starters.md) links the examples and states which ones use stand-ins. |
+| Check a starter or a provider | [Starters](starters.md) links the examples and states which ones use stand-ins. For GitOps & fleet AI starter packs, validate the JSON configs and test [`sveltos-ai-setup.sh --dry-run` and `--undo`](../examples/gitops-ai/sveltos/README.md). |
 | Review the evidence for a particular behavior | The [run records](#run-records) below. |
 
 When comparing two agent runs, start with the same app, request and model. Check the resulting files, the hub revision and approval, and the running service wherever the task promises delivery. Record elapsed time and model use alongside the result. A local stand-in can verify the steps against its contract. A claim about a live provider needs a run on that provider, and a claim about an unaided developer needs a run with a person.

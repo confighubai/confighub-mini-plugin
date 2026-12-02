@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "flux-operator": {
+      "command": "flux-operator-mcp",
+      "args": ["serve"]
+    }
+  }
+}

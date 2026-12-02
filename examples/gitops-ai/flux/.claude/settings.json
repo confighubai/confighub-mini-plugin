@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "confighub": {
+      "source": {
+        "source": "github",
+        "repo": "confighubai/confighub-mini-plugin"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "confighub@confighub": true
+  }
+}
