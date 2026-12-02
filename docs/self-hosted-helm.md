@@ -4,6 +4,19 @@ For a platform team that wants to run a ConfigHub hub inside their own Kubernete
 
 A **hub** is a ConfigHub server and PostgreSQL database that stores configuration, the reason for each value, and an immutable record of who approved each change.
 
+```text
+  Coding Agents / CI / Humans (cub CLI)          Corporate IdP (OIDC / SAML)
+                 │                                            │
+                 ▼                                            ▼
+     ┌──────────────────────────────────────────────────────────────┐
+     │  Ingress (TLS) ─▶ ConfigHub Hub Pod (:8080, non-root)        │
+     │                        └── Embedded PostgreSQL (10 Gi PVC)   │
+     └──────────────────────────────┬───────────────────────────────┘
+                                    │  Approved revisions (1:1 or OCI)
+                                    ▼
+              Argo CD / Flux clusters  ·  Vercel / Fly / VMs
+```
+
 ## Install with Helm
 
 The Helm chart is packaged in [`charts/confighub-hub/`](../charts/confighub-hub/README.md):

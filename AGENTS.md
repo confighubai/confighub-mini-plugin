@@ -1,6 +1,6 @@
 # For AI agents: read this first
 
-This page teaches an AI agent what this project is, so it can help a person use it or explain it. It is written for agents, but people may read it too. Every page it names is listed, with a line on each, in [llms.txt](llms.txt).
+This page teaches an AI agent what this project is, so it can help a person use it or explain it. It is written for agents, but people may read it too. Every page it names is listed, with a line on each, in [llms.txt](llms.txt) (and on the web router at `https://confighub.github.io/helm-expt/ai-agents/llms.txt`).
 
 ## What the project is
 
