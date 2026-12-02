@@ -10,13 +10,21 @@ case "$(uname -m)" in
 esac
 program=$here/confighub-$os-$arch
 # The programs are kept compressed, four platforms being carried for the one that
-# runs. This machine's is unpacked once after verifying against SHA256SUMS (when
-# present), beside them or, where the plugin's folder cannot be written, in the
-# person's own configuration.
+# runs. This machine's is unpacked once after verifying against SHA256SUMS
+# (failing closed if SHA256SUMS or a SHA-256 tool is missing unless
+# CONFIGHUB_SKIP_CHECKSUM=1 is set explicitly), beside them or, where the
+# plugin's folder cannot be written, in the person's own configuration.
 # A Git checkout can keep yesterday's expanded executable beside today's gzip.
 verify_gz() {
+  if [ "${CONFIGHUB_SKIP_CHECKSUM:-0}" = "1" ]; then
+    echo "confighub: warning: skipping SHA256SUMS check (CONFIGHUB_SKIP_CHECKSUM=1)" >&2
+    return 0
+  fi
   sums=$here/SHA256SUMS
-  [ -f "$sums" ] || return 0
+  if [ ! -f "$sums" ]; then
+    echo "confighub: refusing to unpack without $sums (set CONFIGHUB_SKIP_CHECKSUM=1 to override)" >&2
+    return 1
+  fi
   gz=confighub-$os-$arch.gz
   expected=$(awk -v f="$gz" '$2 == f { print $1; exit }' "$sums")
   if [ -z "$expected" ]; then
@@ -28,7 +36,8 @@ verify_gz() {
   elif command -v sha256sum >/dev/null 2>&1; then
     actual=$(sha256sum "$program.gz" | awk '{ print $1 }')
   else
-    return 0
+    echo "confighub: refusing to unpack without shasum or sha256sum (set CONFIGHUB_SKIP_CHECKSUM=1 to override)" >&2
+    return 1
   fi
   if [ "$actual" != "$expected" ]; then
     echo "confighub: SHA-256 mismatch for $gz (expected $expected, got $actual)" >&2

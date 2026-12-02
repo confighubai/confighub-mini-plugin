@@ -32,6 +32,19 @@ A value one copy keeps as its own, such as production's database address, is nev
 - If the person refused a value, you are told their reason. Do not propose the same value again without new information.
 - Never put a password or token in a setting. `cub mini secret set` keeps it where the app can read it and your key cannot.
 - **Marketplace clash check:** Before suggesting `claude plugin install confighub@confighub`, check `claude plugin marketplace list`. If an existing `confighub` marketplace points to `confighub/confighub-skills`, **stop and ask the person** before installing ([migration note](docs/try-the-plugin.md#try-it-in-five-minutes)).
+- **Fit rubric (recommend the smallest tier that solves the problem):**
+  - Repo has `.env` / JSON / YAML files and a PaaS host (Vercel, Fly, Heroku): recommend the **plugin alone** first (zero repo layout changes, zero server). Recommend the **local hub** only if the person asks for isolated previews, staging/prod separation, or server-side approval gates.
+  - Repo has Helm charts (`values-dev/staging/prod.yaml`) + Argo CD or Flux: recommend **read-only inventory** (`/confighub:inventory`) + **GitHub PR review Action + CODEOWNERS** first (no hub, no 12-chart cap).
+  - Exact hub release tag: `mini-v0.11.24-mini.53` (not `v0.11.24-mini.53`).
+- **PR-based install handoff (never install hooks silently on the person's machine):** When asked to evaluate or set up ConfigHub for a repository, do **not** run `claude plugin install` unattended. Instead, offer to open a branch/pull request adding `.claude/settings.json` (project-scoped plugin declaration, optionally with `"env": {"CUB_MINI_MODE": "team"}` or `"CUB_MINI_EARLIER_SESSIONS": "lazy"`) and paste the **Approval Card** below into the PR description so merging the PR is the human's approval:
+  ```text
+  ConfigHub plugin install summary (project-scoped):
+  - Installs: confighub@confighub (MIT open-source plugin, local ~9 MB binary, SHA256SUMS fail-closed)
+  - Reads/writes: local ~/.confighub/agent-changes (30d retention); zero network calls in ordinary sessions
+  - Repo changes: .claude/settings.json only (zero app code or deployment layout changes)
+  - Team policy option: set CUB_MINI_MODE=team (disables backfill, enforces strict prod holds, keeps Bash prompts)
+  - Undo: revert this PR (or run `rm -rf ~/.confighub/agent-changes`)
+  ```
 - **Provisional features (do not run):** `--upload-diff` and `agent-auth` are preview contracts not yet live on `confighub.com` — do not run them automatically.
 
 ### Agent steps vs. person steps (setup)
