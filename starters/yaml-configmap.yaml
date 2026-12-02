@@ -13,7 +13,7 @@ defaults:
     reason: Mount structured YAML at /etc/<app>/<app>.yaml so nested rules, schedules, and routes stay readable and schema-checked instead of cramming them into flat env vars.
   - key: YAML_RELOAD_MODE
     value: rolling
-    reason: Default to ConfigMap hash + Kubernetes rolling updates so multi-replica services roll out safely behind readiness probes with Kubernetes-level revision visibility; switch to live-reload only for replicas=1 or validated dynamic rules.
+    reason: Default to ConfigMap hash (cub mini upload --roll-on-configmap) + Kubernetes rolling updates so multi-replica services roll out safely behind readiness probes with Kubernetes-level revision visibility; omit --roll-on-configmap and switch to live-reload only for replicas=1 or validated dynamic rules.
   - key: YAML_HEALTHZ_REVISION
     value: "true"
     reason: Expose the loaded ConfigHub revision on /healthz (and metrics) so operators and agents can verify which config revision each running container is reading.

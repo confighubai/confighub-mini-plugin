@@ -244,10 +244,10 @@ delivery do not come with it.
   routing tables, schedules, or channel maps that outgrow flat `KEY=VALUE` env vars, prefer a
   structured YAML file (`AppConfig/YAML`) linked into a Kubernetes `ConfigMap` mounted at
   `/etc/<app>/<app>.yaml` (see `starters/yaml-configmap.yaml` and `story-30-yaml-configmap.md`).
-- **Rolling updates vs. hot reload:** Default to **ConfigMap hash + Kubernetes rolling updates**
-  for any `replicas > 1` or crash-capable setting so a bad config stops at pod 1 behind readiness
-  probes and Kubernetes shows which revision each pod runs. Only opt into in-place hot reload
-  (`fsnotify` / `SIGHUP`, no ConfigMap hash) for `replicas = 1` or low-blast-radius dynamic rules —
+- **Rolling updates vs. hot reload:** Default to **ConfigMap hash (`cub mini upload --roll-on-configmap`) + Kubernetes rolling updates**
+  for any `replicas > 1` or crash-capable setting so ConfigHub keeps `hash.confighub.com/<configmap>` on the pod template, a bad config stops at pod 1 behind readiness
+  probes, and Kubernetes shows which revision each pod runs. Only opt into in-place hot reload
+  (`fsnotify` / `SIGHUP`, default `cub mini upload` without `--roll-on-configmap`) for `replicas = 1` or low-blast-radius dynamic rules —
   and validate YAML before swapping in memory while exposing the loaded revision on `/healthz`.
 - **Intentional policy overrides:** When a ConfigHub trigger or PSS policy flags a warning, first
   remediate it directly (for example PSS security context or `replicas >= 2`). If the setting is a
