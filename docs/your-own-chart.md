@@ -18,8 +18,18 @@ The words on this page, such as *hub*, *base* and *change order*, are explained 
 You do not need Helm itself.
 
 > **Know these limits up front:**
-> - **Scale:** A single local hub comfortably holds about a dozen large charts; for larger estates (40+ releases), use a shared hub.
-> - **How Helm fits:** `cub helm` renders the chart once into ConfigHub Units (storing the chart + values beside them for future upgrades). **Helm hooks are dropped**, and **no Helm release object** is stored in the cluster. For read-only inspection of Argo CD Applications that deploy Helm charts, see [Inventory](inventory.md).
+> - **Scale:** A single local hub comfortably holds about a dozen large charts; for larger estates (40+ releases), use a shared hub. Read-only [Inventory](inventory.md) and the [PR review Action](../review/README.md) have **no 12-chart cap**.
+> - **How Helm fits:** `cub helm` renders the chart once into ConfigHub Units (storing the chart + values beside them for future upgrades). **Helm hooks are dropped**, and **no Helm release object** is stored in the cluster.
+
+## Managing 40+ Helm releases on Argo CD or Flux (3 non-disruptive stages)
+
+ConfigHub's Config-as-Data model does not govern raw `values-prod.yaml` blindly while leaving Helm rendering opaque—Helm is a program that silently ignores misspelled keys (such as `auth.passwrod`) and synthesizes surprise objects (`initContainers`, RBAC, webhooks) that a values diff never reveals. Instead, the ConfigHub Workshop gives Argo CD / Flux Helm estates a clean 3-stage path without replacing your pipeline on day one:
+
+| Stage | Scope | What runs | How Argo CD / Flux behave |
+|---|---|---|---|
+| **Stage 1: Day-1 PR gate (all 40 releases)** | Read-only + CI | `/confighub:inventory` (layered `helm.valueFiles`), `cub config values` / `cub config diff` (catches `IGNORED`/`NO EFFECT` keys on rendered objects), and `review@v0` + `CODEOWNERS` (+ optional `cub mini record-pr` attestations into a shared hub). | **Unchanged.** Git + Argo CD / Flux keep rendering and deploying; **no 12-chart cap**. |
+| **Stage 2: Classify by Flattening Verdict** | Per chart | Use the [ConfigHub Workshop](https://confighub.github.io/helm-expt/site/charts/index.html) flattening verdicts (`born-flattened`, `safe-to-flatten`, `flatten-with-routes`, `unsafe-to-flatten` — ~82% of audited Catalog bases are safe or routable to flatten). | **Unchanged.** You decide chart-by-chart which charts flatten cleanly and which must render late. |
+| **Stage 3: Selective render-once + explicit `render-late`** | App by app | **`safe-to-flatten` charts:** render once with `cub helm` (`<component>-helm` holds chart + values; `<component>-base` holds rendered Units), derive `dev`/`staging`/`prod` variants, publish signed OCI releases. **`unsafe-to-flatten` charts** (live `lookup()`, heavy hooks): stay explicitly on the **`render-late` lane**. | Argo CD v3.1+ / Flux pull approved OCI digests for flattened charts and keep rendering `render-late` Helm sources where needed. |
 
 The example uses the public `podinfo` chart. To do the same with your own chart, put your chart and values in its place.
 

@@ -15,7 +15,7 @@ The words on this page, such as *hub*, *base* and *change order*, are explained 
 | 2. The hub beside Git, with a check on each pull request | Git, as today | A pull request whose files differ from the approved copy fails, and branch protection requires the check | Remove the required check, stop the hub |
 | 3. The hub as the source for one app | The hub, over OCI, through the same Argo CD or Flux | Only an approved change reaches the cluster. A change made on the cluster by hand is put back | Write the app back to Git, point the controller at Git again, stop the hub ([below](#hand-it-back-to-git)) |
 
-Each step is one app at a time, and each can be undone. Start with the first.
+Each step is one app at a time, and each can be undone. Start with the first. **Managing 40+ Helm releases on Argo CD or Flux?** Follow the [3-stage Workshop-aligned Helm architecture](../your-own-chart.md#managing-40-helm-releases-on-argo-cd-or-flux-3-non-disruptive-stages) (Stage 1: read-only inventory + PR review + CODEOWNERS across all 40 releases with no 12-chart cap; Stage 2: classify by flattening verdict; Stage 3: selective render-once OCI for `safe-to-flatten` charts + explicit `render-late` for `unsafe-to-flatten` charts).
 
 ## 1. Attach the app, beside Git
 
