@@ -19,9 +19,9 @@ You can stop whenever you want. Stop after **Step 2** (offline plugin only) or *
 
 ---
 
-## Before you start (10 seconds)
+## Before you start (10 seconds · macOS & Linux)
 
-Install the free, open-source plugin once. It runs completely offline on your machine—no account, no background server, no Docker.
+Install once (**macOS & Linux only**). The plugin’s hooks, launcher, and starters are **MIT open-source** wrapping a free, prebuilt local helper binary (closed-source today; see [Security review](security.md)). It runs completely offline with **zero background servers to start**—no account, no Docker.
 
 **Claude Code:**
 ```sh
@@ -32,7 +32,9 @@ claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin
 ```sh
 curl -sSfL https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/install-codex.sh | bash
 ```
-*(In Codex, run `/hooks` once afterward to approve ConfigHub hooks. See [Codex setup](codex.md#set-it-up).)*
+*(In Codex, run `/hooks` once afterward to approve ConfigHub hooks. See [Codex setup](codex.md#set-it-up) for manual clone & checksum steps.)*
+
+> **Good to know before installing:** On first use in a folder, the plugin reads the last 30 days of local Claude Code transcripts for that folder so you can immediately ask why last week’s edit happened (opt out with `CUB_MINI_EARLIER_SESSIONS=0`). Add `--scope project` to install for one repo only. Secret values matching credential patterns are redacted—avoid pasting unnamed secrets ([Security review](security.md)).
 
 ---
 
@@ -65,7 +67,7 @@ curl -sSfL https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/m
 ╰───────────────────────────────────────────────────────────────────────╯
 ```
 
-**What you just learned:** Your settings now have a memory that outlives any single chat. Git tracks committed code; ConfigHub quietly records **each setting change and the reason behind it** locally (`~/.confighub`)—even for uncommitted edits or `.env` files Git ignores. *(Passwords and secrets are never recorded.)*
+**What you just learned:** Your settings now have a memory that outlives any single chat. Git tracks committed code; ConfigHub quietly records **each setting change and the reason behind it** locally (`~/.confighub`)—even for uncommitted edits or `.env` files Git ignores. *(Pattern-based secret redaction skips named secrets and credentials; avoid pasting unnamed secrets—see [Security review](security.md).)*
 
 ---
 
@@ -164,7 +166,7 @@ Every ConfigHub status card uses the same three clear states:
 
 **Try this (3 minutes):**
 
-1. Connect your app’s host target inside your project folder (`/confighub:staging`, or follow your platform’s guide: [Vercel](nextjs-on-vercel.md) · [Fly](rails-on-fly.md) · [Heroku](heroku.md) · [Unikraft](../examples/walkthroughs/starter-unikraft.md)).
+1. Connect your app’s host target inside your project folder: run `/confighub:staging` in Claude Code (or `cub mini adopt . --name APP` in your terminal), then follow your platform’s guide: [Vercel](nextjs-on-vercel.md) · [Fly](rails-on-fly.md) · [Heroku](heroku.md) · [Unikraft](../examples/walkthroughs/starter-unikraft.md).
 2. Compare your approved config against what is actually running live:
    ```sh
    cub mini deliver --compare --card
