@@ -2,7 +2,7 @@
 
 **Ship faster with coding agents—with durable config that remembers every setting and why it changed.** Spin up isolated previews, approve production rollouts on your terms, and carry your config across chats, sandboxes, hosts, and service migrations.
 
-MIT-licensed hooks, launcher, and starters for Claude Code & Codex wrapping a free, prebuilt local helper binary (`confighub mini`, closed-source today; we plan to open-source more of the local helper stack—see [Licensing](#licensing-security--downloads) & [Security review](docs/security.md)). Works offline in 10 seconds with **zero background servers to start** and **zero accounts**:
+Free, open-source (MIT license) plugin for Claude Code & Codex that works offline in 10 seconds with **zero background servers to start** and **zero accounts** ([Security review](docs/security.md)):
 - **Remember *why* every setting changed:** Records the exact change, reason, and prompt across sessions (`.env`, JSON/YAML, Kubernetes, Helm, Terraform) with pattern-based secret redaction, so the next chat builds on your work instead of undoing it.
 - **Approve production on your terms:** Holds direct production writes (`fly`, `vercel`, `heroku`, `unikraft`) for your yes when using ConfigHub’s guardrails (direct host credentials bypass the hub—see [Limits](docs/limits.md)), lets you lock sensitive keys (`cub mini lock`), or cleanly revert only config edits (`cub mini undo`).
 - **Preview, ship, and migrate cleanly (`/confighub:staging`):** Adds a free local hub on `127.0.0.1` (server + PostgreSQL, ~140–190 MB) to keep isolated previews and staging separate from human-approved production (`cub mini approve BASE/ORDER`), deliver 1:1 to `Fly`, `Vercel`, `Heroku`, `Unikraft`, or `Argo CD` / `Flux` *(Kustomize; Helm-chart Argo Applications not yet supported)*, and migrate across services keeping your config.
@@ -20,7 +20,7 @@ claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin
 > **Before you install (transparency):**
 > - **30-day transcript backfill:** On first use in a folder, the plugin reads the last 30 days of local Claude Code session transcripts for that folder so your very first chat can explain why last week’s setting changed. Opt out anytime with `CUB_MINI_EARLIER_SESSIONS=0` ([Security review](docs/security.md)).
 > - **Project-scoped install & marketplace check:** The command above installs user-wide; add `--scope project` to limit to one repo. If you already installed `confighub-skills`, check `claude plugin marketplace list` first ([migration note](docs/try-the-plugin.md#try-it-in-five-minutes)).
-> - **Free & open source:** Plugin hooks, starters, Web UI, Go/JS SDKs, and Helm chart are MIT-licensed; the local helper binary (`confighub mini`) is free to use (closed-source today, unsigned on macOS; SHA-256 checksums in [install-mini.md](docs/install-mini.md#the-current-release)). Plugin + local hub stay free and offline.
+> - **Free & open source:** Free, open-source (MIT) plugin and local hub—stays free and offline ([SHA-256 checksums](docs/install-mini.md#the-current-release)).
 
 <details>
 <summary><strong>Using Codex CLI, standalone local hub, or already a team?</strong></summary>

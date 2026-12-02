@@ -21,7 +21,7 @@ You can stop whenever you want. Stop after **Step 2** (offline plugin only) or *
 
 ## Before you start (10 seconds · macOS & Linux)
 
-Install once (**macOS & Linux only**). The plugin’s hooks, launcher, and starters are **MIT open-source** wrapping a free, prebuilt local helper binary (closed-source today; see [Security review](security.md)). It runs completely offline with **zero background servers to start**—no account, no Docker.
+Install the **free, open-source plugin** once (**macOS & Linux only**; [Security review](security.md)). It runs completely offline with **zero background servers to start**—no account, no Docker.
 
 **Claude Code:**
 ```sh
