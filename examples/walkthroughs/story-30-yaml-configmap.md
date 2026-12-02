@@ -85,8 +85,8 @@ A service reading `/etc/phoneline/phoneline.yaml`, the ConfigHub plugin, and a l
    EOF
    ```
 3. Choose the delivery lane deliberately:
-   - **Safe default (`replicas > 1` or crash-capable settings):** Keep ConfigHub's `ConfigMap` revision hash annotation on the pod template so Kubernetes performs a **controlled rolling update** behind readiness probes (stopping after pod 1 fails instead of crashing every replica simultaneously) with Kubernetes-level revision visibility.
-   - **Opt-in hot reload (`replicas = 1` or pure dynamic routing rules):** Omit the pod-template hash only when the app validates YAML before swapping in memory and exposes the loaded revision on `/healthz`.
+   - **Safe default (`replicas > 1` or crash-capable settings):** Upload with **`cub mini upload --roll-on-configmap`** so ConfigHub keeps its `hash.confighub.com/<configmap>` annotation on the pod template and Kubernetes performs a **controlled rolling update** behind readiness probes (stopping after pod 1 fails instead of crashing every replica simultaneously) with Kubernetes-level revision visibility.
+   - **Opt-in hot reload (`replicas = 1` or pure dynamic routing rules):** Use default `cub mini upload` (which deliberately omits the pod-template ConfigMap hash) only when the app validates YAML before swapping in memory and exposes the loaded revision on `/healthz`.
    <!-- run: verify-files -->
    ```sh
    test -f ~/phoneline-demo/phoneline.yaml && test -f ~/phoneline-demo/k8s/deployment.yaml
@@ -111,7 +111,7 @@ Delete `~/phoneline-demo`. No cluster or external service is modified by the loc
 When building or configuring an app with nested or structured settings:
 
 - **Prefer `AppConfig/YAML` mounted at `/etc/<app>/<app>.yaml`** over cramming nested routing rules or lists into flat `.env` keys.
-- **Default to ConfigMap-hash rolling updates** whenever `replicas > 1` or a bad config could crash pods; only omit the hash for opt-in hot reload when the app validates YAML before swapping and reports its loaded revision on `/healthz`.
+- **Default to ConfigMap-hash rolling updates (`cub mini upload --roll-on-configmap`)** whenever `replicas > 1` or a bad config could crash pods; only omit `--roll-on-configmap` for opt-in hot reload when the app validates YAML before swapping and reports its loaded revision on `/healthz`.
 - **Remediate PSS and policy warnings cleanly:** fix security context issues directly, and for deliberate choices like `replicas=1`, ask the person and add an explicit intent annotation + `--change-desc` reason instead of ignoring the warning.
 
 ## Testing
