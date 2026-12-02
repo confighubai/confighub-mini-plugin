@@ -170,7 +170,7 @@ cd ~ && rm -rf ~/walkthrough "$PRIYA" "$PRIYA-agent-bot" "$PRIYA-agent-dana"
 
 ### What you have now
 
-Nothing left behind. While it ran, production took the change only when you, the person its approval names, ran the command your Approve handed you. `cub mini receipts api-live` showed your approval with the note "Given from Slack, after the message … in channel C0PLAT, which showed: …". If the change had moved after the message was posted, the command would have approved nothing, and a new message would have shown what waits now. The cub plugin and its settings are explained in [the Slack cub plugin](../../docs/approvals.md#approving-from-slack).
+Nothing left behind. While it ran, production took the change only when you, the person its approval names, ran the command your Approve handed you. `cub mini receipts api-live` showed your approval with the note "Given from Slack, after the message … in channel C0PLAT, which showed: …". If the change had moved after the message was posted, the command would have approved nothing, and a new message would have shown what waits now. The cub plugin and its settings are explained in [the Slack cub plugin](../../docs/approvals.md#approving-from-slack). Even before wiring the Slack bot or a shared hub, any developer or agent can drop a secret-redacted diff card straight into a Slack thread or PR offline (`confighub mini changes --export-md diff.md`, zero account required).
 
 ## Agent
 

@@ -154,7 +154,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 
 ### What you have now
 
-The agent's key is gone, its change is undone in the base and staging, production never took it, and every step is in the hub with its reason (`cub mini receipts pay-staging`).
+The agent's key is gone, its change is undone in the base and staging, production never took it, and every step is in the hub with its reason (`cub mini receipts pay-staging`). Want to paste a secret-redacted postmortem receipt into Slack or an incident issue with zero account needed? Run `confighub mini changes --export-md incident.md` (or `--export-html incident.html`).
 
 What stays yours: a call an agent made to an outside service, such as a refund through a payments tool, is not undone from here, and the credentials it used stay valid until whoever issued them revokes them. With the Claude plugin, `cub mini halt` names the tools and MCP servers agents used in the last day, and `/confighub:changes` in Claude Code lists each file value and tool call with the request behind it. The full story adds an alert that fires the stop before Sam is even looking: see [agents that run for weeks](../../docs/agents-that-run-for-weeks.md#stopping-an-agent).
 
