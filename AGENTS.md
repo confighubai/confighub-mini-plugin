@@ -62,6 +62,7 @@ A value one copy keeps as its own, such as production's database address, is nev
   - Undo: revert this PR (or run `rm -rf ~/.confighub/agent-changes`)
   ```
 - **Provisional features (do not run):** `--upload-diff`, `agent-auth`, and hosted `env share` / `env join` are preview contracts not yet live on `confighub.com` — do not run them automatically.
+- **Structured YAML (`AppConfig/YAML`) & policy exceptions:** When an app's config outgrows flat `.env` keys, use structured YAML mounted at `/etc/<app>/<app>.yaml` from a linked `ConfigMap` ([Story 30](examples/walkthroughs/story-30-yaml-configmap.md), [`starters/yaml-configmap.yaml`](starters/yaml-configmap.yaml)). Keep ConfigMap-hash rolling updates as the safe default for `replicas > 1` (opt into hot reload only for `replicas = 1` / validated dynamic rules exposing the loaded revision on `/healthz`), and record deliberate policy overrides (like `replicas = 1`) with an explicit intent annotation + `--change-desc` reason.
 
 ### Agent steps vs. person steps (setup)
 
