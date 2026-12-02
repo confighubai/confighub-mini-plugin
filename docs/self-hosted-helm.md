@@ -22,6 +22,13 @@ Key chart defaults:
 - **Security:** Runs non-root (`runAsUser: 1000`, `allowPrivilegeEscalation: false`), listens on cluster-internal port `8080` behind your Ingress and TLS termination.
 - **SSO:** Sets `CONFIGHUB_AUTH_ISSUER`, `CONFIGHUB_TOKEN_EXCHANGE_AUDIENCE`, and optional `CONFIGHUB_AUTH_JWKS_URL` for corporate OIDC token exchange.
 
+## Operations, HA & sizing
+
+- **Availability (single replica, not HA yet):** The chart runs one hub pod with an embedded single-writer PostgreSQL PVC (`strategy.type: Recreate`). Expect brief downtime (seconds) during `helm upgrade` while the old pod releases the PVC and the new pod runs migrations.
+- **Baseline sizing:** Start with `1 vCPU`, `1–2 GiB RAM`, and the default `10 Gi` PVC for a small-to-medium team (audit history and config revisions are compact text/JSON).
+- **Backup & restore:** Take scheduled snapshots of the `confighub-confighub-hub-data` PVC, or run `pg_dump` inside the pod before upgrades; export any app to plain files anytime with `cub mini copy APP --variant live --to-dir DIR`.
+- **Supported identity providers (OIDC/SAML):** Any OIDC-compliant IdP (Dex, Okta, Microsoft Entra ID, Keycloak, or GitHub OIDC) via `oidc.issuer` and `oidc.audience`.
+
 ## Upgrade, back up, and remove
 
 - **Upgrade in place (preserves PostgreSQL data and audit history):**
