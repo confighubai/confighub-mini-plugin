@@ -5,7 +5,7 @@ This page is for anyone who has installed the ConfigHub plugin (in Claude Code o
 **At a glance:**
 - **Local hooks only (~9 MB binary):** Runs around each tool call on macOS and Linux—no background daemon, no database, no Docker, and no ConfigHub account.
 - **Stored locally on your machine:** Records live in `~/.confighub/agent-changes` outside your Git repository. Nothing leaves your machine unless you turn on OpenTelemetry (`CUB_MINI_OTEL=1`) or copy records to a shared hub ([where the record is kept](#what-it-records-and-what-it-does-not)).
-- **Secrets redacted automatically:** Passwords, connection strings, and provider secrets have their values stripped—only the setting name and prompt are recorded.
+- **Secrets redacted automatically (pattern-based):** Named secret keys (`password`, `secret`, `token`, `*_KEY`), Kubernetes Secrets, URLs with embedded passwords (`DATABASE_URL=postgres://user:pass@host/db`), and known token prefixes (`ghp_`, `glpat-`, `sk-`, `AKIA`, JWTs) have their values stripped—only the setting name and prompt are recorded. An unnamed secret pasted in chat without a known prefix is kept as written; see [Security review](security.md#redaction-rules-and-concrete-stack-examples).
 - **History across sessions.** A fresh session can look up a recorded setting and its reason. In Codex, supported reads can supply earlier context, and `apply_patch` edits are recorded after they run. See the client table below for warnings and refusals.
 
 ## Client capabilities
@@ -90,9 +90,9 @@ The agent then decides what to do. Usually it asks you. If it runs the same comm
 
 An agent that works with your own sign-in to a host can change production with it: `fly secrets set` on the production app, `heroku config:set`, `vercel env add NAME production`, or `unikraft instances run -e`. Nobody approves that, and a later session does not know why. The plugin holds such a command once, before it runs. The agent is told what it would change on production, and that nothing has run. With no hub, it is told that `/confighub:staging` would make production wait for your yes. Where the app is kept in a hub, it is told to propose the change there, and approving puts it live. A credential is never proposed: you set it yourself.
 
-An app is production unless its name says otherwise: `shop` is held, and `shop-staging` or `shop-pr-42` are not. If you asked for the change in so many words, the agent runs the command again, and it goes ahead. It holds only what the agent runs in Claude Code with the plugin, not a change made through a script or another tool.
+An app is production unless its name says otherwise: `shop` and `api-production` are held, while `shop-staging`, `api-staging`, or `shop-pr-42` are not. By default, if you asked for the change in so many words, the agent runs the command again and it goes ahead. Set `CUB_MINI_HOLD_PRODUCTION=strict` (or `CUB_MINI_MODE=team`) to refuse direct production commands on **every** attempt instead of only the first. It holds only what the agent runs in Claude Code with the plugin, not a change made through a script or another tool.
 
-`CUB_MINI_HOLD_PRODUCTION=0` turns the hold off.
+`CUB_MINI_HOLD_PRODUCTION=0` turns the hold off; `CUB_MINI_HOLD_PRODUCTION=strict` (or `CUB_MINI_MODE=team`) refuses every attempt.
 
 ## How closely MCP calls are watched
 
