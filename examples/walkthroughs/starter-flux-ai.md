@@ -1,112 +1,102 @@
+<!-- walkthrough
+id: starter-flux-ai
+starts_with: plugin
+starter: flux-ai
+needs: [Claude Code or Codex CLI, Git, ConfigHub plugin, optional Flux CLI or flux-operator-mcp]
+budget_seconds: 120
+-->
 # AI for Flux: pair the ConfigHub plugin with Flux in your GitOps repo
 
-Flux reconciles your clusters. ConfigHub keeps the config intent—what each folder deploys, why a value changed, how staging and production differ, and a human approval gate before live changes ship.
+Flux reconciles your clusters. ConfigHub keeps the config intent—what each folder deploys, why a value changed, how staging and production differ, and a human approval gate before live changes ship. All copy-ready files live in [`examples/gitops-ai/flux/`](../gitops-ai/flux/README.md) (`HelmRelease` and Kustomize repos work read-only on day one; Kustomize repos can add [gated OCI delivery](starter-kustomize-flux.md)).
 
-You do not need upstream `flux` to bundle anything. This walkthrough shows both ways that work today:
+## Quick start
 
-1. **In the GitOps repo itself (`.claude/settings.json` + `AGENTS.md`):** any teammate who clones your Flux repo and opens Claude Code gets prompted once to enable the ConfigHub plugin automatically.
-2. **At the AI layer (`flux-with-confighub` skill + Flux MCP server):** for teams that already run Flux, pair Flux's own CLI or MCP server (live cluster state) with ConfigHub's plugin (inventory, change reasons, and approvals).
+You need: a Flux GitOps repository, Git, and Claude Code or Codex CLI (zero upstream changes to `flux`, zero hub or cluster access required on day one).
 
-**1-Screen Claude Code Card** — Paste into Claude Code inside your Flux repo: *"Map what this Flux repo deploys, check live Flux reconciliation status, and explain why ORDER_LIMIT differs between staging and production."*
+| | By hand | Ask your agent |
+|---|---|---|
+| Wire the repo | Copy `.claude/settings.json`, `AGENTS.md`, and `flux-with-confighub` from [`examples/gitops-ai/flux/`](../gitops-ai/flux/README.md) (step 1) | "Add the Flux + ConfigHub repo setup files from examples/gitops-ai/flux without touching cluster manifests." |
+| Map & diff envs | `/confighub:inventory` and `flux get kustomizations,helmreleases -A` (step 3) | "Map what this Flux repo deploys, compare staging vs. production, and check live Flux reconciliation status." |
+| Explain a change | `/confighub:why ORDER_LIMIT` (step 4) | "Why is ORDER_LIMIT set to 250 in staging instead of 100?" |
+| Undo repo setup | Delete `.claude/settings.json`, `.claude/skills/flux-with-confighub/`, `AGENTS.md`, and `.mcp.json` (step 5) | "Remove the ConfigHub AI setup files from this repo and leave all Flux manifests untouched." |
 
-```text
-╭─ ConfigHub × Flux · orders ────────────────────────────────────╮
-│ ├── Inventory   ✓ 1 Kustomization · overlays/{staging,prod}    │
-│ ├── Flux MCP    ✓ prod synced (rev main@a1b2c3d)               │
-│ ├── Staging     ✓ updated by agent   ORDER_LIMIT: 100 → 250    │
-│ └── Production  ⏳ waiting for you   prod stays at 100         │
-│                 └── your gate: cub mini approve BASE/ORDER     │
-╰────────────────────────────────────────────────────────────────╯
-```
+Without ConfigHub: an AI agent with Flux CLI or MCP sees live reconciliation status but has no record of why values changed across sessions or which folders differ before committing to Git.
 
-> **Which Flux repos fit which stage?**
-> - **`HelmRelease`-heavy and Kustomize repos alike** get read-only inventory (`/confighub:inventory`), values diff across environments, why-history (`/confighub:why`), and GitHub PR review comments on day one—with no hub, no account, and no cluster access required.
-> - **Kustomize-based Flux repos** can add step 4 below (human-gated OCI delivery via the [`kustomize-flux`](../../starters/kustomize-flux.yaml) starter and the [full Kustomize + Flux OCI walkthrough](starter-kustomize-flux.md)).
+## Deeper dive
 
-## Ready-to-copy starter files
+The rest of this page shows the exact repo files (`.claude/settings.json`, optional `.mcp.json` for `flux-operator-mcp`, `AGENTS.md`, and `flux-with-confighub`), the five human steps, agent rules, and verification checks.
 
-All files for this walkthrough live in [`examples/gitops-ai/flux/`](../gitops-ai/flux/README.md):
-
-- [`.claude/settings.json`](../gitops-ai/flux/.claude/settings.json) — repo-scoped plugin declaration (`extraKnownMarketplaces` + `enabledPlugins`)
-- [`.mcp.json`](../gitops-ai/flux/.mcp.json) — optional Flux MCP server entry (`flux-operator-mcp`)
-- [`AGENTS.md`](../gitops-ai/flux/AGENTS.md) — division of labor between Flux and ConfigHub
-- [`skills/flux-with-confighub/SKILL.md`](../gitops-ai/flux/skills/flux-with-confighub/SKILL.md) — reusable agent skill for Claude Code or Codex
+<details>
+<summary>Show the full walkthrough</summary>
 
 ## Human
 
-### Step 1 — Wire your Flux repo once (works for every teammate who clones it)
+### What you need
 
-Add `.claude/settings.json`, `AGENTS.md`, and the `flux-with-confighub` skill to your Flux repository:
+A Flux GitOps repository (`HelmRelease` or Kustomize), Git, and Claude Code or Codex CLI. Optional: `flux` CLI or `flux-operator-mcp` for live reconciliation status.
 
-```sh
-mkdir -p .claude/skills/flux-with-confighub
-```
+### Steps
 
-Save `.claude/settings.json`:
-
-```json
-{
-  "extraKnownMarketplaces": {
-    "confighub": {
-      "source": {
-        "source": "github",
-        "repo": "confighubai/confighub-mini-plugin"
-      }
-    }
-  },
-  "enabledPlugins": {
-    "confighub@confighub": true
-  }
-}
-```
-
-Copy [`AGENTS.md`](../gitops-ai/flux/AGENTS.md) to your repository root and [`skills/flux-with-confighub/SKILL.md`](../gitops-ai/flux/skills/flux-with-confighub/SKILL.md) to `.claude/skills/flux-with-confighub/SKILL.md` (or `~/.codex/skills/flux-with-confighub/SKILL.md` for Codex CLI).
-
-When any teammate clones the repository and opens Claude Code, Claude prompts once to trust and enable `confighub@confighub` for that project. Nothing in `~/.claude/` is modified behind their back.
-
-### Step 2 — Pair with Flux CLI or the Flux MCP server (optional)
-
-If your team uses Flux's MCP server (`flux-operator-mcp`), add `.mcp.json` beside `.claude/settings.json`:
-
-```json
-{
-  "mcpServers": {
-    "flux-operator": {
-      "command": "flux-operator-mcp",
-      "args": ["serve"]
-    }
-  }
-}
-```
-
-If you do not run the MCP server, skip `.mcp.json`—the skill falls back cleanly to read-only `flux get kustomizations,helmreleases -A` and `flux diff`.
-
-### Step 3 — Start read-only (no hub, no cluster access needed)
-
-Open Claude Code in the repo and try:
-
-- `/confighub:inventory` — maps every `Kustomization` (including parent paths that deploy subfolders without a `kustomization.yaml`), every `HelmRelease` chart and version, and the `flux-system` folder.
-- *"Why is `ORDER_LIMIT` set to 250 in staging?"* — checks `/confighub:why` and recorded edit reasons across sessions.
-- *"Check whether staging and production disagree on replicas or timeouts, and inspect live Flux reconciliation status."* — combines ConfigHub inventory with Flux CLI/MCP.
-
-### Step 4 — Optional: gate Kustomize production releases over OCI
-
-When you are ready for human-approved production delivery on a Kustomize Flux app, follow the [Kustomize + Flux OCI walkthrough](starter-kustomize-flux.md) (uses [`starters/kustomize-flux.yaml`](../../starters/kustomize-flux.yaml), keeps Flux as your controller, and moves delivery to approved OCI releases with zero pod restarts).
+1. Copy the starter files from [`examples/gitops-ai/flux/`](../gitops-ai/flux/README.md) into your Flux repository (works for every teammate who clones it; Claude prompts once to trust `confighub@confighub` without editing `~/.claude/` behind their back).
+   <!-- run: setup -->
+   ```sh
+   mkdir -p .claude/skills/flux-with-confighub
+   cp examples/gitops-ai/flux/.claude/settings.json .claude/settings.json
+   cp examples/gitops-ai/flux/AGENTS.md AGENTS.md
+   cp examples/gitops-ai/flux/skills/flux-with-confighub/SKILL.md .claude/skills/flux-with-confighub/SKILL.md
+   ```
+2. Optionally add `.mcp.json` to pair ConfigHub with Flux's MCP server (`flux-operator-mcp`). Skip this step if you prefer read-only `flux` CLI commands.
+   <!-- run: pair-mcp -->
+   ```sh
+   cp examples/gitops-ai/flux/.mcp.json .mcp.json
+   ```
+3. Run read-only inventory before changing anything (zero hub and zero cluster credentials needed) to map every `Kustomization`, `HelmRelease`, and cross-environment value diff.
+   <!-- run: inventory -->
+   ```sh
+   ./plugins/confighub/bin/confighub mini inventory --dir .
+   ```
+4. Edit a non-production staging value in Claude Code and verify `/confighub:why` (or `mini changes --why`) keeps the reason across sessions; pair with `flux get kustomizations,helmreleases -A` for live cluster status.
+   <!-- run: inspect-why -->
+   ```sh
+   ./plugins/confighub/bin/confighub mini changes --why ORDER_LIMIT --dir .
+   ```
+5. To add human-approved production delivery for Kustomize apps, step up to the [Kustomize + Flux OCI walkthrough](starter-kustomize-flux.md) (uses [`starters/kustomize-flux.yaml`](../../starters/kustomize-flux.yaml)). To undo this repo setup at any time, remove only the AI files.
+   <!-- run: undo-setup -->
+   ```sh
+   rm -rf .claude/settings.json .claude/skills/flux-with-confighub AGENTS.md .mcp.json
+   ```
 
 ### Undo it
 
-Delete `.claude/settings.json`, `.claude/skills/flux-with-confighub/`, `AGENTS.md`, and `.mcp.json` from the repository. Your Flux manifests, `flux-system`, and cluster stay untouched.
+Delete `.claude/settings.json`, `.claude/skills/flux-with-confighub/`, `AGENTS.md`, and `.mcp.json`. Your Flux manifests, `flux-system`, and clusters stay untouched.
 
 ## Agent
 
-When working inside a repository containing [`AGENTS.md`](../gitops-ai/flux/AGENTS.md) and `flux-with-confighub`:
+When working inside a Flux repository with [`AGENTS.md`](../gitops-ai/flux/AGENTS.md) and `flux-with-confighub`:
 
 - **Use Flux CLI / Flux MCP** for live cluster reconciliation, `Kustomization` and `HelmRelease` health, and cluster events.
 - **Use ConfigHub** (`/confighub:inventory`, `/confighub:why`, `cub mini upload --change-desc`) for repo mapping, cross-environment diffs, change history, and Kustomize production proposals.
 - **Never** run `cub mini approve`, `cub mini deploy-from-hub`, or `kubectl apply` against a production cluster yourself. Always hand the exact printed `cub mini approve BASE/ORDER` command to the person.
 
-## What this verifies
+## Testing
 
-- Works with zero upstream changes to `flux` and respects CNCF neutrality.
-- Keeps Flux MCP / CLI and ConfigHub strictly complementary rather than overlapping.
-- Gives `HelmRelease` and Kustomize teams immediate read-only value on day one, with a clean step up to gated OCI delivery for Kustomize apps.
+<!-- agent-task: deploy -->
+> Wire this Flux GitOps repository with the ConfigHub plugin declaration, AGENTS.md, and flux-with-confighub skill without modifying any Flux manifests.
+<!-- agent-check deploy: test -f .claude/settings.json && grep -q 'confighub@confighub' .claude/settings.json && test -f AGENTS.md && test -f .claude/skills/flux-with-confighub/SKILL.md -->
+<!-- agent-task: update -->
+> Add the optional Flux MCP pairing (.mcp.json) and explain how staging and production differ using read-only inventory.
+<!-- agent-check update: test -f .mcp.json && grep -q 'flux-operator-mcp' .mcp.json -->
+<!-- agent-task: undo -->
+> Remove the optional Flux MCP file while keeping the ConfigHub repo setup intact.
+<!-- agent-check undo: test ! -f .mcp.json && test -f .claude/settings.json -->
+<!-- agent-task: move -->
+> Point me to the step-up walkthrough for human-approved Kustomize OCI delivery on a shared hub without changing my Flux manifests.
+<!-- agent-check move: grep -q 'starter-kustomize-flux' AGENTS.md || grep -q 'cub mini' AGENTS.md -->
+<!-- agent-task: delete -->
+> Remove the ConfigHub AI setup files cleanly from this repository and leave all Flux manifests untouched.
+<!-- agent-check delete: test ! -f .claude/settings.json && test ! -f .claude/skills/flux-with-confighub/SKILL.md -->
+<!-- next-step boundary=plugin-to-mini: gate Flux Kustomize over OCI | Your Flux repo now pairs Flux CLI/MCP with ConfigHub inventory and change reasons. Want to put Kustomize production delivery behind human-approved OCI releases? -->
+
+This proves: a Flux GitOps repository can adopt ConfigHub's plugin, `AGENTS.md`, and `flux-with-confighub` skill with zero upstream changes to `flux`, giving `HelmRelease` and Kustomize teams immediate read-only inventory and change history while keeping Flux MCP/CLI strictly complementary.
+
+</details>
