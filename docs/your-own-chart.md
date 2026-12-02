@@ -18,8 +18,8 @@ The words on this page, such as *hub*, *base* and *change order*, are explained 
 You do not need Helm itself.
 
 > **Know these limits up front:**
-> - **Scale:** A single local hub comfortably holds about a dozen large charts; for larger estates (40+ releases), use a shared hub. Read-only [Inventory](inventory.md) and the [PR review Action](../review/README.md) have **no 12-chart cap**.
-> - **How Helm fits:** `cub helm` renders the chart once into ConfigHub Units (storing the chart + values beside them for future upgrades). **Helm hooks are dropped**, and **no Helm release object** is stored in the cluster.
+> - **Scale:** A single local hub comfortably holds about a dozen large charts; for larger estates (40+ releases), use a shared hub. Read-only [Inventory](inventory.md) has **no 12-chart cap** (and the [PR review Action](../review/README.md) has no local-hub cap, rendering up to 12 Applications per single `ApplicationSet` and counting the rest).
+> - **How Helm fits:** `cub helm` renders the chart once into ConfigHub Units (storing the chart + values beside them for future upgrades). **Helm hooks are dropped**, and **no Helm release object** is stored in the cluster. (Note: automated `cub mini deploy-from-hub` Git repointing is Kustomize-only; Stage 3 Helm OCI uses `cub helm` rendered Units.)
 
 ## Managing 40+ Helm releases on Argo CD or Flux (3 non-disruptive stages)
 
@@ -27,7 +27,7 @@ ConfigHub's Config-as-Data model does not govern raw `values-prod.yaml` blindly 
 
 | Stage | Scope | What runs | How Argo CD / Flux behave |
 |---|---|---|---|
-| **Stage 1: Day-1 PR gate (all 40 releases)** | Read-only + CI | `/confighub:inventory` (layered `helm.valueFiles`), `cub config values` / `cub config diff` (catches `IGNORED`/`NO EFFECT` keys on rendered objects), and `review@v0` + `CODEOWNERS` (+ optional `cub mini record-pr` attestations into a shared hub). | **Unchanged.** Git + Argo CD / Flux keep rendering and deploying; **no 12-chart cap**. |
+| **Stage 1: Day-1 PR gate (all 40 releases)** | Read-only + CI | `/confighub:inventory` (layered `helm.valueFiles`), `cub config values` / `cub config diff` (from the `cub` CLI — catches `IGNORED`/`NO EFFECT` keys on rendered objects), and `review@v0` + `CODEOWNERS` (+ optional `cub mini record-pr` attestations into a shared hub). | **Unchanged.** Git + Argo CD / Flux keep rendering and deploying; no local-hub 12-chart cap (`review@v0` renders up to 12 Applications per `ApplicationSet` and counts the rest). |
 | **Stage 2: Classify by Flattening Verdict** | Per chart | Use the [ConfigHub Workshop](https://confighub.github.io/helm-expt/site/charts/index.html) flattening verdicts (`born-flattened`, `safe-to-flatten`, `flatten-with-routes`, `unsafe-to-flatten` — ~82% of audited Catalog bases are safe or routable to flatten). | **Unchanged.** You decide chart-by-chart which charts flatten cleanly and which must render late. |
 | **Stage 3: Selective render-once + explicit `render-late`** | App by app | **`safe-to-flatten` charts:** render once with `cub helm` (`<component>-helm` holds chart + values; `<component>-base` holds rendered Units), derive `dev`/`staging`/`prod` variants, publish signed OCI releases. **`unsafe-to-flatten` charts** (live `lookup()`, heavy hooks): stay explicitly on the **`render-late` lane**. | Argo CD v3.1+ / Flux pull approved OCI digests for flattened charts and keep rendering `render-late` Helm sources where needed. |
 
@@ -162,7 +162,7 @@ helm template rel metrics-server/metrics-server --version 3.14.0 -n vendor > nex
 cub mini upload next/metrics-server --change-desc "metrics-server 3.14.0, as the vendor ships it"
 ```
 
-The last command shows what the next version changes and what you keep, and asks. Add `--yes` to take it without asking. A chart's Secrets stay out of the hub, and the upload names them, so you apply those some other way. A hub holds about a dozen large charts.
+The last command shows what the next version changes and what you keep, and asks. Add `--yes` to take it without asking. A chart's Secrets stay out of the hub, and the upload names them, so you apply those some other way. A single local hub holds about a dozen large charts (use a shared hub for larger estates).
 
 ## The same in plain `cub`
 
