@@ -1,0 +1,25 @@
+# A web app backed by Supabase or Postgres. Keeps connection pool limits,
+# TLS enforcement, and statement timeouts explicit across staging, preview,
+# and live without putting database credentials in starter defaults.
+starter: supabase
+version: 1
+after: [web]
+
+about: A web app backed by Supabase or Postgres, keeping connection pool, TLS, and query timeout defaults explicit across environments.
+looks_for:
+  keys:
+    - file: .env
+      key: SUPABASE_PROJECT_REF
+owns: [SUPABASE_]
+defaults:
+  - key: SUPABASE_POOL_MAX
+    value: "10"
+    reason: Bound the per-instance Postgres connection pool so preview and staging copies do not exhaust database connections.
+  - key: SUPABASE_SSL_MODE
+    value: require
+    reason: Require TLS on database connections in every environment so staging matches production security.
+  - key: SUPABASE_STATEMENT_TIMEOUT_MS
+    value: "10000"
+    reason: Cancel runaway queries after ten seconds so a slow preview request does not hold database locks.
+wires:
+  approval: live

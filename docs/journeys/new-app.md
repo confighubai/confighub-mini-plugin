@@ -1,6 +1,6 @@
 # Build & deploy your first app (with staging, preview, and gated production)
 
-Build a new app with your coding agent without juggling fiddly `.env` files, worrying about agents breaking live settings, or locking yourself into one host. Start with the app you want: ask **“Build a small Node app for my neighborhood market. Give it a heading I can change in .env, run it locally and give me the link.”** Open the page. When you want to compare two headings, ask for a preview you can reopen tomorrow. ConfigHub keeps that preview, helps a fresh chat find it, lets you deploy to any service easily, and makes it easy to go back anytime ([Learn step by step](../learn.md) · [Try a running preview](existing-app.md#run-a-preview-of-my-app)).
+Build a new app with your coding agent without juggling fiddly `.env` files, worrying about agents breaking live settings, or locking yourself into one host. Start with the app you want: ask **“Build a small Node app for my neighborhood market listening on 127.0.0.1. Give it a heading I can change in .env, run it locally and give me the link.”** Open the page. When you want to compare two headings, ask for a preview you can reopen tomorrow. ConfigHub keeps that preview, helps a fresh chat find it, lets your agent build and stage while **you approve and deliver** to any service in your terminal, and makes it easy to go back anytime ([Learn step by step](../learn.md) · [Try a running preview](existing-app.md#run-a-preview-of-my-app)).
 
 ## If you want staging and production from the start
 
@@ -69,8 +69,8 @@ Once your app works locally, connect a real host target—no clicking through fi
 
 ## What it takes & what you have
 
-- **Download:** First use downloads the local hub ([size](../install-mini.md#the-current-release)) into `~/.confighub/mini` and runs ConfigHub + PostgreSQL on `127.0.0.1` only. **No Docker, no account.**
-- **Files added:** `.confighub-app` (commit this) and `.claude/settings.local.json` (auto-excluded via `.git/info/exclude` so Claude sessions in this repo use the scoped agent key).
+- **Download & permissions:** First use downloads the local hub (~300 MB on disk, ~70 MB RAM; [details](../install-mini.md#the-current-release)) into `~/.confighub/mini` and runs ConfigHub + PostgreSQL on `127.0.0.1` only (**no Docker, no account**). Setup writes `.claude/settings.local.json` (auto-excluded from Git) to bind the staging-only key, enable Claude Code’s sandbox (`autoAllowBashIfSandboxed: true`), and deny agent reads of `~/.confighub/keys`.
+- **Files vs. hub after approval:** Your repo’s `.env` stays untouched when you approve production changes; use `cub mini pull` if you want to write the approved hub copy back to files. Both **approval** (`cub mini approve BASE/ORDER`) and **delivery** (`cub mini deliver`) to Vercel, Fly, Heroku, or Unikraft are person steps in your own terminal, and rolling back production is also approval-gated.
 - **Connecting real deployment:** Local setup prepares hub copies and local runs; connect delivery when deploying to a cloud host, VM, or cluster ([where the app runs](../agent-workflow.md#where-the-app-runs) · [verify live state](../approvals.md#verify-the-result)).
 
 **Inspect anytime:**

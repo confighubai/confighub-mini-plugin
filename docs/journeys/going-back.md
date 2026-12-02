@@ -64,6 +64,17 @@ For an app you attached, your own `.env`, `.tfvars` or Kustomize files were neve
 
 3. Delete `.confighub-app` from each app's repository.
 
+## Complete wipe (plugin + marketplace + all `~/.confighub` files)
+
+To remove every ConfigHub binary, marketplace clone, local signing key, log, and journal file from your machine (export any apps you want to keep with `cub mini copy APP --to-dir DIR` first):
+
+```sh
+claude plugin uninstall confighub@confighub
+claude plugin marketplace remove confighub
+cub mini uninstall --delete-data   # if the local hub was installed
+rm -rf ~/.confighub                # WARNING: deletes all local records, keys, and cached binaries
+```
+
 ## Leave your organization's ConfigHub
 
 `cub mini copy` copies an app between any two hubs your `cub` can reach, base and copies together, with each kept value's reason. It reads the hub it copies from and changes nothing there. To bring an app down to the local hub, make the local hub the current `cub` context and run `cub mini copy --from-context ORG APP`, where `ORG` is your organization's context. To disconnect a cluster from ConfigHub, `cub cluster detach CLUSTER` leaves the cluster as it is ([your own cluster](../gitops-over-oci.md#your-own-cluster-with-hosted-confighub)).
