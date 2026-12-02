@@ -1,0 +1,25 @@
+# A web app sending transactional email (Resend or SMTP). Keeps staging and
+# preview environments in sandbox delivery mode so test runs never email real
+# customers, and gates switching to live delivery behind owner approval.
+starter: resend-mail
+version: 1
+after: [web]
+
+about: A web app sending transactional email, keeping preview and staging in sandbox delivery mode so test runs never email real customers.
+looks_for:
+  keys:
+    - file: .env
+      key: MAIL_FROM
+owns: [MAIL_]
+defaults:
+  - key: MAIL_DELIVERY_MODE
+    value: sandbox
+    reason: Keep staging and preview environments in sandbox mode so test runs never send real emails to customers; switch to live only through an approved production change.
+  - key: MAIL_REPLY_TO
+    value: support@example.com
+    reason: Make the reply-to address explicit so every app inheriting this starter routes customer replies consistently.
+  - key: MAIL_RATE_LIMIT_PER_MIN
+    value: "30"
+    reason: Cap outbound mail rate per instance so a retry loop in staging cannot burn sender reputation.
+wires:
+  approval: live

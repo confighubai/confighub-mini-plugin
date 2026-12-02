@@ -1,0 +1,25 @@
+# An app using Stripe payments. Keeps test mode and webhook settings explicit
+# across staging and preview; switching live payment settings requires owner
+# approval. Never store live API secrets in starter defaults.
+starter: stripe
+version: 1
+after: [web]
+
+about: A web app using Stripe payments, keeping test mode and webhook defaults explicit across staging, preview, and live.
+looks_for:
+  keys:
+    - file: .env
+      key: STRIPE_MODE
+owns: [STRIPE_]
+defaults:
+  - key: STRIPE_MODE
+    value: test
+    reason: Keep staging and preview environments in Stripe test mode so experiments never charge real cards; switch to live only through an approved production change.
+  - key: STRIPE_WEBHOOK_TOLERANCE_SECONDS
+    value: "300"
+    reason: Accept Stripe webhook signatures within five minutes so brief clock skew does not drop payment events.
+  - key: STRIPE_CURRENCY
+    value: usd
+    reason: State the default billing currency explicitly so previews and live checkouts stay aligned.
+wires:
+  approval: live

@@ -1,0 +1,22 @@
+# A Kustomize app that Flux deploys from Git.
+starter: kustomize-flux
+version: 1
+about: A Kustomize repository that a Flux Kustomization deploys from a GitRepository.
+looks_for:
+  any_file: [kustomization.yaml, base/kustomization.yaml]
+  gitops: flux
+owns: [kustomize.toolkit.fluxcd.io/]
+defaults:
+  - key: kustomize.toolkit.fluxcd.io/ssa
+    value: Merge
+    reason: Flux merges with fields other managers set on the cluster instead of taking them over.
+  - key: kustomize.toolkit.fluxcd.io/prune
+    value: enabled
+    reason: A resource taken out of the app is removed from the cluster; stated, so that a copy cannot turn it off unnoticed.
+  - key: kustomize.toolkit.fluxcd.io/force
+    value: disabled
+    reason: Flux never deletes and recreates a resource to apply a change it cannot make in place; a person decides that.
+wires:
+  approval: live
+  delivery:
+    controller: flux

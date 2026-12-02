@@ -1,0 +1,27 @@
+# A Google AX / Antigravity cloud agent sandbox runtime with explicit
+# execution mode, bounded autonomous steps, and teardown handoff capture.
+starter: google-ax
+version: 1
+after: [web]
+
+about: A Google AX cloud agent sandbox keeping execution mode, autonomous step caps, and teardown handoff capture explicit across sandbox, staging, and live runs.
+looks_for:
+  keys:
+    - file: .env
+      key: GOOGLE_AX_SANDBOX_MODE
+owns: [GOOGLE_AX_]
+defaults:
+  - key: GOOGLE_AX_SANDBOX_MODE
+    value: test
+    reason: Keep Google AX sandboxes in test mode by default so live production credentials are blocked before boot; switching to live requires an approved production change.
+  - key: GOOGLE_AX_MAX_STEPS
+    value: "50"
+    reason: Bound each autonomous agent run to fifty tool steps so long sessions tear down cleanly and hand off reviewed settings.
+  - key: GOOGLE_AX_TIMEOUT_SECONDS
+    value: "300"
+    reason: Limit cloud sandbox execution to five minutes so stalled runs flush captured diffs on SIGTERM before reclamation.
+  - key: GOOGLE_AX_HANDOFF_CAPTURE
+    value: "true"
+    reason: Retain scrubbed non-secret configuration changes in the hub Decision Inbox when an ephemeral cloud sandbox exits.
+wires:
+  approval: live

@@ -1,0 +1,29 @@
+# An app calling the OpenAI API. Keeps model selection, timeout, retry,
+# and temperature defaults explicit across staging, preview, and live;
+# switching model or budget settings in live requires owner approval. Never
+# store API keys or secrets in starter defaults.
+starter: openai
+version: 1
+after: [web]
+
+about: A web app calling the OpenAI API, keeping model, timeout, and retry defaults explicit across staging, preview, and live.
+looks_for:
+  keys:
+    - file: .env
+      key: OPENAI_MODEL
+owns: [OPENAI_]
+defaults:
+  - key: OPENAI_MODEL
+    value: gpt-4o-mini
+    reason: Keep staging and preview environments on a fast, low-cost model by default; switch to a larger model only through an approved production change.
+  - key: OPENAI_TIMEOUT_SECONDS
+    value: "30"
+    reason: Bound upstream model request latency to thirty seconds so stalled completions do not exhaust app worker threads.
+  - key: OPENAI_MAX_RETRIES
+    value: "2"
+    reason: Retry transient rate-limit or network errors twice with backoff before failing the request.
+  - key: OPENAI_TEMPERATURE
+    value: "0.2"
+    reason: Keep sampling low and consistent across environments unless a prompt explicitly overrides it.
+wires:
+  approval: live

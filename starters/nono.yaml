@@ -1,0 +1,28 @@
+# A nono-isolated sandbox runtime for running commands and agents with explicit
+# execution mode, egress policy, and teardown handoff defaults. Never store
+# live API secrets in starter defaults.
+starter: nono
+version: 1
+after: [web]
+
+about: A nono-isolated sandbox keeping execution mode, network policy, and teardown handoff defaults explicit across local, staging, and live runs.
+looks_for:
+  keys:
+    - file: .env
+      key: NONO_SANDBOX_MODE
+owns: [NONO_]
+defaults:
+  - key: NONO_SANDBOX_MODE
+    value: test
+    reason: Keep nono sandboxes in test mode by default so live production credentials are refused before boot; switching to live requires an approved production change.
+  - key: NONO_NETWORK_POLICY
+    value: restricted
+    reason: Default isolated runs to restricted egress so experimental sessions only reach approved service connections.
+  - key: NONO_TIMEOUT_SECONDS
+    value: "300"
+    reason: Bound each isolated command to five minutes so stalled runs tear down cleanly and preserve handoffs.
+  - key: NONO_CAPTURE_HANDOFF
+    value: "true"
+    reason: Save scrubbed non-secret configuration changes before sandbox teardown so tuned settings survive deletion.
+wires:
+  approval: live
