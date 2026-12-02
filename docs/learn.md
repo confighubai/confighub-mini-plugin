@@ -6,16 +6,16 @@ In short, plain-English steps (2–3 minutes each), you’ll unlock four everyda
 - **No need to worry about fiddly env variables:** Stop juggling mystery `.env` files and host dashboards—every setting keeps its value and *why* it’s there across chats.
 - **Agents make changes without breaking things:** Test ideas in isolated previews, keep earlier edits intact, lock sensitive keys, and approve production on your terms.
 - **Deploy apps to any service easily:** Ship cleanly to Vercel, Fly, Heroku, Unikraft, or Kubernetes—survive disposable sandboxes, and migrate across services keeping your config.
-- **Always easy to go back:** Roll back any setting, undo only config edits without touching code (`confighub mini undo`), or export plain files and uninstall anytime with zero lock-in.
+- **Always easy to go back:** Roll back any setting, undo only config edits without touching code (`cub mini undo`), or export plain files and uninstall anytime with zero lock-in.
 
 You can stop whenever you want. Stop after **Step 2** (offline plugin only) or **Step 4** (previews + production approvals) and you already have something genuinely useful every day.
 
 | Part | Steps | What you unlock | Time |
 |---|---|---|---|
-| **Part 1 · Your laptop, zero servers** | [Step 1](#step-1-no-more-fiddly-env-variables-give-every-chat-a-memory) – [Step 2](#step-2-agents-make-changes-without-breaking-things-and-you-can-always-go-back) | Cross-session memory, prod-write holds, key locks, easy undo | 5 min |
-| **Part 2 · Durable config & safe environments** | [Step 3](#step-3-preview-ideas-live-without-touching-your-files) – [Step 4](#step-4-let-agents-ship-to-staging-while-you-approve-production) | Isolated local previews + human-approved production pipeline | 10 min |
-| **Part 3 · Deploy anywhere & move services** | [Step 5](#step-5-deploy-apps-to-any-service-easily-and-stay-in-sync) – [Step 7](#step-7-migrate-across-services-keeping-your-config) | Deploy to any host, survive sandboxes, migrate across services | 10 min |
-| **Part 4 · Teams, upgrades & going back** | [Step 8](#step-8-upgrade-cleanly-and-grow-into-a-team) | Upstream upgrades, PR reviews, shared hub, easy exit anytime | 5 min |
+| **Part 1 · Your laptop, zero servers** | [Step 1](#step-1-no-more-fiddly-env-variables-give-every-chat-a-memory) – [Step 2](#step-2-agents-make-changes-without-breaking-things-and-you-can-always-go-back) | Cross-session memory, prod-write holds, key locks, easy undo | ~4 min |
+| **Part 2 · Durable config & safe environments** | [Step 3](#step-3-preview-ideas-live-without-touching-your-files) – [Step 4](#step-4-let-agents-ship-to-staging-while-you-approve-production) | Isolated local previews + human-approved production pipeline | ~6 min |
+| **Part 3 · Deploy anywhere & move services** | [Step 5](#step-5-deploy-apps-to-any-service-easily-and-stay-in-sync) – [Step 7](#step-7-migrate-across-services-keeping-your-config) | Deploy to any host, survive sandboxes, migrate across services | ~9 min |
+| **Part 4 · Teams, upgrades & going back** | [Step 8](#step-8-upgrade-cleanly-and-grow-into-a-team) | Upstream upgrades, PR reviews, shared hub, easy exit anytime | ~5 min |
 
 ---
 
@@ -67,7 +67,7 @@ curl -sSfL https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/m
 ╰───────────────────────────────────────────────────────────────────────╯
 ```
 
-**What you just learned:** Your settings now have a memory that outlives any single chat. Git tracks committed code; ConfigHub quietly records **each setting change and the reason behind it** locally (`~/.confighub`)—even for uncommitted edits or `.env` files Git ignores. *(Pattern-based secret redaction skips named secrets and credentials; avoid pasting unnamed secrets—see [Security review](security.md).)*
+**What you just learned:** Your settings now have a memory that outlives any single chat. Git tracks committed code; ConfigHub quietly records **each setting change and the reason behind it** locally (`~/.confighub/agent-changes`, 30-day local retention; durable in PostgreSQL once connected to a hub)—even for uncommitted edits or `.env` files Git ignores. *(Pattern-based secret redaction skips named secrets and credentials; avoid pasting unnamed secrets—see [Security review](security.md).)*
 
 ---
 
@@ -81,14 +81,14 @@ curl -sSfL https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/m
 2. **Approve production on your terms:** The plugin alone refuses direct production commands (`fly`, `vercel`, `heroku`, `unikraft`) once so the agent pauses and asks you; adding a hub in Part 2 enforces a hard server-side approval gate when the agent uses its scoped key without direct host credentials.
 3. **Lock sensitive keys:** Freeze any key you want untouched until you say otherwise:
    ```sh
-   confighub mini lock STRIPE_MODE --reason "Keep test mode"
+   cub mini lock STRIPE_MODE --reason "Keep test mode"
    ```
-   *(Check active locks and recent reasons anytime with `confighub mini card`; unlock later with `confighub mini lock --unlock STRIPE_MODE`.)*
+   *(Check active locks and recent reasons anytime with `cub mini card`; unlock later with `cub mini lock --unlock STRIPE_MODE`.)*
 4. **Undo only config edits cleanly:** Roll back agent config changes while keeping all your source-code edits intact:
    ```sh
-   confighub mini undo --dry-run
+   cub mini undo --dry-run
    ```
-   Run `confighub mini undo` when you’re ready to apply it.
+   Run `cub mini undo` when you’re ready to apply it.
 
 **What you just learned:** Confidence comes built in—no giant `CLAUDE.md` required. Every chat builds on your earlier decisions, production writes wait for your yes, sensitive keys stay locked, and config reverts stay clean.
 
@@ -246,8 +246,8 @@ Every ConfigHub status card uses the same three clear states:
 |---|---|
 | See why a setting changed | `/confighub:why SETTING` |
 | Summarize all agent config edits in this folder | `/confighub:changes` |
-| Lock a sensitive key against agent edits | `confighub mini lock KEY --reason "..."` |
-| Undo only config edits (leave code untouched) | `confighub mini undo --dry-run` |
+| Lock a sensitive key against agent edits | `cub mini lock KEY --reason "..."` |
+| Undo only config edits (leave code untouched) | `cub mini undo --dry-run` |
 | Add previews, staging, and gated production | `/confighub:staging` |
 | Review & approve changes waiting for you | `cub mini waiting --card` |
 | Check live host vs. approved config (1:1 drift) | `cub mini deliver --compare --card` |
