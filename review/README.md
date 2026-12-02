@@ -123,13 +123,13 @@ The chart makes these anew each time it renders, so they are not compared: `Secr
 Overlays are rendered with `kubectl kustomize`, and charts with `helm template`, both on GitHub's runners.
 
 - **A Flux HelmRelease** is rendered when its chart is in the repository, or comes from a HelmRepository or OCIRepository defined in the repository.
-- **An Argo CD Application** is rendered when its chart is a folder of the repository or comes from a Helm repository. Its value files, values and parameters are used, including value files it takes from this repository through another of its sources (`$values/...`). Applications are rendered with `helm template` as Argo CD applies those settings.
+- **An Argo CD Application** is rendered when its chart is a folder of the repository or comes from a Helm or OCI repository. Its value files, values and parameters are used, including value files it takes from this repository through another of its sources (`$values/...`). Applications are rendered with `helm template --skip-tests` as Argo CD applies those settings.
 - **An Argo CD ApplicationSet** is rendered as the Applications it makes. For a list generator, or a Git generator of this repository, that is one for each entry. For a clusters generator, only Argo CD knows the clusters, so it is one for each cluster whose value file the repository keeps, such as `clusters/us-east/ingress/values.yaml`. At most 12 of one ApplicationSet's Applications are rendered, and the rest are counted.
 - **A chart's dependencies**, such as a library chart of the repository taken with `file://`, are built with `helm dependency build` in the review's copy of each commit, never in your files.
 
-This has been tested on charts made for the tests, not yet on a real Argo CD setup.
+Verified live (2026-12-02) against real Argo CD multi-source `$values/...` OCI charts (`oci://ghcr.io/stefanprodan/charts/podinfo:6.7.0`) and HTTP Helm `ApplicationSet` list generators (`https://stefanprodan.github.io/podinfo:6.7.0`), rendering exact `Deployment` diffs (`spec.replicas`, `env`, `command`) without Helm test-hook noise.
 
-Otherwise, the comment says why it was not rendered: for example, a source that needs credentials.
+**Private Helm & OCI registries in CI:** Add a login step right before `review@v0` — `helm template` inherits your runner's Helm registry login (`helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "${{ secrets.GITHUB_TOKEN }}"`) for OCI charts, and reads optional `CUB_MINI_HELM_USERNAME` / `CUB_MINI_HELM_PASSWORD` environment variables for private HTTP Helm repositories. Otherwise, the comment states clearly why a source was not rendered.
 
 ## What merging it would undo
 
