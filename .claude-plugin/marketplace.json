@@ -1,15 +1,15 @@
 {
-  "description": "ConfigHub for Claude Code & Codex: ship faster with durable config that remembers every setting and why it changed, previews safely, approves production on your terms, and migrates across services keeping your config.",
+  "description": "ConfigHub for Claude Code \u0026 Codex: ship faster with durable config that remembers every setting and why it changed, previews safely, approves production on your terms, and migrates across services keeping your config.",
   "name": "confighub",
   "owner": {
     "name": "ConfigHub"
   },
   "plugins": [
     {
-      "description": "Ship faster with durable config for Claude Code & Codex (.env, YAML, Helm, Terraform, kubectl, fly, vercel, heroku). Remembers why every value changed across sessions (/confighub:why, /confighub:changes, lock, undo), adds isolated previews and human-approved production rollouts, and migrates across services keeping your config. Works offline — zero server or account required.",
+      "description": "Ship faster with durable config for Claude Code \u0026 Codex (.env, YAML, Helm, Terraform, kubectl, fly, vercel, heroku). Remembers why every value changed across sessions (/confighub:why, /confighub:changes, lock, undo), adds isolated previews and human-approved production rollouts, and migrates across services keeping your config. Works offline — zero server or account required.",
       "name": "confighub",
       "source": "./plugins/confighub",
-      "version": "0.99.36"
+      "version": "0.99.37"
     }
   ]
 }

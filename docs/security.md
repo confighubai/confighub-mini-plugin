@@ -6,7 +6,7 @@ If you want to see what the plugin's program does before anyone installs it, [ru
 
 ## Evaluator quick summary (forward this section to Security)
 
-- **Cost & boundary:** The plugin and local hub are free and open source (MIT). Hosted team hubs on `confighub.com` are a separate commercial product (or self-host free with Helm).
+- **Cost, source & license:** The plugin repository (hooks, skills, docs, launcher) and the Go CLI / local-hub source ([`confighubai/confighub-mini`](https://github.com/confighubai/confighub-mini)) are free and open source (MIT). This plugin repository ships reproducible precompiled binaries built from that source beside `SHA256SUMS`. Hosted team hubs on `confighub.com` are a separate commercial product (or self-host free with Helm).
 - **Zero-network default:** Nothing leaves the machine in ordinary sessions. Prove it yourself in 30 seconds under a network-denied sandbox below.
 - **Measured hook latency:** Over 30 runs each on Apple Silicon (`confighub-darwin-arm64`), hooks complete in **16–25 ms median** (**17–25 ms p95**, **< 30 ms max**): `PreToolUse (Read)` 16.2 ms, `PostToolUse (Edit)` 17.6 ms, `PreToolUse (Bash)` 21.6 ms, `UserPromptSubmit` 24.9 ms. The 120-second value in `hooks.json` is an upper Claude Code safety timeout, not typical runtime.
 - **One-switch Team Mode (`CUB_MINI_MODE=team`):** Disables 30-day transcript backfill, disables local flow counting, enforces strict production holds (refuses direct prod secret/env commands on *every* attempt), and sets `autoAllowBashIfSandboxed: false` when `/confighub:staging` writes `.claude/settings.local.json`.
@@ -36,12 +36,13 @@ The plugin has three parts:
   - each value an agent changed, from what to what;
   - the commands the agent ran, but not their output;
   - the person's request, and the agent's last message of each turn, each cut to 1,500 characters.
-- **Credentials are never written down.** A value whose name looks like a credential, and every value in a Kubernetes Secret, is recorded only as "changed". Before a request or a command is stored, credentials are taken out of it: values written as `NAME=value` under such a name, passwords inside URLs, and tokens known by their form. Those forms are GitHub, OpenAI-style, Slack and AWS keys, and JSON web tokens. A secret pasted with no name, in a form that is not known, is kept as it was written.
+- **Credentials are redacted by pattern before writing.** A value whose name looks like a credential, and every value in a Kubernetes Secret, is recorded only as "changed". Before a request or a command is stored, credentials are taken out of it: values written as `NAME=value` under such a name, passwords inside URLs, and tokens known by their form (`ghp_`/`gho_`/`github_pat_`, `glpat-`, `sk-`, `xox*`, `AKIA...`, JWT `eyJ...`). A secret pasted with no name, in a form that is not known, is kept as it was written — avoid pasting unnamed raw secrets in prompts.
 - **Retention.** A session's records are removed once they are 30 days old, counted from their last change, the next time a session starts in that folder. `cub mini changes --forget` removes a folder's whole record at once.
 - **Small files beside the record.** An error log, a count of which commands were used on which days (`CUB_MINI_COUNT=0` turns this off), and a key that signs each turn's record (`CUB_MINI_SIGN=0` turns this off).
-- **Nothing in your repository by default.** It writes there only when you turn on one of these:
+- **Nothing in your repository by default.** It writes there only when you turn on or invoke one of these:
   - keeping the record in the repository (`CUB_MINI_RECORD_IN_REPO=1`);
-  - `/confighub:permissions --apply --yes`, which writes `.claude/settings.local.json` and keeps a backup.
+  - `/confighub:permissions --apply --yes`, which writes `.claude/settings.local.json` and keeps a backup;
+  - `/confighub:staging` or `/confighub:start-from`, which writes `.claude/settings.local.json` (auto-excluded via `.git/info/exclude`).
 
 ## What it sends, and to where
 
@@ -55,7 +56,7 @@ In an ordinary session, it sends nothing. The record stays on the computer. It s
 
 **When the person types a command:**
 
-- `/confighub:staging` and `/confighub:start-from` download confighub mini (~300 MB on disk) from GitHub if it is not installed, verify its `SHA256SUMS`, and start a local hub on `127.0.0.1`. They also write `.claude/settings.local.json` in that folder (auto-excluded via `.git/info/exclude`) to bind the agent's staging-only key, enable **Claude Code's sandbox** with `autoAllowBashIfSandboxed: true`, and add deny rules blocking agent access to `~/.confighub/keys`. For an app on Vercel, Fly.io, Heroku or Unikraft, they read the app's settings with that service's own command-line tool.
+- `/confighub:staging` and `/confighub:start-from` download confighub mini (~300 MB on disk) from GitHub if it is not installed, verify its `SHA256SUMS`, and start a local hub on `127.0.0.1`. They also write `.claude/settings.local.json` in that folder (auto-excluded via `.git/info/exclude`) to bind the agent's staging-only key, enable **Claude Code's sandbox** with `autoAllowBashIfSandboxed: true` (set `CUB_MINI_AUTO_ALLOW_BASH=0` or `CUB_MINI_MODE=team` to write `autoAllowBashIfSandboxed: false` and keep Bash confirmation prompts on), and add deny rules blocking agent access to `~/.confighub/keys`. For an app on Vercel, Fly.io, Heroku or Unikraft, they read the app's settings with that service's own command-line tool.
 - `/confighub:to-hub --yes` sends the record to the hub `cub` is signed in to.
 
 **Only when you turn it on:**
@@ -88,7 +89,7 @@ The words you type after a slash command are passed to the plugin's program as y
 
 ## Checking the program and proving zero network traffic
 
-Each plugin release publishes the four programs and a `SHA256SUMS` file. The same file is in the plugin's `bin` folder, and `bin/confighub` verifies it at runtime (failing closed if `SHA256SUMS` or `shasum`/`sha256sum` is absent unless `CONFIGHUB_SKIP_CHECKSUM=1` is set). The repository includes a GitHub Actions attestation workflow (`.github/workflows/release-attest.yml`) publishing SLSA/GitHub build provenance attestations (`actions/attest-build-provenance`) and supporting a rolling `stable` tag for teams that want to pin rather than track `main`.
+Each plugin release publishes the four reproducible programs and a `SHA256SUMS` file. The same file is in the plugin's `bin` folder, and `bin/confighub` verifies the compressed archive against `SHA256SUMS` before unpacking (**failing closed** if `SHA256SUMS` or `shasum`/`sha256sum` is absent unless `CONFIGHUB_SKIP_CHECKSUM=1` is set; if the plugin folder is read-only, the unpacked cache under `~/.confighub/plugin-programs` is keyed by SHA-256). Note that `hooks.json` appends `|| true` so a hook error never blocks normal Claude Code sessions — to verify checksum enforcement directly, run `./plugins/confighub/bin/confighub mini changes --help` (which exits non-zero on mismatch). Source-to-binary SLSA build provenance runs at compile time in `confighubai/confighub-mini/.github/workflows/build-plugin-attest.yml`, and release asset verification plus opt-in `stable` tag promotion run in `.github/workflows/release-attest.yml` (actions pinned by commit SHA, least-privilege split jobs).
 
 **Prove it sends zero bytes (30-second offline test on macOS):** Run the hook and query under macOS `sandbox-exec` with all network access denied (on Linux, prefix with `unshare -rn`):
 
@@ -130,7 +131,7 @@ Every local hook (`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse
 
 ## Redaction rules and concrete stack examples
 
-Redaction is pattern-based (`internal/journal/values.go` &amp; `scrub.go`): any value matching a secret key name (`password`, `passwd`, `pwd`, `secret`, `token`, `api_key`, `private_key`, `credential`, `auth`, `bearer`, or ending in `_key` / `.key`), any Kubernetes `Secret` `data`/`stringData`, any URL containing embedded credentials (`scheme://user:pass@host`), any `password=...`/`secret=...`/`token=...` connection-string field, or any known token format (`ghp_`/`gho_`/`github_pat_`, `glpat-`, `sk-`, `xox*`, `AKIA...`, JWT `eyJ...`) is redacted to `(credential)` / `[REDACTED]`.
+Redaction is pattern-based (`internal/journal/values.go` and `scrub.go`): any value matching a secret key name (`password`, `passwd`, `pwd`, `secret`, `token`, `api_key`, `private_key`, `credential`, `auth`, `bearer`, or ending in `_key` / `.key`), any Kubernetes `Secret` `data`/`stringData`, any URL containing embedded credentials (`scheme://user:pass@host`), any `password=...`/`secret=...`/`token=...` connection-string field, or any known token format (`ghp_`/`gho_`/`github_pat_`, `glpat-`, `sk-`, `xox*`, `AKIA...`, JWT `eyJ...`) is redacted to `(credential)` / `[REDACTED]`.
 
 | Example key / value | Redacted? | Why |
 |---|---|---|
@@ -145,18 +146,18 @@ Redaction is pattern-based (`internal/journal/values.go` &amp; `scrub.go`): any 
 
 | Safeguard | Claude Code | Codex CLI |
 |---|---|---|
-| Record config edits + reasons | Yes (`Edit`, `Write`, `Bash`, MCP) | Yes (`apply_patch` recorded after edit, `Bash`, local MCP) |
-| Hold direct prod secret/env CLI commands | Yes (first attempt by default; every attempt with `CUB_MINI_MODE=team` or `CUB_MINI_HOLD_PRODUCTION=strict`) | Shell refusal on supported undos/MCP at `ask`; `apply_patch` is not held before execution |
-| Emergency stop (`~/.confighub/halt`) | Yes (refuses every tool call) | Supported via hooks |
+| Record config edits + reasons | Yes (`Edit`, `Write`, `Bash`, MCP) | Yes (`apply_patch` recorded after edit, `Bash`, local MCP; macOS tested, Linux not yet tested) |
+| Hold direct prod secret/env CLI commands | Yes (first attempt by default; every attempt with `CUB_MINI_MODE=team` or `CUB_MINI_HOLD_PRODUCTION=strict`) | Yes for `Bash` / local MCP commands (`CUB_MINI_MODE=team` expands in `bin/confighub`); `apply_patch` is recorded post-edit and not held before execution |
+| Emergency stop (`~/.confighub/halt`) | Yes (wildcard `*` `PreToolUse` refuses every tool call) | Enforced on hooked tools (`^(Bash|apply_patch|mcp__.*)$`) via `codex-hooks.json` |
 | Full matrix | [Client capabilities](how-it-works.md#client-capabilities) | [Codex setup](codex.md) |
 
-## Team rollout: pinning versions &amp; enforcing off switches
+## Team rollout: pinning versions and enforcing off switches
 
-For a team or enterprise rollout in Claude Code, set `"CUB_MINI_MODE": "team"` (or any individual switches above) centrally via your organization's managed Claude Code `env` settings or shell profile, and pin a specific release tag (or the rolling `stable` tag) of `confighub-mini-plugin` as your internal marketplace source.
+For a team or enterprise rollout in Claude Code, set `"CUB_MINI_MODE": "team"` (or any individual switches above) centrally via your organization's managed Claude Code `env` settings or shell profile, and pin a specific release tag (such as `v0.99.37`, or the rolling `stable` tag) of `confighub-mini-plugin` as your internal marketplace source.
 
-## Where secrets live, retention &amp; reporting vulnerabilities
+## Where secrets live, retention, and reporting vulnerabilities
 
 - **Where secrets live:** Credentials stay out of plain config copies by default. Keep production secrets in your host/secret store (Vercel, Fly, Vault, 1Password), or store them via `cub mini secret set` into a separate hub Space (`APP-V-secrets`) in the hub's PostgreSQL database where scoped agent keys have no read permission (see [Hub security review](security-hub.md)).
-- **Pattern-based redaction note:** Redaction catches named secret keys (including `fly secrets set` values) and common token prefixes (`ghp_`, `sk-`, `AKIA`, `xox`, JWTs), plus Stripe (`sk_live_`, `whsec_`) and Supabase service-role patterns when named—never paste unnamed raw secrets in chat prompts, as an unnamed value can be kept as written.
-- **Retention &amp; telemetry:** Local plugin records in `~/.confighub/agent-changes` auto-expire after 30 days without use while the plugin is installed (delete immediately anytime with `rm -rf ~/.confighub/agent-changes`). Hub records persist durably in PostgreSQL until you delete them. No external telemetry is sent; when signed in to a hub, model names and token counts are attached to hub changes unless you set `CUB_MINI_USAGE=0`.
+- **Pattern-based redaction note:** Redaction catches named secret keys (including `fly secrets set` values) and common token prefixes (`ghp_`, `glpat-`, `sk-`, `AKIA`, `xox`, JWTs), plus Stripe (`sk_live_`, `whsec_`) and Supabase service-role patterns when named—never paste unnamed raw secrets in chat prompts, as an unnamed value can be kept as written.
+- **Retention and telemetry:** Local plugin records in `~/.confighub/agent-changes` auto-expire after 30 days without use while the plugin is installed (delete immediately anytime with `rm -rf ~/.confighub/agent-changes`). Hub records persist durably in PostgreSQL until you delete them. No external telemetry is sent; when signed in to a hub, model names and token counts are attached to hub changes unless you set `CUB_MINI_USAGE=0`.
 - **Private vulnerability disclosure:** Please report security issues privately to `security@confighub.com` rather than opening a public GitHub issue.
