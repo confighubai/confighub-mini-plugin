@@ -82,3 +82,11 @@ confighub env exec --app shop --env sandbox --mode test --connections .confighub
 ```sh
 nono run -- sh -c 'eval "$(confighub env shell --app shop --env sandbox --mode test --capture-on-exit)" && claude'
 ```
+
+## Share a working staging env without pasting `.env` in Slack
+
+When a teammate or an agent in a fresh sandbox clones your repo and needs your staging settings + test service keys to boot the app, you do **not** need to paste a `.env` in Slack or force the recipient to create a ConfigHub account:
+
+- **Zero-knowledge handoff in memory:** `confighub env share` publishes a short-lived invite card; the recipient (or their sandbox/agent) runs `confighub env join <invite-url> --capture -- npm run dev` (generating an ephemeral X25519 keypair locally so test keys seal end-to-end straight into child process memory, never written to `.env`, with `sk_live_*` / `prod` keys refused under `--mode test`).
+- **No recipient account & your choice of relay:** Recipients never need to sign up. Point `--server` at your team's self-hosted hub/relay (or optionally `https://confighub.com` if you already have an account — *Provisional: hosted `confighub.com` relay not yet live*).
+- **Pull-only `/auth.md`:** If an unauthenticated agent in a cloned repo explicitly needs to connect to a shared hub (self-hosted or `confighub.com`), it can follow `/auth.md` to mint a local Ed25519 key and hand the owner a browser approval link — never nagged or auto-triggered during local plugin or local hub use.
