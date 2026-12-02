@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to attest (e.g. v0.99.36 or mini-v0.11.24-mini.53)
+        description: Release tag to attest (e.g. v0.99.37 or mini-v0.11.24-mini.53)
         required: true
         type: string
       promote_stable:
@@ -16,13 +16,17 @@ on:
         type: boolean
 
 permissions:
-  contents: write
-  id-token: write
-  attestations: write
+  contents: read
 
 jobs:
   attest:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      tag: ${{ steps.tag.outputs.value }}
     steps:
       - name: Determine release tag
         id: tag
@@ -48,22 +52,36 @@ jobs:
           test -f SHA256SUMS
           sha256sum -c SHA256SUMS
 
-      - name: Publish GitHub build provenance attestations (SLSA / Sigstore)
-        uses: actions/attest-build-provenance@v2
+      # Note: Hermetic source-to-binary SLSA build provenance runs at compile time
+      # in confighubai/confighub-mini/.github/workflows/build-plugin-attest.yml.
+      # This step attests the published release assets and verified SHA256SUMS.
+      - name: Publish GitHub provenance attestations for release assets
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:
           subject-path: |
             dist/SHA256SUMS
             dist/confighub-*.gz
             dist/confighub-mini-*.tar.xz
 
-      - name: Promote verified release to rolling 'stable' tag (opt-in)
-        if: ${{ inputs.promote_stable == true }}
+  promote:
+    needs: attest
+    if: ${{ inputs.promote_stable == true }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository with tags
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Promote verified release to rolling 'stable' tag
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ steps.tag.outputs.value }}
+          TAG: ${{ needs.attest.outputs.tag }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch --tags origin
-          git tag -f stable "$TAG"
+          git rev-parse --verify "refs/tags/$TAG^{commit}"
+          git tag -f stable "refs/tags/$TAG^{commit}"
           git push origin refs/tags/stable --force

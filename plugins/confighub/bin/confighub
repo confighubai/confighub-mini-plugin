@@ -44,11 +44,27 @@ verify_gz() {
     return 1
   fi
 }
+if [ "${CUB_MINI_MODE:-}" = "team" ]; then
+  : "${CUB_MINI_EARLIER_SESSIONS:=0}"
+  : "${CUB_MINI_COUNT:=0}"
+  : "${CUB_MINI_HOLD_PRODUCTION:=strict}"
+  : "${CUB_MINI_AUTO_ALLOW_BASH:=0}"
+  export CUB_MINI_EARLIER_SESSIONS CUB_MINI_COUNT CUB_MINI_HOLD_PRODUCTION CUB_MINI_AUTO_ALLOW_BASH
+fi
 if [ -f "$program.gz" ] && { [ ! -x "$program" ] || [ "$program.gz" -nt "$program" ]; }; then
   verify_gz || exit 1
   if ! { gzip -dc "$program.gz" > "$program.$$" && chmod +x "$program.$$" && mv -f "$program.$$" "$program"; } 2>/dev/null; then
     rm -f "$program.$$" 2>/dev/null
-    sum=$(cksum < "$program.gz" | cut -d' ' -f1)
+    sum=${actual:-}
+    if [ -z "$sum" ]; then
+      if command -v shasum >/dev/null 2>&1; then
+        sum=$(shasum -a 256 "$program.gz" | awk '{ print $1 }')
+      elif command -v sha256sum >/dev/null 2>&1; then
+        sum=$(sha256sum "$program.gz" | awk '{ print $1 }')
+      else
+        sum=unverified
+      fi
+    fi
     dir=${CUB_CONFIG:-$HOME/.confighub}/plugin-programs
     program=$dir/confighub-$os-$arch-$sum
     if [ ! -x "$program" ]; then

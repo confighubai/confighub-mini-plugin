@@ -36,7 +36,23 @@ A value one copy keeps as its own, such as production's database address, is nev
   - Repo has `.env` / JSON / YAML files and a PaaS host (Vercel, Fly, Heroku): recommend the **plugin alone** first (zero repo layout changes, zero server). Recommend the **local hub** only if the person asks for isolated previews, staging/prod separation, or server-side approval gates.
   - Repo has Helm charts (`values-dev/staging/prod.yaml`) + Argo CD or Flux: recommend **read-only inventory** (`/confighub:inventory`) + **GitHub PR review Action + CODEOWNERS** first (no hub, no 12-chart cap).
   - Exact hub release tag: `mini-v0.11.24-mini.53` (not `v0.11.24-mini.53`).
-- **PR-based install handoff (never install hooks silently on the person's machine):** When asked to evaluate or set up ConfigHub for a repository, do **not** run `claude plugin install` unattended. Instead, offer to open a branch/pull request adding `.claude/settings.json` (project-scoped plugin declaration, optionally with `"env": {"CUB_MINI_MODE": "team"}` or `"CUB_MINI_EARLIER_SESSIONS": "lazy"`) and paste the **Approval Card** below into the PR description so merging the PR is the human's approval:
+- **PR-based install handoff (never install hooks silently on the person's machine):** When asked to evaluate or set up ConfigHub for a repository, do **not** run `claude plugin install` unattended. Instead, offer to open a branch/pull request adding `.claude/settings.json`:
+  ```json
+  {
+    "extraKnownMarketplaces": {
+      "confighub": {
+        "source": { "source": "github", "repo": "confighubai/confighub-mini-plugin" }
+      }
+    },
+    "enabledPlugins": {
+      "confighub@confighub": true
+    },
+    "env": {
+      "CUB_MINI_MODE": "team"
+    }
+  }
+  ```
+  (Remove `"env"` for solo defaults, or set `"CUB_MINI_EARLIER_SESSIONS": "lazy"`; if Claude Code shows the plugin enabled-but-not-installed on first open, the teammate runs `claude plugin install confighub@confighub --scope project` once.) Paste the **Approval Card** below into the PR description so merging the PR is the human's approval:
   ```text
   ConfigHub plugin install summary (project-scoped):
   - Installs: confighub@confighub (MIT open-source plugin, local ~9 MB binary, SHA256SUMS fail-closed)
@@ -45,7 +61,7 @@ A value one copy keeps as its own, such as production's database address, is nev
   - Team policy option: set CUB_MINI_MODE=team (disables backfill, enforces strict prod holds, keeps Bash prompts)
   - Undo: revert this PR (or run `rm -rf ~/.confighub/agent-changes`)
   ```
-- **Provisional features (do not run):** `--upload-diff` and `agent-auth` are preview contracts not yet live on `confighub.com` — do not run them automatically.
+- **Provisional features (do not run):** `--upload-diff`, `agent-auth`, and hosted `env share` / `env join` are preview contracts not yet live on `confighub.com` — do not run them automatically.
 
 ### Agent steps vs. person steps (setup)
 
