@@ -2,7 +2,7 @@
 
 Start with the app that Argo CD or Flux deploys from Git. Connect a hub to keep the app's settings and their reasons, then choose how GitOps should deliver. When the hub is the source, the controller receives the revision you approve for production.
 
-The steps, with every command and what it prints, are in the walkthroughs [a Kustomize app that Argo CD deploys](../../examples/walkthroughs/starter-kustomize-argocd.md) and [a Kustomize app that Flux deploys](../../examples/walkthroughs/starter-kustomize-flux.md): each connects the app, moves its delivery to the hub with no pod restarted, changes it, undoes the change, moves it to a shared hub and deletes it. How deploying from the hub works, self-heal and your own cluster are in [GitOps over OCI](../gitops-over-oci.md).
+The steps, with every command and what it prints, are in the walkthroughs [a Kustomize app that Argo CD deploys](../../examples/walkthroughs/starter-kustomize-argocd.md) and [a Kustomize app that Flux deploys](../../examples/walkthroughs/starter-kustomize-flux.md): each connects the app, moves its delivery to the hub with no pod restarted, changes it, undoes the change, moves it to a shared hub and deletes it. To pair coding agents with Flux or Argo CD inside your GitOps repo on day one (`.claude/settings.json`, `AGENTS.md`, skill, and optional MCP server—working read-only for both Helm and Kustomize), see [AI for Flux](../../examples/walkthroughs/starter-flux-ai.md) and [AI for Argo CD](../../examples/walkthroughs/starter-argocd-ai.md). How deploying from the hub works, self-heal and your own cluster are in [GitOps over OCI](../gitops-over-oci.md).
 
 The words on this page, such as *hub*, *base* and *change order*, are explained in [the glossary](../README.md#words).
 
