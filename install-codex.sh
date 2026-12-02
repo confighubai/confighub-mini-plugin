@@ -6,7 +6,7 @@
 set -euo pipefail
 
 REPO_URL="${CONFIGHUB_PLUGIN_REPO:-https://github.com/confighubai/confighub-mini-plugin.git}"
-REF="${CONFIGHUB_PLUGIN_REF:-v0}"
+REF="${CONFIGHUB_PLUGIN_REF:-stable}"
 INSTALL_DIR="${CONFIGHUB_PLUGIN_DIR:-$HOME/confighub-mini-plugin}"
 
 for cmd in git; do
