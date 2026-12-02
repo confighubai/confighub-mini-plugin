@@ -96,3 +96,7 @@ Each plugin release publishes the four programs and a `SHA256SUMS` file. The sam
 | `CUB_MINI_TIPS=0` | The offer to install the local hub, and the lines about it |
 | `CUB_MINI_COUNT=0` | Counting which commands were used |
 | `CUB_MINI_SIGN=0` | Signing the record |
+
+## Team rollout: pinning versions &amp; enforcing off switches
+
+For a team or enterprise rollout in Claude Code, you can enforce any of the environment switches above centrally (for example, `CUB_MINI_EARLIER_SESSIONS=0` or `CUB_MINI_RECORD=0`) via your organization's managed Claude Code `env` settings or shell profile, and pin a specific release tag of `confighub-mini-plugin` by cloning or mirroring that tag as your internal marketplace source.

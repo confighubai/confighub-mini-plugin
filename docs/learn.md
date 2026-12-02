@@ -77,7 +77,7 @@ curl -sSfL https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/m
 
 **Try this (2 minutes):**
 
-1. **See earlier work stay protected:** In that fresh chat, ask your agent to turn `cache` back to `false`. In Claude Code, ConfigHub surfaces the earlier value and your Saturday sale reason *before* overwriting it. *(Across 190 measured sessions, ConfigHub recorded `0` silent undos vs `144` without it—[see evidence](evidence.md#why-not-just-git--claudemd-440-agent-sessions-10-hostile-inputs-each).)*
+1. **See earlier work stay protected:** In that fresh chat, ask your agent to turn `cache` back to `false`. In Claude Code, ConfigHub surfaces the earlier value and your Saturday sale reason *before* overwriting it. *(Across the 190-session silent-undo subset of our 440-session vendor-run eval, ConfigHub recorded `0` silent undos vs `144` without it—[see evidence & method](evidence.md#why-not-just-git--claudemd-440-agent-sessions-10-hostile-inputs-each).)*
 2. **Approve production on your terms—even offline:** Right out of the box, the plugin holds direct production commands (`fly`, `vercel`, `heroku`, `unikraft`) for your confirmation so production stays yours.
 3. **Lock sensitive keys:** Freeze any key you want untouched until you say otherwise:
    ```sh
