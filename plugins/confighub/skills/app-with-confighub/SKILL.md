@@ -240,3 +240,17 @@ delivery do not come with it.
   sharing a setup does not authorise sending it or granting access to someone.
 - `try --keep` promotes its differences; `try --drop` deletes the isolated copy. Leave a
   try available for inspection unless the person asks to promote or delete it.
+- **Structured YAML (`AppConfig/YAML`) vs. flat `.env`:** When an app's config has nested rules,
+  routing tables, schedules, or channel maps that outgrow flat `KEY=VALUE` env vars, prefer a
+  structured YAML file (`AppConfig/YAML`) linked into a Kubernetes `ConfigMap` mounted at
+  `/etc/<app>/<app>.yaml` (see `starters/yaml-configmap.yaml` and `story-30-yaml-configmap.md`).
+- **Rolling updates vs. hot reload:** Default to **ConfigMap hash + Kubernetes rolling updates**
+  for any `replicas > 1` or crash-capable setting so a bad config stops at pod 1 behind readiness
+  probes and Kubernetes shows which revision each pod runs. Only opt into in-place hot reload
+  (`fsnotify` / `SIGHUP`, no ConfigMap hash) for `replicas = 1` or low-blast-radius dynamic rules —
+  and validate YAML before swapping in memory while exposing the loaded revision on `/healthz`.
+- **Intentional policy overrides:** When a ConfigHub trigger or PSS policy flags a warning, first
+  remediate it directly (for example PSS security context or `replicas >= 2`). If the setting is a
+  deliberate architectural choice (such as `replicas = 1` on a single-instance webhook bot), ask
+  the person and record an explicit intent annotation + `--change-desc` reason rather than ignoring
+  or silencing the warning blindly.

@@ -1,0 +1,21 @@
+# Structured YAML configuration (AppConfig/YAML) linked into a Kubernetes
+# ConfigMap and mounted at /etc/<app>/<app>.yaml — for apps whose config
+# outgrows flat Heroku-style KEY=VALUE environment variables.
+starter: yaml-configmap
+version: 1
+about: A service configured via a structured YAML file (AppConfig/YAML) mounted at /etc/app/app.yaml from a linked Kubernetes ConfigMap, using rolling updates by default and opt-in hot reload only when safe.
+looks_for:
+  any_file: [config.yaml, config.yml, app.yaml, app.yml]
+owns: [YAML_CONFIG_PATH, YAML_RELOAD_MODE, YAML_HEALTHZ_REVISION]
+defaults:
+  - key: YAML_CONFIG_PATH
+    value: /etc/app/app.yaml
+    reason: Mount structured YAML at /etc/<app>/<app>.yaml so nested rules, schedules, and routes stay readable and schema-checked instead of cramming them into flat env vars.
+  - key: YAML_RELOAD_MODE
+    value: rolling
+    reason: Default to ConfigMap hash + Kubernetes rolling updates so multi-replica services roll out safely behind readiness probes with Kubernetes-level revision visibility; switch to live-reload only for replicas=1 or validated dynamic rules.
+  - key: YAML_HEALTHZ_REVISION
+    value: "true"
+    reason: Expose the loaded ConfigHub revision on /healthz (and metrics) so operators and agents can verify which config revision each running container is reading.
+wires:
+  approval: live
