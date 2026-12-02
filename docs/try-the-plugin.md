@@ -21,17 +21,17 @@ Use your own Git app or the sample below. **You** ask for an edit, then open a f
 
    If Claude Code says the marketplace’s “network source differs,” run `claude plugin marketplace list`. If `confighub` points to the older skills repository, follow its [one-time migration](https://github.com/confighub/confighub-skills#moving-an-older-installation), then retry the install.
 
-2. **Open a fresh session in your app folder** so the plugin is active. Pick a non-secret setting you actually want to change and give the reason in your request. To try the example without changing your app, create this sample folder and start a fresh session there:
+2. **Open a fresh session in your app folder** so the plugin is active. Pick a non-secret setting you actually want to change and give the reason in your request. To try the example without changing your app (uses `app-config.json` to avoid Claude Code's default `.env` permission prompt; `.env.local` works too):
 
    ```sh
    mkdir try-confighub && cd try-confighub && git init -q &&
-     printf 'CACHE=off\n' > .env && git add -f .env
+     printf '{"cache": false}\n' > app-config.json && git add app-config.json
    ```
 
 3. **Ask for the edit.** Here’s the request for the sample folder. In your own app, use the setting and reason you picked.
 
    ```text
-   Turn the cache on in .env for next week's sale. Don't commit.
+   Turn cache to true in app-config.json for next week's sale. Don't commit.
    ```
 
 4. **Open a fresh session** in the same folder and ask:
@@ -42,16 +42,16 @@ Use your own Git app or the sample below. **You** ask for an edit, then open a f
 
 ### What you should see
 
-Even though nobody made a Git commit, the fresh session recovers both the previous value (`off → on`) and your reason about next week's sale.
+Even though nobody made a Git commit, the fresh session recovers both the previous value (`false → true`) and your reason about next week's sale.
 
 You can also inspect the record directly:
-- **In Claude Code:** type `/confighub:why CACHE`
+- **In Claude Code:** type `/confighub:why cache`
 - **In Terminal (Codex):** run `~/.codex/confighub/bin/confighub mini changes`
 
 ```text
-CACHE: on in .env
-  off → on
-  asked: "Turn the cache on in .env for next week's sale. Don't commit."
+cache: true in app-config.json
+  false → true
+  asked: "Turn cache to true in app-config.json for next week's sale. Don't commit."
 ```
 
 If you used the sample, you can delete `try-confighub` when you're done.
@@ -75,7 +75,7 @@ Codex can recover the same history. Its hooks record `apply_patch` edits **after
 ## What it records (and never records)
 
 - **Recorded:** Changed keys in `.env`, Kubernetes manifests, Helm values, Kustomize, Compose, GitHub Actions, and Terraform files; state-changing CLI commands (`kubectl`, `helm`, `terraform`, `vercel`, `fly`, `aws ssm`, `cub`) and MCP tool calls; the user request and the agent's stated rationale. Each entry is cryptographically signed ([signed records](signed-records.md)).
-- **Never recorded:** Command outputs, full file copies, or anything resembling a password, secret, key, or connection-string credential. Nothing leaves your machine unless you opt in ([all details](how-it-works.md#what-it-records-and-what-it-does-not) · [what we do not claim](limits.md)).
+- **Redacted & skipped:** Full file copies and raw command outputs are not stored. Named secret keys and values matching password, token, API key, or connection-string patterns are redacted rather than stored in plain text (pattern-based—an unnamed pasted secret is kept as written; avoid pasting raw secrets in chat). Nothing leaves your machine unless you connect a hub or turn on an opt-in setting ([Security review](security.md) · [what we do not claim](limits.md)). Local plugin records auto-expire after 30 days of inactivity; connected hub records persist durably in PostgreSQL.
 
 <details>
 <summary><strong>Personal field locks, config-only undo, status card &amp; redacted diff export</strong></summary>
