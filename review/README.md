@@ -24,7 +24,7 @@ You need no hub (ConfigHub server), no account, and nothing installed in the clu
          - uses: confighubai/confighub-mini-plugin/review@v0
    ```
 
-   `@v0` follows every 0.x release. To stay on one release, use a version such as `@v0.41.0`.
+   `@v0` follows every 0.x release. To stay on one release, use a version such as `@v0.99.36`.
 
 2. For the "why" of each value, have agents that use the [ConfigHub plugin](../README.md) keep their records in the repository. Turn on `CUB_MINI_RECORD_IN_REPO=1` in the plugin's [settings](../docs/how-it-works.md#settings). Without these records, the review still lists each value changed.
 

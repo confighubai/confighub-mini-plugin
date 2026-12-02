@@ -45,7 +45,7 @@ In an ordinary session, it sends nothing. The record stays on the computer. It s
 
 **When the person types a command:**
 
-- `/confighub:staging` and `/confighub:start-from` download confighub mini from GitHub if it is not installed, and start a local hub. For an app on Vercel, Fly.io, Heroku or Unikraft, they read the app's settings with that service's own command-line tool.
+- `/confighub:staging` and `/confighub:start-from` download confighub mini (~300 MB on disk) from GitHub if it is not installed, verify its `SHA256SUMS`, and start a local hub on `127.0.0.1`. They also write `.claude/settings.local.json` in that folder (auto-excluded via `.git/info/exclude`) to bind the agent's staging-only key, enable **Claude Code's sandbox** with `autoAllowBashIfSandboxed: true`, and add deny rules blocking agent access to `~/.confighub/keys`. For an app on Vercel, Fly.io, Heroku or Unikraft, they read the app's settings with that service's own command-line tool.
 - `/confighub:to-hub --yes` sends the record to the hub `cub` is signed in to.
 
 **Only when you turn it on:**

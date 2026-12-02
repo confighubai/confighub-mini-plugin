@@ -1,0 +1,13 @@
+starter: rails-fly
+version: 1
+about: A Rails app configured for Fly.io.
+looks_for:
+  files: [Gemfile, bin/rails, config/application.rb, fly.toml]
+  any_file: [.env, app.env, .env.staging, .env.production]
+owns: [RAILS_LOG_LEVEL]
+defaults:
+  - key: RAILS_LOG_LEVEL
+    value: info
+    reason: Keep normal request logs without the detail of debug logging.
+wires:
+  approval: live

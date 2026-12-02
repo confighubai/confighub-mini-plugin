@@ -1,0 +1,25 @@
+# An app on Vercel, read from its linked project. Runs only against the
+# marked Vercel stand-in; no real account is used.
+starter: vercel
+version: 1
+about: An app deployed by Vercel, whose settings are its project's environment variables.
+looks_for:
+  files: [.env.production]
+  provider: vercel
+owns: [EDGE_]
+defaults:
+  - key: EDGE_CACHE_SECONDS
+    value: "60"
+    reason: Pages are cached at the edge for a minute, so a change to a setting is seen within a minute of delivery.
+  - key: EDGE_REGION
+    value: iad1
+    reason: Functions run in Vercel's default region, stated so that a copy cannot move away from its database unnoticed.
+  - key: EDGE_MAX_DURATION
+    value: "10"
+    reason: A function stops after ten seconds, the Hobby plan's limit, so a slow request fails the same way in every copy.
+wires:
+  approval: live
+  reader: live
+  delivery:
+    addon: vercel
+    target: production

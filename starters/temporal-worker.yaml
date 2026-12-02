@@ -1,0 +1,22 @@
+starter: temporal-worker
+version: 1
+about: An existing Temporal worker app that uses app.env for its Activity settings.
+looks_for:
+  files: [bin/temporal-worker, app.env]
+owns: [ACTIVITY_]
+defaults:
+  - key: ACTIVITY_TIMEOUT_SECONDS
+    value: "30"
+    reason: Bound a single attempt so a stalled Activity can retry.
+  - key: ACTIVITY_MAX_ATTEMPTS
+    value: "3"
+    reason: Allow two retries for transient failures.
+  - key: ACTIVITY_INITIAL_RETRY_SECONDS
+    value: "2"
+    reason: Give an upstream service time to recover before retrying.
+wires:
+  approval: live
+  reader: live
+  delivery:
+    addon: temporal-worker
+    target: production

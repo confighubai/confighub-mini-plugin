@@ -1,0 +1,28 @@
+# The starter pattern cub mini adopt makes today, written as a starter:
+# what every small web service starts from, kept in pattern-web/web-service.
+# Its rules (replicas-limit, not-public, log-level, no-secret-values) stay
+# adopt's: a rule is an expression, and a starter holds none.
+starter: web
+version: 1
+about: A small web service whose settings are in a .env, app.env or compose file, made from adopt's starter pattern.
+looks_for:
+  any_file: [app.env, .env, .env.local, docker-compose.yml, docker-compose.yaml, compose.yml, compose.yaml, .env.example]
+owns: [PORT, LOG_LEVEL, REPLICAS, RELEASE, PUBLIC]
+defaults:
+  - key: PORT
+    value: "8080"
+    reason: Every small web service listens on one port, the same in every copy.
+  - key: LOG_LEVEL
+    value: info
+    reason: Logs say what happened without the detail of debug; a copy turns debug on for a reason.
+  - key: REPLICAS
+    value: "2"
+    reason: Two instances, so that one can restart without the service going down.
+  - key: RELEASE
+    value: none
+    reason: Nothing is released until a copy names a release.
+  - key: PUBLIC
+    value: "false"
+    reason: A service is private until someone decides it is public.
+wires:
+  approval: live

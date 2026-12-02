@@ -1,0 +1,17 @@
+starter: unikraft
+version: 1
+about: A stateless Unikraft Cloud app with a banner controlled by approved settings.
+looks_for:
+  files: [.env.production]
+  provider: unikraft
+owns: [UNIKRAFT_]
+defaults:
+  - key: UNIKRAFT_BANNER
+    value: blue
+    reason: Show the normal service banner outside an incident.
+wires:
+  approval: live
+  reader: live
+  delivery:
+    addon: unikraft
+    target: production

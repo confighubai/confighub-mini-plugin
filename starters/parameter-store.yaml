@@ -1,0 +1,23 @@
+starter: parameter-store
+version: 1
+about: An app that reads its settings from Parameter Store, one path for staging and one for production.
+looks_for:
+  files: [.env.staging, .env.production]
+  provider: parameter-store
+owns: [SSM_]
+defaults:
+  - key: SSM_CACHE_SECONDS
+    value: "300"
+    reason: The app keeps what it read for five minutes, so a busy service stays under Parameter Store's request limit.
+  - key: SSM_MAX_RETRIES
+    value: "5"
+    reason: A throttled read is tried again five times, with backoff, before the app reports it.
+  - key: SSM_WITH_DECRYPTION
+    value: "true"
+    reason: A SecureString is read decrypted by the app's own role; its value never comes into these settings.
+wires:
+  approval: live
+  reader: live
+  delivery:
+    addon: parameter-store
+    target: production

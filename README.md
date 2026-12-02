@@ -4,21 +4,21 @@
 
 Free, open-source (MIT license) plugin for Claude Code & Codex that works offline in 10 seconds with **zero background servers to start** and **zero accounts** ([Security review](docs/security.md)):
 - **Remember *why* every setting changed:** Records the exact change, reason, and prompt across sessions (`.env`, JSON/YAML, Kubernetes, Helm, Terraform) with pattern-based secret redaction (30-day local retention in `~/.confighub/agent-changes`; durable in PostgreSQL once connected to a hub), so the next chat builds on your work instead of undoing it.
-- **Approve production on your terms:** The plugin alone refuses direct production commands (`fly`, `vercel`, `heroku`, `unikraft`) once so the agent pauses and asks you; adding a hub (`/confighub:staging`) enforces a hard server-side approval gate (`cub mini approve BASE/ORDER`) when the agent runs with its scoped key and no direct host credentials ([Limits](docs/limits.md)). Also supports key locks (`cub mini lock`) and config-only undo (`cub mini undo`).
-- **Preview, ship, and migrate cleanly (`/confighub:staging`):** Adds a free local hub on `127.0.0.1` (server + PostgreSQL, ~140–190 MB) to keep isolated previews and staging separate from human-approved production (`cub mini approve BASE/ORDER`), deliver 1:1 to `Fly`, `Vercel`, `Heroku`, `Unikraft`, or `Argo CD` / `Flux` *(Kustomize; Helm-chart Argo Applications not yet supported)*, and migrate across services keeping your config.
+- **Approve production on your terms:** The plugin alone refuses direct production secret/env commands (`fly secrets set`, `heroku config:set`, `vercel env add ... production`, `unikraft instances run -e`) once so the agent pauses and asks you (plain `fly deploy` / `vercel --prod` are not blocked by hooks); adding a hub (`/confighub:staging`) enforces a hard server-side approval gate where the agent proposes and **you approve (`cub mini approve BASE/ORDER`) and deliver (`cub mini deliver`) in your terminal** ([Limits](docs/limits.md)). Also supports key locks (`cub mini lock`) and config-only undo (`cub mini undo`).
+- **Preview, ship, and migrate cleanly (`/confighub:staging`):** Adds a free local hub on `127.0.0.1` (server + PostgreSQL, ~300 MB disk / ~70 MB RAM; configures Claude Code’s sandbox in `.claude/settings.local.json`) to keep isolated previews and staging separate from human-approved production, deliver 1:1 to `Fly`, `Vercel`, `Heroku`, `Unikraft`, or `Argo CD` / `Flux` *(read-only inventory covers Helm & Kustomize; governed OCI delivery is Kustomize only)*, and migrate across services keeping your config.
 
 **[Install in 10 seconds](#install)** · [Learn step by step](docs/learn.md) · [Try in 5 minutes](#try-one-setting-5-minutes-stay-inside-claude) · [Security review](docs/security.md) · [PR review Action](review/README.md) · [Product overview](https://confighub.github.io/helm-expt/ai-agents/)
 
 ## Install
 
-Install once (**macOS & Linux only**; Windows not yet supported)—works offline right away with zero background servers. A lightweight local hub (`cub mini`, ~140–190 MB) installs only if you later type `/confighub:staging` for previews or staging/production approvals.
+Install once (**macOS & Linux only**; Windows not yet supported)—works offline right away with zero background servers. A lightweight local hub (`cub mini`, ~300 MB disk) installs only if you later type `/confighub:staging` for previews or staging/production approvals.
 
 ```sh
 claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub
 ```
 
 > **Before you install (transparency):**
-> - **30-day transcript backfill:** On first use in a folder, the plugin reads the last 30 days of local Claude Code session transcripts for that folder so your very first chat can explain why last week’s setting changed. Opt out anytime with `CUB_MINI_EARLIER_SESSIONS=0` ([Security review](docs/security.md)).
+> - **30-day transcript backfill:** On first use in a folder, the plugin reads the last 30 days of local Claude Code session transcripts (storing prompts and up to 1,500 chars of replies locally) so your very first chat can explain why last week’s setting changed. Set `CUB_MINI_EARLIER_SESSIONS=0` **before first opening a folder** to opt out ([Security review](docs/security.md)).
 > - **Project-scoped install & marketplace check:** The command above installs user-wide; add `--scope project` to limit to one repo. If you already installed `confighub-skills`, check `claude plugin marketplace list` first ([migration note](docs/try-the-plugin.md#try-it-in-five-minutes)).
 > - **Free & open source:** Free, open-source (MIT) plugin and local hub—stays free and offline ([SHA-256 checksums](docs/install-mini.md#the-current-release)).
 

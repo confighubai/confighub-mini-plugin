@@ -1,0 +1,22 @@
+# A Kustomize app that Argo CD deploys from Git.
+starter: kustomize-argocd
+version: 1
+about: A Kustomize repository that an Argo CD Application deploys from Git.
+looks_for:
+  any_file: [kustomization.yaml, base/kustomization.yaml]
+  gitops: argocd
+owns: [argocd.argoproj.io/]
+defaults:
+  - key: argocd.argoproj.io/sync-options
+    value: ServerSideApply=true
+    reason: Argo CD applies on the server, so fields another controller manages are kept rather than undone at each sync.
+  - key: argocd.argoproj.io/compare-options
+    value: ServerSideDiff=true
+    reason: Argo CD compares what the server would apply, so fields the cluster fills in are not shown as drift.
+  - key: argocd.argoproj.io/sync-wave
+    value: "0"
+    reason: Every resource starts in the same wave; a team moves one earlier on purpose, and the change says why.
+wires:
+  approval: live
+  delivery:
+    controller: argocd

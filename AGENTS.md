@@ -42,8 +42,8 @@ A value one copy keeps as its own, such as production's database address, is nev
 | Install plugin or type slash commands | **Person** | `claude plugin install confighub@confighub` (add `--scope project` for one repo) · `/confighub:staging` |
 | Clear macOS Gatekeeper quarantine (manual download) | **Person** | `xattr -dr com.apple.quarantine .` (only after verifying `SHA256SUMS`) |
 | Set up approval gate & scoped agent key | **Person** | `cub mini require-approval APP --variant live --agent APP-agent` |
-| Approve or refuse a production change | **Person** | `cub mini waiting --card`, then `cub mini approve BASE/ORDER` or `cub mini refuse BASE/ORDER --reason "..."` |
-| Edit staging / base & propose production | **Agent** | `cub mini set` / `cub mini upload` with `--change-desc "WHY"` |
+| Approve, refuse, or deliver a production change | **Person** | `cub mini waiting --card`, then `cub mini approve BASE/ORDER` and `cub mini deliver` (or `cub mini refuse BASE/ORDER --reason "..."`) |
+| Edit staging / base & propose production | **Agent** | `cub mini set APP KEY=VALUE --variant staging --change-desc "WHY"` / `cub mini upload` (always pass `--variant` and `--change-desc`) |
 
 ## The commands
 

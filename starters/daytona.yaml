@@ -1,0 +1,21 @@
+# A Daytona sandbox hosts mini while a proposer tries a change. No external
+# delivery target is implied by exporting the resulting proposal.
+starter: daytona
+version: 1
+after: [web]
+
+about: A disposable Daytona sandbox that returns a reviewed batch-job settings proposal to its parent hub.
+looks_for:
+  keys:
+    - file: app.env
+      key: DAYTONA_BATCH_LIMIT
+owns: [DAYTONA_]
+defaults:
+  - key: DAYTONA_BATCH_LIMIT
+    value: "120"
+    reason: Keep each test batch small enough to finish before a short-lived sandbox is recycled.
+  - key: DAYTONA_RETRY_LIMIT
+    value: "2"
+    reason: Try a transient queue failure twice before asking the owner to inspect it.
+wires:
+  approval: live

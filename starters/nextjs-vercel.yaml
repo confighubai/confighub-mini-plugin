@@ -1,0 +1,21 @@
+starter: nextjs-vercel
+version: 1
+about: A Next.js app deployed by Vercel.
+after: [vercel]
+looks_for:
+  files: [.env.production]
+  keys:
+    - file: package.json
+      key: dependencies.next
+  provider: vercel
+owns: [NEXT_TELEMETRY_DISABLED]
+defaults:
+  - key: NEXT_TELEMETRY_DISABLED
+    value: "1"
+    reason: Keep optional Next.js usage telemetry off when this project builds.
+wires:
+  approval: live
+  reader: live
+  delivery:
+    addon: vercel
+    target: production

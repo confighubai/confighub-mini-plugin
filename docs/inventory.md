@@ -9,7 +9,7 @@ A GitOps repository is a Git repository that a tool such as Flux or Argo CD read
 `/confighub:inventory` reads the repository's files and tells you:
 
 - each app and chart, what in the repository deploys it, and for which clusters;
-- the value files kept for each cluster, and what reads them;
+- the value files kept for each cluster, and what reads them (both multi-source `$values/...` refs and single-source `helm.valueFiles: [values-prod.yaml]` layouts for remote or in-repo charts);
 - the folders that nothing in the repository deploys;
 - the values that differ between environments;
 - the values agents changed, and why.
