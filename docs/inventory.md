@@ -117,6 +117,29 @@ When nothing in the repository deploys a folder, it says so. That is not always 
 
 **Values agents changed.** The latest changes from the Claude plugin's record in this repository: the value, from what to what, when, and the request or reason behind it. `/confighub:why VALUE` shows every recorded change to one value.
 
+## For Helm + Argo CD / Flux platform teams: the PR is the gate
+
+If your team manages 40+ Helm releases with `values.yaml` + `values-dev.yaml` / `values-staging.yaml` / `values-prod.yaml` via Argo CD or Flux, **you do not need a hub or a pipeline replacement to get production safety today**:
+
+1. **No 12-chart limit:** Inventory and the GitHub PR review Action read files directly with **no local-hub chart cap** (the ~12-chart note applies only to rendering charts inside a local laptop hub).
+2. **Zero-local-install CI trial:** Add [`confighubai/confighub-mini-plugin/review@v0`](../review/README.md) on a branch + `.github/CODEOWNERS` on your `values-prod.yaml` paths, open a PR, and see every layered value diff and reason in the PR comment—nothing installed on anyone's laptop and zero cluster credentials.
+3. **Single-chart `helm.valueFiles` layering example:** For an Argo CD `Application` pointing at a remote chart (such as `kube-prometheus-stack`) with `helm.valueFiles: [values.yaml, values-prod.yaml]`, `/confighub:inventory` lists the chart, version, and exact layered value files per environment:
+
+```text
+Argo CD
+  Application argocd/kube-prometheus-staging: chart kube-prometheus-stack 65.1.0
+      valueFiles: charts/monitoring/values.yaml, charts/monitoring/values-staging.yaml
+  Application argocd/kube-prometheus-prod: chart kube-prometheus-stack 65.1.0
+      valueFiles: charts/monitoring/values.yaml, charts/monitoring/values-prod.yaml
+
+Values that differ between environments (charts/monitoring)
+                                         staging   prod
+  prometheus.prometheusSpec.retention    7d        30d
+  alertmanager.alertmanagerSpec.replicas 1         3
+```
+
+4. **How this aligns with ConfigHub Workshop (when you want deeper governance):** In ConfigHub's Config-as-Data model, Helm is a program that can silently swallow misspelled keys or synthesize unexpected objects (`initContainers`, RBAC). Pair inventory + PR review with `cub config values` / `cub config diff` to check rendered objects before merge, and when ready, classify releases by flattening verdict (`safe-to-flatten` charts move to render-once OCI delivery; `unsafe-to-flatten` charts stay explicitly on the `render-late` path while Argo CD or Flux `HelmRelease` keeps rendering).
+
 ## On Flux's and Argo CD's own examples
 
 Here's what the inventory finds in the two example repositories most teams copy:

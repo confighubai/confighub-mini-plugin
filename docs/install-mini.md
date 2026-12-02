@@ -6,12 +6,16 @@ This page shows how to install it: in one step from Claude Code, on its own with
 
 ## The current release
 
-| What | Version |
+| What | Version / Tag |
 |---|---|
-| the local hub | 0.11.24-mini.53 |
-| The ConfigHub server inside it | v0.11.24 |
-| `cub`, ConfigHub's command-line tool, inside it | v0.11.24 |
-| The download | Choose your platform in the [release assets](https://github.com/confighubai/confighub-mini-plugin/releases/tag/mini-v0.11.24-mini.53) to see its download size |
+| the local hub | `0.11.24-mini.53` (GitHub release tag: `mini-v0.11.24-mini.53`) |
+| The ConfigHub server inside it | `v0.11.24` |
+| `cub`, ConfigHub's command-line tool, inside it | `v0.11.24` |
+| The download | Choose your platform in the [release assets (`mini-v0.11.24-mini.53`)](https://github.com/confighubai/confighub-mini-plugin/releases/tag/mini-v0.11.24-mini.53) to see its download size |
+
+**Which commands need the local hub vs. the plugin alone:**
+- **Plugin alone (`bin/confighub mini ...`, zero hub needed):** `changes`, `why`, `card`, `lock`, `undo`, `inventory`, `review`, `exec` (test-mode key guard + local capture).
+- **Local hub (`cub mini ...`, downloaded by `/confighub:staging` or `bin/confighub mini get`):** `install`, `adopt`, `preview`, `set`, `upload`, `waiting`, `approve`, `refuse`, `deliver`, `rollback`, `secret`, `copy`.
 
 The Claude plugin's own version is on the [releases page](https://github.com/confighubai/confighub-mini-plugin/releases). `bin/confighub mini get` always gets the newest local hub.
 
