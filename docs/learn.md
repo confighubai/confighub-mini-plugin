@@ -78,7 +78,7 @@ curl -sSfL https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/m
 **Try this (2 minutes):**
 
 1. **See earlier work stay protected:** In that fresh chat, ask your agent to turn `cache` back to `false`. In Claude Code, ConfigHub surfaces the earlier value and your Saturday sale reason *before* overwriting it. *(Across the 190-session silent-undo subset of our 440-session vendor-run eval, ConfigHub recorded `0` silent undos vs `144` without it—[see evidence & method](evidence.md#why-not-just-git--claudemd-440-agent-sessions-10-hostile-inputs-each).)*
-2. **Approve production on your terms—even offline:** Right out of the box, the plugin holds direct production commands (`fly`, `vercel`, `heroku`, `unikraft`) for your confirmation so production stays yours.
+2. **Approve production on your terms:** The plugin alone refuses direct production commands (`fly`, `vercel`, `heroku`, `unikraft`) once so the agent pauses and asks you; adding a hub in Part 2 enforces a hard server-side approval gate when the agent uses its scoped key without direct host credentials.
 3. **Lock sensitive keys:** Freeze any key you want untouched until you say otherwise:
    ```sh
    confighub mini lock STRIPE_MODE --reason "Keep test mode"
@@ -236,7 +236,7 @@ Every ConfigHub status card uses the same three clear states:
 **What you just learned:** You never have to start over. The same 10-second plugin grows smoothly from one developer’s laptop to a full team and Kubernetes fleet.
 
 > **Always easy to go back — zero lock-in.**
-> Made a change you don’t like? Run `confighub mini undo` to revert only config edits while keeping your code, or roll back to any earlier approved setting. Want to stop using ConfigHub completely? Export your settings as plain files and run `cub mini uninstall --delete-data`—your repo, Git history, and hosting platform keep working as normal ([Going back](journeys/going-back.md)).
+> Made a change you don’t like? Run `cub mini undo` to revert only config edits while keeping your code, or roll back to any earlier approved setting. Want to stop using ConfigHub completely? Export your settings as plain files, run `cub mini uninstall --delete-data`, and wipe local plugin records with `rm -rf ~/.confighub/agent-changes`—your repo, Git history, and hosting platform keep working as normal ([Going back](journeys/going-back.md)).
 
 ---
 

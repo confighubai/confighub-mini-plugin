@@ -31,6 +31,19 @@ A value one copy keeps as its own, such as production's database address, is nev
 - When something waits for the person, show the exact order and the command to review and approve it, such as `cub mini approve BASE/ORDER`. Use the full launcher path printed by ConfigHub when it gives one. `cub mini waiting` lists the orders and what would change.
 - If the person refused a value, you are told their reason. Do not propose the same value again without new information.
 - Never put a password or token in a setting. `cub mini secret set` keeps it where the app can read it and your key cannot.
+- **Marketplace clash check:** Before suggesting `claude plugin install confighub@confighub`, check `claude plugin marketplace list`. If an existing `confighub` marketplace points to `confighub/confighub-skills`, **stop and ask the person** before installing ([migration note](docs/try-the-plugin.md#try-it-in-five-minutes)).
+- **Provisional features (do not run):** `--upload-diff` and `agent-auth` are preview contracts not yet live on `confighub.com` — do not run them automatically.
+
+### Agent steps vs. person steps (setup)
+
+| Step | Who runs it | Command / action |
+|---|---|---|
+| Preview what `adopt` would import | **Agent** | `cub mini adopt . --dry-run` (safe, read-only) |
+| Install plugin or type slash commands | **Person** | `claude plugin install confighub@confighub` (add `--scope project` for one repo) · `/confighub:staging` |
+| Clear macOS Gatekeeper quarantine (manual download) | **Person** | `xattr -dr com.apple.quarantine .` (only after verifying `SHA256SUMS`) |
+| Set up approval gate & scoped agent key | **Person** | `cub mini require-approval APP --variant live --agent APP-agent` |
+| Approve or refuse a production change | **Person** | `cub mini waiting --card`, then `cub mini approve BASE/ORDER` or `cub mini refuse BASE/ORDER --reason "..."` |
+| Edit staging / base & propose production | **Agent** | `cub mini set` / `cub mini upload` with `--change-desc "WHY"` |
 
 ## The commands
 

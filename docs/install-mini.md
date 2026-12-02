@@ -86,19 +86,20 @@ On Linux you need `curl` and `xz`. On Debian or Ubuntu, install them with `apt-g
    cd confighub-mini-$V-$P
    ```
 
-5. On macOS, if you downloaded the package through a browser rather than with `curl`, run this once in the package folder:
+5. **(Person runs this — macOS browser downloads only):** If you downloaded the package through a browser rather than with `curl`, run this once in the package folder after verifying `SHA256SUMS` in step 3:
 
    ```bash
    xattr -dr com.apple.quarantine .
    ```
 
-   These macOS binaries are unsigned. Check the archive against the release checksum in step 3 before clearing the browser download’s quarantine flag. Run the command only in the extracted package folder.
+   Run the command only in the extracted package folder; coding agents must not run `xattr` on behalf of a user.
 
-6. Add the `cub mini` commands to the package's `cub`, and put the package's `cub` first on your path. You do this once:
+6. Add the `cub mini` commands to the package's `cub`, and put the package's `cub` on your `PATH`. You do this once (append the `export PATH` line to `~/.zshrc` or `~/.bashrc` so it persists across shells):
 
    ```bash
    ./bin/cub plugin install .
    export PATH="$PWD/bin:$PATH"
+   echo "export PATH=\"$PWD/bin:\$PATH\"" >> ~/.zshrc   # or ~/.bashrc
    ```
 
 7. Start a hub:

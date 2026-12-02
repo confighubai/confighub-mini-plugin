@@ -17,6 +17,10 @@ The words on this page, such as *hub*, *base* and *change order*, are explained 
 
 You do not need Helm itself.
 
+> **Know these limits up front:**
+> - **Scale:** A single local hub comfortably holds about a dozen large charts; for larger estates (40+ releases), use a shared hub.
+> - **How Helm fits:** `cub helm` renders the chart once into ConfigHub Units (storing the chart + values beside them for future upgrades). **Helm hooks are dropped**, and **no Helm release object** is stored in the cluster. For read-only inspection of Argo CD Applications that deploy Helm charts, see [Inventory](inventory.md).
+
 The example uses the public `podinfo` chart. To do the same with your own chart, put your chart and values in its place.
 
 ## Step 1: Put the chart, with your values, in the hub

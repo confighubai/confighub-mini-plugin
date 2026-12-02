@@ -18,7 +18,7 @@ The words on this page, such as *hub*, *base* and *change order*, are explained 
 | The hub as the source for an app on Argo CD or Flux | Write the app back to Git and point the controller at Git again ([hand it back to Git](gitops-app.md#hand-it-back-to-git)) | The same Deployment and pods, and a `CHANGES.md` in Git |
 | A hub that starts by itself | For one folder, `cub mini changes --arrival off`. For the machine, `cub mini install --arrival no` | What the hub already holds, until you remove the local hub |
 | the local hub | Take your apps out as plain files ([below](#take-an-app-out-as-plain-files)), then `cub mini stop`, or `cub mini uninstall --delete-data` | The files you wrote out. Your app's own files, which the hub never changed |
-| The Claude plugin | `claude plugin uninstall confighub@confighub` | The record, in `~/.confighub/agent-changes`, removed after 30 days without use. Nothing in your repository, unless you turned on a setting that writes there |
+| The Claude plugin | `claude plugin uninstall confighub@confighub`, then `rm -rf ~/.confighub/agent-changes` | Removing `~/.confighub/agent-changes` wipes local records immediately (automatic 30-day cleanup does not run once the plugin is uninstalled). Nothing remains in your repository unless you turned on in-repo recording |
 
 ## Take an app out as plain files
 
