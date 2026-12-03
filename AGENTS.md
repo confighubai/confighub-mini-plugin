@@ -92,6 +92,7 @@ A value one copy keeps as its own, such as production's database address, is nev
 
 In Claude Code, the Claude plugin adds eight slash commands. The person types them; an agent cannot, so tell the person which one to type.
 
+- `/confighub:help`: 1-screen, repo-aware menu of what ConfigHub can do in the current folder (backed by `mini card --guide`).
 - `/confighub:changes`: what agents changed, and why.
 - `/confighub:why NAME`: every change to one setting, with what was asked each time.
 - `/confighub:inventory`: what the repository deploys, and what deploys it.
