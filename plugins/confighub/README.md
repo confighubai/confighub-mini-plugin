@@ -15,6 +15,7 @@ It never keeps a command's output, a copy of a file, or anything that looks like
 
 In a Claude Code session:
 
+- `/confighub:help` prints a 1-screen, repo-aware menu of what ConfigHub can do in the current folder (change memory, previews, staging/prod gates, memory-only env sharing, redacted diff/starter exports, and OCI Config Bundles) backed by `bin/confighub mini card --guide`.
 - `/confighub:changes` shows what the agent changed in its latest session, and why.
 - `/confighub:why replicas` shows every recorded change to one value, and why. An explicit `confighub mini changes --why NAME --vercel production` also reads the linked Vercel project's setting and compares local env files; it requires an installed, signed-in Vercel CLI.
 - `/confighub:permissions` shows what your settings files allow agents to run, which rules were used, and a narrower set you can apply and undo. A line tells you when permissions, hooks or instructions change.
