@@ -87,6 +87,7 @@ A service reading `/etc/phoneline/phoneline.yaml`, the ConfigHub plugin, and a l
 3. Choose the delivery lane deliberately:
    - **Safe default (`replicas > 1` or crash-capable settings):** Upload with **`cub mini upload --roll-on-configmap`** so ConfigHub keeps its `hash.confighub.com/<configmap>` annotation on the pod template and Kubernetes performs a **controlled rolling update** behind readiness probes (stopping after pod 1 fails instead of crashing every replica simultaneously) with Kubernetes-level revision visibility.
    - **Opt-in hot reload (`replicas = 1` or pure dynamic routing rules):** Use default `cub mini upload` (which deliberately omits the pod-template ConfigMap hash) only when the app validates YAML before swapping in memory and exposes the loaded revision on `/healthz`.
+   - **Where this goes next — Immutable OCI Config Bundles (Kubernetes 1.36+ `volumes[].image`):** Even with `ConfigMap` hashes, mutating a `ConfigMap` in place in etcd means any autoscaled or rescheduled pod immediately boots with the new config, and etcd caps `ConfigMap`s at 1 MiB. When an app follows the **New 12-Factor** contract (loads structured config from `/etc/<app>/`, emits defaults via `--print-default-config`, and runs side-effect-free `--validate-config`), the exact same binary scales unchanged from a local file → a Kubernetes `ConfigMap` → a **digest-pinned ConfigHub OCI Config Bundle mounted directly by kubelet via Kubernetes 1.36+ Image Volumes (`volumes[].image`)** — true immutability across rollouts, multi-file bundles (such as Grafana dashboards alongside app YAML), and native PodSpec revision visibility.
    <!-- run: verify-files -->
    ```sh
    test -f ~/phoneline-demo/phoneline.yaml && test -f ~/phoneline-demo/k8s/deployment.yaml
@@ -110,7 +111,7 @@ Delete `~/phoneline-demo`. No cluster or external service is modified by the loc
 
 When building or configuring an app with nested or structured settings:
 
-- **Prefer `AppConfig/YAML` mounted at `/etc/<app>/<app>.yaml`** over cramming nested routing rules or lists into flat `.env` keys.
+- **Follow the New 12-Factor app contract:** prefer `AppConfig/YAML` mounted at `/etc/<app>/<app>.yaml` over flat `.env` keys, expose `--print-default-config` (schema/defaults) and side-effect-free `--validate-config`, so the same binary scales unchanged from local files → `ConfigMap` mounts → Kubernetes 1.36+ immutable OCI Image Volumes (`volumes[].image`).
 - **Default to ConfigMap-hash rolling updates (`cub mini upload --roll-on-configmap`)** whenever `replicas > 1` or a bad config could crash pods; only omit `--roll-on-configmap` for opt-in hot reload when the app validates YAML before swapping and reports its loaded revision on `/healthz`.
 - **Remediate PSS and policy warnings cleanly:** fix security context issues directly, and for deliberate choices like `replicas=1`, ask the person and add an explicit intent annotation + `--change-desc` reason instead of ignoring the warning.
 
