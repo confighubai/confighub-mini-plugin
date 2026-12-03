@@ -22,6 +22,14 @@ You need: the ConfigHub plugin (`v0.99.38+`) and a relay (`agentauth-server` on 
 
 Without ConfigHub: Alice pastes a raw `.env` with long-lived API keys into Slack, Bob saves it to disk where it goes stale the next day, and revoking Bob means rotating every upstream key across the whole team.
 
+### What owns what (3-layer boundary)
+
+ConfigHub Server is **not** a secret vault, SOPS replacement, or LLM gateway. Three separate layers each do one job:
+
+- **1. ConfigHub Core (`Units`, `Variants`, `NeedsProvides`, `ChangeOrders`):** Owns the non-secret structured config (`EDGE_CACHE_SECONDS`, `STRIPE_MODE`), service wiring, policy checks (refusing live/prod keys in test mode), scoped reader access, and capturing Bob's non-secret tuning back for review. **Never stores plaintext secrets or proxies API traffic.**
+- **2. Secrets & API Brokering *(pluggable — separate from ConfigHub Server)*:** In teams/production, ConfigHub stores only secret *references* (`vault://`, `1password://`, AWS/GCP Secret Manager, External Secrets / SOPS) and points `OPENAI_BASE_URL` at your existing LLM/API gateway (LiteLLM, Cloudflare AI Gateway, Portkey). For the zero-infra "two devs, no Vault or gateway yet" case, the separate standalone `agentauth-server` relay bridges Tier 2 X25519 sealed-box ciphertext handoff or Tier 3 dev-only `ch_proxy_...` tokens — and teams swap it out cleanly for Vault / ESO / their own gateway with zero app or Unit changes.
+- **3. Runtime CLI Spoke (`confighub` / `cub` on Bob's laptop or sandbox):** Pulls live staging config from ConfigHub, resolves the secret/broker reference strictly into child process memory (`zero .env on disk`), boots the app, and optionally captures Bob's non-secret tweaks back as a ChangeOrder.
+
 ## Deeper dive
 
 The rest of this page shows the full key-to-key flow (Tier 2 X25519 sealed-box test keys in memory and Tier 3 `ch_proxy_...` brokered capability tokens with budget caps and zero-rotation revocation), agent rules, and verification checks.
