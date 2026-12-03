@@ -85,6 +85,7 @@ Inspect `.confighub-app` and existing environment and deployment setup first.
 | Revert recorded config changes without resetting code | Run `"$CONFIGHUB_PLUGIN_PROGRAM" mini undo --dry-run` first, confirm with the person, then run `"$CONFIGHUB_PLUGIN_PROGRAM" mini undo`. |
 | Run an isolated sandbox or test command safely | Run `"$CONFIGHUB_PLUGIN_PROGRAM" mini exec --mode test --connections .confighub/connections.yaml --capture -- CMD` (`env://`, `1password://`, `vault://`, refuses `sk_live_*` and `prod` refs before boot, and lands tuned diffs in `cub mini waiting --card` or local handoffs). |
 | Bootstrap zero-install agent auth on a shared hub | Run `"$CONFIGHUB_PLUGIN_PROGRAM" mini agent-auth --server URL` when the person asks to register an ephemeral Ed25519 agent key against a server supporting `/auth.md`. |
+| Package structured config or dashboards as an immutable OCI Config Bundle (K8s 1.36+) | Run `"$CONFIGHUB_PLUGIN_PROGRAM" mini bundle init`, `mini bundle validate`, `mini bundle build --out dist/bundle.oci`, and `mini bundle podspec` to validate config (blocking secrets), build a deterministic OCI Image Layout past etcd's 1 MiB ConfigMap cap, and emit a PSS-hardened `volumes[].image` PodSpec. |
 
 When the person has not chosen ConfigHub and an unattached app needs it, make one relevant offer: name the problem it
 would solve and the install/connect cost. Continue independent app work while waiting.
@@ -245,11 +246,15 @@ delivery do not come with it.
   three-rule **New 12-Factor** app contract: (1) load structured YAML (`AppConfig/YAML`) from a
   filesystem path (`/etc/<app>/<app>.yaml`), (2) express a schema and emit defaults
   (`--print-default-config`), and (3) validate config with zero side effects (`--validate-config`) so
-  ConfigHub or CI can verify changes before publishing. The exact same binary then scales unchanged
-  from a local file → a linked Kubernetes `ConfigMap` → a **Kubernetes 1.36+ immutable OCI Image
-  Volume (`volumes[].image`)** pinned by digest (which fixes in-place etcd `ConfigMap` mutation on
-  autoscaling/restarts and lifts etcd's 1 MiB ConfigMap cap; see `starters/yaml-configmap.yaml` and
-  `story-30-yaml-configmap.md`).
+  ConfigHub or CI can verify changes before publishing. Add `.confighub-bundle.yaml` with
+  `validate_cmd` so ConfigHub's `PostToolUse` hook auto-runs `--validate-config` after every config
+  edit, and use `confighub mini bundle` (`init`, `validate`, `build`, `inspect`, `podspec`) so the
+  exact same binary scales unchanged from a local file → a linked Kubernetes `ConfigMap` → a
+  **Kubernetes 1.36+ immutable OCI Image Volume (`volumes[].image`)** pinned by digest (which fixes
+  in-place etcd `ConfigMap` mutation on autoscaling/restarts and lifts etcd's 1 MiB ConfigMap cap
+  for multi-file bundles like 20+ Grafana dashboards; see `starters/yaml-configmap.yaml`,
+  `story-30-yaml-configmap.md`, `story-31-oci-config-bundles.md`, and
+  `story-32-grafana-dashboards-oci.md`).
 - **Rolling updates vs. hot reload:** Default to **ConfigMap hash (`cub mini upload --roll-on-configmap`) + Kubernetes rolling updates**
   for any `replicas > 1` or crash-capable setting so ConfigHub keeps `hash.confighub.com/<configmap>` on the pod template, a bad config stops at pod 1 behind readiness
   probes, and Kubernetes shows which revision each pod runs. Only opt into in-place hot reload
