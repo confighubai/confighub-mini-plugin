@@ -3,14 +3,14 @@
 # outgrows flat Heroku-style KEY=VALUE environment variables.
 starter: yaml-configmap
 version: 1
-about: A service configured via a structured YAML file (AppConfig/YAML) mounted at /etc/app/app.yaml from a linked Kubernetes ConfigMap, using rolling updates by default and opt-in hot reload only when safe.
+about: A service following the New 12-Factor config contract — structured YAML (AppConfig/YAML) mounted at /etc/app/app.yaml with schema/defaults and side-effect-free validation, scaling from local files to ConfigMaps to K8s 1.36+ immutable OCI Image Volumes without app rewrites.
 looks_for:
   any_file: [config.yaml, config.yml, app.yaml, app.yml]
 owns: [YAML_CONFIG_PATH, YAML_RELOAD_MODE, YAML_HEALTHZ_REVISION]
 defaults:
   - key: YAML_CONFIG_PATH
     value: /etc/app/app.yaml
-    reason: Mount structured YAML at /etc/<app>/<app>.yaml so nested rules, schedules, and routes stay readable and schema-checked instead of cramming them into flat env vars.
+    reason: Mount structured YAML at /etc/<app>/<app>.yaml (with --print-default-config and side-effect-free --validate-config) so the same binary runs unchanged against a local file, a Kubernetes ConfigMap, or a K8s 1.36+ immutable OCI Image Volume.
   - key: YAML_RELOAD_MODE
     value: rolling
     reason: Default to ConfigMap hash (cub mini upload --roll-on-configmap) + Kubernetes rolling updates so multi-replica services roll out safely behind readiness probes with Kubernetes-level revision visibility; omit --roll-on-configmap and switch to live-reload only for replicas=1 or validated dynamic rules.

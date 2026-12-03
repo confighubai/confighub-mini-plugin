@@ -240,10 +240,16 @@ delivery do not come with it.
   sharing a setup does not authorise sending it or granting access to someone.
 - `try --keep` promotes its differences; `try --drop` deletes the isolated copy. Leave a
   try available for inspection unless the person asks to promote or delete it.
-- **Structured YAML (`AppConfig/YAML`) vs. flat `.env`:** When an app's config has nested rules,
-  routing tables, schedules, or channel maps that outgrow flat `KEY=VALUE` env vars, prefer a
-  structured YAML file (`AppConfig/YAML`) linked into a Kubernetes `ConfigMap` mounted at
-  `/etc/<app>/<app>.yaml` (see `starters/yaml-configmap.yaml` and `story-30-yaml-configmap.md`).
+- **Structured YAML ("New 12-Factor") vs. flat `.env`:** When an app's config has nested rules,
+  routing tables, schedules, or channel maps that outgrow flat `KEY=VALUE` env vars, follow the
+  three-rule **New 12-Factor** app contract: (1) load structured YAML (`AppConfig/YAML`) from a
+  filesystem path (`/etc/<app>/<app>.yaml`), (2) express a schema and emit defaults
+  (`--print-default-config`), and (3) validate config with zero side effects (`--validate-config`) so
+  ConfigHub or CI can verify changes before publishing. The exact same binary then scales unchanged
+  from a local file → a linked Kubernetes `ConfigMap` → a **Kubernetes 1.36+ immutable OCI Image
+  Volume (`volumes[].image`)** pinned by digest (which fixes in-place etcd `ConfigMap` mutation on
+  autoscaling/restarts and lifts etcd's 1 MiB ConfigMap cap; see `starters/yaml-configmap.yaml` and
+  `story-30-yaml-configmap.md`).
 - **Rolling updates vs. hot reload:** Default to **ConfigMap hash (`cub mini upload --roll-on-configmap`) + Kubernetes rolling updates**
   for any `replicas > 1` or crash-capable setting so ConfigHub keeps `hash.confighub.com/<configmap>` on the pod template, a bad config stops at pod 1 behind readiness
   probes, and Kubernetes shows which revision each pod runs. Only opt into in-place hot reload
