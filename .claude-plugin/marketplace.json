@@ -9,7 +9,7 @@
       "description": "Durable config for Claude Code \u0026 Codex (.env, YAML, Helm, Terraform, kubectl, fly, vercel, heroku). Remembers why every value changed across sessions (/confighub:why, /confighub:changes, lock, undo), adds isolated previews, human-approved prod gates, memory-only staging env sharing (env share), safe sandboxes (mini exec), and immutable OCI Config Bundles (mini bundle). Run /confighub:help anytime. Works offline — zero server or account required.",
       "name": "confighub",
       "source": "./plugins/confighub",
-      "version": "0.99.43"
+      "version": "0.99.44"
     }
   ]
 }
