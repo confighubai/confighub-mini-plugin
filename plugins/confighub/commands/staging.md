@@ -1,5 +1,5 @@
 ---
-description: Give this app a staging and a production copy of its settings, with production behind your approval
+description: Zero Hub → Local Hub: give this app staging and approval-gated production settings on your laptop
 argument-hint: "[FOLDER] [--heroku APP | --unikraft SERVICE] (auto-detects Vercel & Fly)"
 disable-model-invocation: true
 allowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/bin/confighub":*)
