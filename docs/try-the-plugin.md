@@ -93,7 +93,7 @@ Codex can recover the same history. Its hooks record `apply_patch` edits **after
   touch ~/.confighub/halt   # remove the file to resume
   ```
   See [Sam's bad afternoon](../examples/walkthroughs/story-19-recovery.md) for full incident recovery.
-- **Control MCP write calls:** Use `/confighub:checks` (`log`, `warn`, `repeats`, or `ask`) in Claude Code to hold back duplicate side effects (like double refunds) or require human confirmation ([how MCP checks work](how-it-works.md#how-closely-mcp-calls-are-watched)).
+- **Control MCP write calls:** Use `cub agent checks` (`log`, `warn`, `repeats`, or `ask`) in your terminal to hold back duplicate side effects (like double refunds) or require human confirmation ([how MCP checks work](how-it-works.md#how-closely-mcp-calls-are-watched)).
 </details>
 
 <details>
@@ -117,10 +117,10 @@ If `/plugin` reports the plugin is enabled but not yet installed, run `claude pl
 
 Everything below works locally with **no ConfigHub account required**:
 
-- **Paste a redacted diff card into Slack, Linear, or a PR:** Run `bin/confighub mini changes --export-md diff.md` (or `--export-html diff.html`) after fixing a bug or tuning settings so teammates see *what* changed and *why* without leaking credentials.
+- **Paste a redacted diff card into Slack, Linear, or a PR:** Run `cub agent changes --export-md diff.md` (or `--export-html diff.html`) after fixing a bug or tuning settings so teammates see *what* changed and *why* without leaking credentials.
 - **Share the setup via Git (1-file PR + Approval Card):** Commit `.claude/settings.json` (optionally with `"env": {"CUB_MINI_MODE": "team"}`) so teammates who clone the repo get prompted once to enable the plugin — zero surprise global installs.
-- **Export a hardened app as a 1-file MIT starter:** Run `bin/confighub mini starter-export --out starter.yaml` to strip credentials, keep every recorded tuning reason, and commit or share a reusable YAML starter in Git.
-- **Share a working staging env without pasting `.env` in Slack:** Zero-knowledge `env share` / `env join` loads staging settings + X25519-sealed test keys straight into a teammate's or sandbox's process memory — **no recipient account ever required**, pointing `--server` at a self-hosted hub or optionally `confighub.com` *(Provisional — hosted relay endpoint not yet live on confighub.com)*. See [In CI or a sandbox](ci-and-sandboxes.md#share-a-working-staging-env-without-pasting-env-in-slack).
+- **Export a hardened app as a 1-file MIT starter:** Run `cub repo starter-export --out starter.yaml` to strip credentials, keep every recorded tuning reason, and commit or share a reusable YAML starter in Git.
+- **Share a working staging env without pasting `.env` in Slack:** Zero-knowledge `cub env share` / `cub env join` loads staging settings + X25519-sealed test keys straight into a teammate's or sandbox's process memory — **no recipient account ever required**, pointing `--server` at a self-hosted hub or optionally `confighub.com` *(Provisional — hosted relay endpoint not yet live on confighub.com)*. See [In CI or a sandbox](ci-and-sandboxes.md#share-a-working-staging-env-without-pasting-env-in-slack).
 
 ## When you want more than a local record
 

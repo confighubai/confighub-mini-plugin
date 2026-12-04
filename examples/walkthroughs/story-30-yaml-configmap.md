@@ -2,21 +2,21 @@
 id: story-30-yaml-configmap
 starts_with: both
 story: "30. Beyond .env: structured YAML (AppConfig/YAML) linked into a Kubernetes ConfigMap"
-needs: [ConfigHub plugin or local/shared hub, a Go or Node service reading /etc/app/app.yaml]
+needs: [ConfigHub plugin (Zero Hub) or Local/Remote Hub, a Go or Node service reading /etc/app/app.yaml]
 budget_seconds: 180
 -->
 # Beyond `.env`: structured YAML (`AppConfig/YAML`) linked into a Kubernetes `ConfigMap`
 
-Flat `KEY=VALUE` environment variables break down as soon as a service has nested rules—like an on-call alert router mapping severities, business hours, escalation timeouts, and Slack channels. In this walkthrough, a Go service reads structured YAML (`AppConfig/YAML`) from `/etc/oncall-router/oncall-router.yaml`, linked by ConfigHub into a read-only Kubernetes `ConfigMap`, with a clear choice between rolling updates (`replicas > 1`) and opt-in hot reload (`replicas = 1`).
+Flat `KEY=VALUE` environment variables break down as soon as a service has nested rules—like an on-call alert router mapping severities, business hours, escalation timeouts, and Slack channels. In this walkthrough, a Go service reads structured YAML (`AppConfig/YAML`) from `/etc/oncall-router/oncall-router.yaml`, linked by ConfigHub (**Local Hub** or **Remote Hub**) into a read-only Kubernetes `ConfigMap`, with a clear choice between rolling updates (`replicas > 1`) and opt-in hot reload (`replicas = 1`).
 
 ## Quick start
 
-You need: the ConfigHub plugin (and a local or shared hub for `AppConfig/YAML` → `ConfigMap` links). Uses [`starters/yaml-configmap.yaml`](../../starters/yaml-configmap.yaml).
+You need: the ConfigHub plugin (**Zero Hub**) plus a **Local Hub** (`cub local start`) or **Remote Hub** for `AppConfig/YAML` → `ConfigMap` links. Uses [`starters/yaml-configmap.yaml`](../../starters/yaml-configmap.yaml). *(`cub mini upload` remains a silent compatibility alias for `cub repo upload`.)*
 
 | | By hand | Ask your agent |
 |---|---|---|
 | Store config as YAML | Keep structured routes in `oncall-router.yaml` and mount a linked `ConfigMap` at `/etc/oncall-router/oncall-router.yaml` (step 1) | "Configure this service via a structured YAML file mounted at /etc/oncall-router/oncall-router.yaml instead of flat env vars." |
-| Pick rollout mode | Use `cub mini upload --roll-on-configmap` for `replicas > 1`, or opt into validated hot reload + `/healthz` revision for `replicas = 1` (step 3) | "Use ConfigMap-hash rolling updates by default; only allow in-place hot reload if the app validates YAML before swapping." |
+| Pick rollout mode | Use `cub repo upload --roll-on-configmap` for `replicas > 1`, or opt into validated hot reload + `/healthz` revision for `replicas = 1` (step 3) | "Use ConfigMap-hash rolling updates by default; only allow in-place hot reload if the app validates YAML before swapping." |
 | Record policy choices | Fix Pod Security Standards warnings and annotate deliberate exceptions like `replicas=1` (step 4) | "Fix the Pod Security Standards warnings and record an intent annotation explaining why this service runs replicas=1." |
 | Update image SHA | CI pushes the image; ConfigHub updates the Deployment image SHA for review (step 5) | "Have CI build and push the image only; let ConfigHub resolve the new SHA into the Deployment for review." |
 
@@ -31,7 +31,7 @@ Without ConfigHub: nested settings get stuffed into fragile env vars, or a `Conf
 
 ### What you need
 
-A service reading `/etc/oncall-router/oncall-router.yaml`, the ConfigHub plugin, and a local or shared ConfigHub hub (`cub` CLI).
+A service reading `/etc/oncall-router/oncall-router.yaml`, the ConfigHub plugin (**Zero Hub**), and a **Local Hub** (`cub local start`) or **Remote Hub** (`cub` CLI).
 
 ### Steps
 
@@ -84,8 +84,8 @@ A service reading `/etc/oncall-router/oncall-router.yaml`, the ConfigHub plugin,
    EOF
    ```
 3. Choose the rollout mode:
-   - **Safe default (`replicas > 1`):** Run `cub mini upload --roll-on-configmap` so Kubernetes performs a rolling update behind readiness probes instead of changing every pod at once.
-   - **Opt-in hot reload (`replicas = 1`):** Use default `cub mini upload` only when the app validates YAML before swapping in memory and reports its loaded revision on `/healthz`.
+   - **Safe default (`replicas > 1`):** Run `cub repo upload --roll-on-configmap` so Kubernetes performs a rolling update behind readiness probes instead of changing every pod at once.
+   - **Opt-in hot reload (`replicas = 1`):** Use default `cub repo upload` only when the app validates YAML before swapping in memory and reports its loaded revision on `/healthz`.
    - **Next step — Immutable OCI Config Bundles (Kubernetes 1.36+ `volumes[].image`):** Because mutating a `ConfigMap` in place in etcd still skews autoscaled pods and hits etcd's 1 MiB cap, the same binary can scale unchanged from local YAML → `ConfigMap` → a digest-pinned OCI Config Bundle in [Story 31](story-31-oci-config-bundles.md).
    <!-- run: verify-files -->
    ```sh
@@ -111,7 +111,7 @@ Delete `~/oncall-router-demo`. No cluster or external service is changed.
 When configuring a service with nested settings:
 
 - Prefer structured YAML mounted at `/etc/<app>/<app>.yaml` over flat `.env` keys, with `--print-default-config` and side-effect-free `--validate-config`.
-- Default to `cub mini upload --roll-on-configmap` whenever `replicas > 1` or a bad setting can crash pods.
+- Default to `cub repo upload --roll-on-configmap` whenever `replicas > 1` or a bad setting can crash pods.
 - Fix Pod Security Standards warnings directly; for deliberate exceptions like `replicas=1`, ask first and record an intent annotation with `--change-desc`.
 
 ## Testing
