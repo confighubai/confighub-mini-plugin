@@ -27,7 +27,7 @@ The plugin has three parts:
   - Set `CUB_MINI_EARLIER_SESSIONS=lazy` to **skip scanning at `SessionStart`** and backfill only on demand when you run `/confighub:why` or `cub mini changes`.
   - Set `CUB_MINI_EARLIER_SESSIONS=0` (or `CUB_MINI_MODE=team`) before first opening a folder to disable transcript reading completely.
 - **The current session's transcript**, at the end of each turn, to count the tokens and note the model used.
-- **Claude Code's `settings.json`**, when a person types `/confighub:permissions`. That command reads earlier transcripts only after the person agrees.
+- **Claude Code's `settings.json`**, when a person runs `cub agent permissions`. That command reads earlier transcripts only after the person agrees.
 - **The name of the current Kubernetes context**, from the `current-context:` line of your Kubernetes configuration, so the record can say which cluster a `kubectl` command was aimed at. It does not read credentials from that file. It does not contact a cluster unless you turn that on (see the list below).
 
 ## What it writes
@@ -41,8 +41,8 @@ The plugin has three parts:
 - **Small files beside the record.** An error log, a count of which commands were used on which days (`CUB_MINI_COUNT=0` turns this off), and a key that signs each turn's record (`CUB_MINI_SIGN=0` turns this off).
 - **Nothing in your repository by default.** It writes there only when you turn on or invoke one of these:
   - keeping the record in the repository (`CUB_MINI_RECORD_IN_REPO=1`);
-  - `/confighub:permissions --apply --yes`, which writes `.claude/settings.local.json` and keeps a backup;
-  - `/confighub:staging` or `/confighub:start-from`, which writes `.claude/settings.local.json` (auto-excluded via `.git/info/exclude`).
+  - `cub agent permissions --apply --yes`, which writes `.claude/settings.local.json` and keeps a backup;
+  - `/confighub:staging` or `cub local start-from`, which writes `.claude/settings.local.json` (auto-excluded via `.git/info/exclude`).
 
 ## What it sends, and to where
 
@@ -56,7 +56,7 @@ In an ordinary session, it sends nothing. The record stays on the computer. It s
 
 **When the person types a command:**
 
-- `/confighub:staging` and `/confighub:start-from` download confighub mini (~300 MB on disk) from GitHub if it is not installed, verify its `SHA256SUMS`, and start a local hub on `127.0.0.1`. They also write `.claude/settings.local.json` in that folder (auto-excluded via `.git/info/exclude`) to bind the agent's staging-only key, enable **Claude Code's sandbox** with `autoAllowBashIfSandboxed: true` (set `CUB_MINI_AUTO_ALLOW_BASH=0` or `CUB_MINI_MODE=team` to write `autoAllowBashIfSandboxed: false` and keep Bash confirmation prompts on), and add deny rules blocking agent access to `~/.confighub/keys`. For an app on Vercel, Fly.io, Heroku or Unikraft, they read the app's settings with that service's own command-line tool.
+- `/confighub:staging` and `cub local start-from` download the Local Hub (~300 MB on disk) from GitHub if it is not installed, verify its `SHA256SUMS`, and start a local hub on `127.0.0.1`. They also write `.claude/settings.local.json` in that folder (auto-excluded via `.git/info/exclude`) to bind the agent's staging-only key, enable **Claude Code's sandbox** with `autoAllowBashIfSandboxed: true` (set `CUB_MINI_AUTO_ALLOW_BASH=0` or `CUB_MINI_MODE=team` to write `autoAllowBashIfSandboxed: false` and keep Bash confirmation prompts on), and add deny rules blocking agent access to `~/.confighub/keys`. For an app on Vercel, Fly.io, Heroku or Unikraft, they read the app's settings with that service's own command-line tool.
 - `/confighub:to-hub --yes` sends the record to the hub `cub` is signed in to.
 
 **Only when you turn it on:**

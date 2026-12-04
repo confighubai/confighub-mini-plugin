@@ -1,5 +1,5 @@
 ---
-description: Copy what agents changed here, and why, into the ConfigHub your cub is signed in to
+description: Zero/Local → Remote Hub: copy what agents changed here, and why, into the ConfigHub your cub is signed in to
 disable-model-invocation: true
 argument-hint: "[--flow-counts] [--yes] [--context NAME]"
 allowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/bin/confighub":*)

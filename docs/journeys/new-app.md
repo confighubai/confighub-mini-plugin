@@ -53,7 +53,7 @@ Ask **“Build a small catalog service using greeter’s ConfigHub setup. Let it
 - `catalog` inherits `greeter`’s shared settings and reasons immediately in staging, keeps its own app-specific settings separate, and requires its own production approval.
 - Later improvements on `greeter` can flow to `catalog` via `cub mini upgrade greeter-base/app` ([walkthrough with every command](../../examples/walkthroughs/story-18-dev-intent.md)).
 
-If you already have the catalog app and a settings file such as `.env`, open that folder in Claude Code and use `/confighub:start-from greeter` to link it. In an empty folder, use the request above to build the app first.
+If you already have the catalog app and a settings file such as `.env`, open that folder and run `cub local start-from greeter` (or `cub repo adopt . --pattern greeter`) to link it. In an empty folder, use the request above to build the app first.
 
 ## Deploy to any service easily (and go back anytime)
 

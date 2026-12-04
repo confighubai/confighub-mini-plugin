@@ -102,11 +102,11 @@ Claude Code, signed in, and Git. Each slash command below, such as `/confighub:c
    Values agents changed, latest first (from the record)
    ```
 
-7. `/confighub:permissions` shows what your Claude Code settings let agents run without asking. `/confighub:checks` shows how closely the Claude plugin watches agents' MCP calls, the calls to outside tools such as a payments service; `log`, the default, records each one.
+7. `cub agent permissions` shows what your Claude Code settings let agents run without asking. `cub agent checks` shows how closely the Claude plugin watches agents' MCP calls, the calls to outside tools such as a payments service; `log`, the default, records each one.
    <!-- run: settings -->
    ```sh
-   claude -p "/confighub:permissions"
-   claude -p "/confighub:checks"
+   cub agent permissions
+   cub agent checks
    ```
    ```text
      No rules: Claude Code asks before each command.
@@ -168,7 +168,7 @@ For an AI agent working where the Claude plugin is installed.
 - **Before you change a value**, read the file: the Claude plugin gives you what earlier sessions changed there and why. If your change undoes one, say so, with the earlier request, before or as you make it.
 - **To answer why**, use what the Claude plugin gave you. You cannot type slash commands; tell the person to type `/confighub:why NAME` or `/confighub:changes` for the full record. With the local hub installed, `cub mini changes --why NAME` prints the same.
 - **To move the record into a hub**, run `cub mini to-hub` first, show the person what it would write, then `cub mini to-hub --yes`. With no hub, tell the person to type `/confighub:staging` in the app's folder, which starts one and copies the record into it, or `/confighub:to-hub --yes`, which starts one for the record alone.
-- **Never** delete or edit files under `~/.confighub/agent-changes`, turn off the Claude plugin's hooks, or change `/confighub:checks` or `/confighub:permissions --apply` for the person.
+- **Never** delete or edit files under `~/.confighub/agent-changes`, turn off the Claude plugin's hooks, or change `cub agent checks` or `cub agent permissions --apply` for the person.
 - **You are done** when the answer names the request behind the value, or, for the hub, when `cub mini to-hub` says how many changes it wrote.
 
 ## Testing

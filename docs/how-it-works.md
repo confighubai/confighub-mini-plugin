@@ -101,7 +101,7 @@ The levels below describe Claude Code. Use the [client capability matrix](#clien
 In Codex, completed MCP calls are recorded after `codex-setup`. At `ask`, changing MCP calls and supported shell-file undos are refused with an explanation; the hook cannot request that approval prompt. A refusal never permits a retry. Codex apply_patch edits are recorded afterwards and are not held before an undo. Failed calls can be missing; use the native session transcript for those attempts. Rerun setup after updating and review changed definitions with `/hooks`.
 
 
-An agent can change things through an MCP tool with no file or shell command to show for it: a refund, a database row, an issue. `/confighub:checks` shows how much the Claude plugin does about these calls in this folder, and `/confighub:checks LEVEL` changes it. Each level adds to the one before:
+An agent can change things through an MCP tool with no file or shell command to show for it: a refund, a database row, an issue. `cub agent checks` shows how much the Claude plugin does about these calls in this folder, and `cub agent checks LEVEL` changes it. Each level adds to the one before:
 
 | Level | What happens |
 |---|---|
@@ -116,7 +116,7 @@ What to expect from it:
 - Whether a tool changes something is told from its name. A name that does not clearly read counts as a change, and a tool named as a read that writes is missed.
 - At every level from `log`, an agent's first call to a server is followed by what earlier sessions changed through it.
 - `repeats` tells a willing agent and does not forbid. With a tool that takes a shell command or SQL, an agent that's told may still go ahead, saying so. To decide yourself, use `ask`.
-- `/confighub:permissions` narrows a rule for a whole server, such as `mcp__payments__*`, to the tools that read and were used. That holds in Claude Code's default permission mode. In auto mode, Claude Code's own check decides and a rule taken away does not stop a call, so use `ask`.
+- `cub agent permissions` narrows a rule for a whole server, such as `mcp__payments__*`, to the tools that read and were used. That holds in Claude Code's default permission mode. In auto mode, Claude Code's own check decides and a rule taken away does not stop a call, so use `ask`.
 - These checks help a willing agent and inform you. An agent able to change the setting or turn off hooks can get past them. What's above is for Claude Code; Codex records completed calls and refuses changing calls at `ask`, with the client limits described above.
 
 ## Changes made by commands
@@ -237,7 +237,7 @@ You set each setting in Claude Code's settings, under `env`.
 | `CUB_MINI_COUNT=0` | Turns off counting, on this machine, how often you use each part of the Claude plugin. The count is never sent anywhere. | When you do not want even a local count. |
 | `CUB_MINI_TIPS=0` | Turns off tips. A tip is a line shown to you, never to the agent, at the end of a turn in which the local hub would have helped (see below). | When you do not want the tips. |
 
-**About tips.** ConfigHub is a hub: a place where your configuration is kept, with every change, who made it and why ([ConfigHub docs](https://docs.confighub.com)). The local hub is ConfigHub, small, for one machine ([install the local hub](install-mini.md)). A tip appears after a turn in which the local hub would have helped. One example is a value that an earlier session set for a reason, and that is now changed. The tip begins "ConfigHub plugin:", says what happened in your own values and file names, and ends with the step to take: `/confighub:staging`, typed in the app's folder, or `/confighub:start-from APP` where the app starts like one a hub already holds. With no local hub installed, no tip is shown in a folder's first week: the Claude plugin has to have done something for you before it suggests more. A line about an app a hub already holds, in the folder or one below it, is shown at once.
+**About tips.** ConfigHub is a hub: a place where your configuration is kept, with every change, who made it and why ([ConfigHub docs](https://docs.confighub.com)). The Local Hub is ConfigHub, small, for one machine ([install the local hub](install-mini.md)). A tip appears after a turn in which the Local Hub would have helped. One example is a value that an earlier session set for a reason, and that is now changed. The tip begins "ConfigHub plugin:", says what happened in your own values and file names, and ends with the step to take: `/confighub:staging`, typed in the app's folder, or `cub local start-from APP` where the app starts like one a hub already holds. With no Local Hub installed, no tip is shown in a folder's first week: the Claude plugin has to have done something for you before it suggests more. A line about an app a hub already holds, in the folder or one below it, is shown at once.
 
 Each kind of tip is shown at most once a week for a project, and a line about one value at most once a week for the folder. The same line appears under `/confighub:why` and in the review when more than one session set a value. `bin/confighub mini changes --tips`, run from the Claude plugin, counts the tips on this machine. It also says how often you used each part of the Claude plugin, such as `/confighub:why` or `/confighub:inventory`, and when you last did. Nothing is sent anywhere.
 

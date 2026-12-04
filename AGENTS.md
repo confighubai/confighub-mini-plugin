@@ -77,30 +77,28 @@ A value one copy keeps as its own, such as production's database address, is nev
 
 ## The commands
 
-`cub mini` adds a few commands to `cub` that each do a whole job in one step. Plain `cub` can do all of it on any hub; [`cub mini` and plain `cub`](docs/cub-mini-and-cub.md) shows both.
+Every workflow across **Zero Hub**, **Local Hub**, and **Remote Hub** uses the **7 canonical `cub <noun> <verb>` groups** (`cub env`, `cub bundle`, `cub agent`, `cub repo`, `cub secret`, `cub inbox`, `cub local`; `cub mini ...` remains a silent compatibility alias). Plain `cub` can do all hub operations on any hub; [7-noun CLI & plain `cub`](docs/cub-mini-and-cub.md) shows both.
 
-| Command | What it does |
-|---|---|
-| `cub mini install` | Starts the local hub on this computer |
-| `cub mini adopt FOLDER` | Connects an app from its settings files and makes its three copies. The files are not changed |
-| `cub mini upload FOLDER --variant V` | Brings changed files into the hub: staging at once, production as a change order |
-| `cub mini set` | Sets one value in one copy, with the reason |
-| `cub mini require-approval` | Puts production behind the person's approval and gives an agent a key that can propose but not approve |
-| `cub mini waiting`, `approve`, `refuse` | What waits for the person, and their decision. These are the person's commands |
-| `cub mini try`, `tries` | A copy of the app for one try, kept or dropped |
-| `cub mini secret set` | A secret the app reads and no agent's key can |
+| Command | Stage | What it does |
+|---|---|---|
+| `cub env share \| join \| exec \| shell \| preview \| try` | Zero Hub (+ Hub preview) | Share staging envs in memory, run guarded sandboxes, open local previews or isolated tries |
+| `cub bundle init \| validate \| build \| inspect \| podspec` | Zero Hub | Validate structured YAML and build deterministic OCI Config Bundles (K8s 1.36+ `volumes[].image`) |
+| `cub agent why \| changes \| lock \| undo \| permissions \| checks \| require-approval` | Zero Hub (+ Hub keys) | Cross-session memory, field locks, config-only undo, permissions/MCP checks, scoped agent keys |
+| `cub repo inventory \| adopt \| upload \| set \| deliver \| rollback \| starter \| starter-export` | Zero → Local/Remote | Map GitOps repos, connect apps into base/staging/live, set values with reasons, deliver 1:1 |
+| `cub secret set \| list \| files \| pull \| pull-key` | Local / Remote Hub | Store secrets no agent key can read, mint minimal pull keys, write approved files |
+| `cub inbox list \| approve \| refuse \| review` | Local / Remote Hub | Decision Inbox: inspect pending proposals and approve or refuse them (person commands) |
+| `cub local start \| stop \| status \| uninstall \| connect \| offer \| copy \| to-hub \| start-from` | Local ↔ Remote | Manage the Local Hub on `127.0.0.1`, start an app from an existing app, and graduate to a Remote Hub |
 
-In Claude Code, the Claude plugin adds eight slash commands. The person types them; an agent cannot, so tell the person which one to type.
+In Claude Code, the plugin adds 6 slash commands. The person types them; an agent cannot, so tell the person which one to type:
 
-- `/confighub:help`: 1-screen, repo-aware menu of what ConfigHub can do in the current folder (backed by `mini card --guide`).
-- `/confighub:changes`: what agents changed, and why.
+- `/confighub:help`: 1-screen, repo-aware menu of Zero Hub → Local Hub → Remote Hub and the 7 `cub` noun groups.
 - `/confighub:why NAME`: every change to one setting, with what was asked each time.
-- `/confighub:inventory`: what the repository deploys, and what deploys it.
-- `/confighub:permissions`: what agents may run without asking.
-- `/confighub:checks`: how closely MCP tool calls are watched.
-- `/confighub:to-hub`: copy the record into a hub; with `--yes` and no hub reachable, it starts a local one.
-- `/confighub:staging`: in an app's folder, give the app a staging and a production copy in a local hub, with production behind the person's approval.
-- `/confighub:start-from APP`: in a new app's folder, start the app from APP, an app already in the hub.
+- `/confighub:changes`: what agents changed in this folder, and why.
+- `/confighub:inventory`: what the repository deploys, and what deploys it (read-only).
+- `/confighub:staging`: Zero → Local Hub: give the app a staging and a production copy in a Local Hub, with production behind the person's approval.
+- `/confighub:to-hub`: Zero/Local → Remote Hub: copy the record into a Remote Hub (with `--yes` and no hub reachable, starts a Local Hub).
+
+*(Permissions, MCP checks, and starters are CLI commands: `cub agent permissions`, `cub agent checks`, and `cub repo starter` / `cub local start-from`.)*
 
 ## Starters
 
