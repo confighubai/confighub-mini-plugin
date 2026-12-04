@@ -7,7 +7,7 @@ budget_seconds: 180
 -->
 # New 12-Factor & Immutable OCI Config Bundles (Kubernetes 1.36+ Image Volumes)
 
-Editing a Kubernetes `ConfigMap` in place in etcd creates silent fleet drift: any newly autoscaled or restarted pod boots immediately with the new config while existing pods keep running the old one, and etcd caps `ConfigMap`s at 1 MiB. When an app follows three simple rules (**New 12-Factor**: read YAML from `--config /etc/<app>/<app>.yaml`, print defaults via `--print-default-config`, and validate without side effects via `--validate-config`), `confighub mini bundle build` validates every file, blocks leaked secrets, and packs an immutable `sha256`-pinned OCI bundle for Kubernetes 1.36+ `volumes[].image`.
+Editing a Kubernetes `ConfigMap` in place in etcd creates silent fleet drift: any newly autoscaled or restarted pod boots immediately with the new config while existing pods keep running the old one, and etcd caps `ConfigMap`s at 1 MiB. When an app follows three simple rules (**New 12-Factor**: read YAML from `--config /etc/<app>/<app>.yaml`, print defaults via `--print-default-config`, and validate without side effects via `--validate-config`), `cub mini bundle build` validates every file, blocks leaked secrets, and packs an immutable `sha256`-pinned OCI bundle for Kubernetes 1.36+ `volumes[].image`.
 
 ## Quick start
 
@@ -15,10 +15,10 @@ You need: the ConfigHub plugin (`v0.99.40+`) and a service implementing `--confi
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Wire validator hook | `confighub mini bundle init --dir config --mount /etc/oncall-router --validate-cmd "go run ./main.go --validate-config --config config/oncall-router.yaml"` (step 2) | "Create `.confighub-bundle.yaml` for `/etc/oncall-router` so every edit runs `--validate-config` automatically." |
-| Validate before packaging | `confighub mini bundle validate` (step 3) | "Validate the YAML with `--validate-config` and reject any leaked secrets." |
-| Build immutable OCI bundle | `confighub mini bundle build --out dist/oncall-router-bundle.oci` · `confighub mini bundle inspect dist/oncall-router-bundle.oci` (step 4) | "Build a deterministic OCI bundle from `config/` and print its `sha256:` digest." |
-| Generate K8s 1.36+ PodSpec | `confighub mini bundle podspec --app oncall-router --ref ghcr.io/acme/oncall-router-config@sha256:... --mount /etc/oncall-router` (step 5) | "Generate a hardened Kubernetes 1.36+ `volumes[].image` PodSpec mounting this OCI bundle read-only at `/etc/oncall-router`." |
+| Wire validator hook | `cub mini bundle init --dir config --mount /etc/oncall-router --validate-cmd "go run ./main.go --validate-config --config config/oncall-router.yaml"` (step 2) | "Create `.confighub-bundle.yaml` for `/etc/oncall-router` so every edit runs `--validate-config` automatically." |
+| Validate before packaging | `cub mini bundle validate` (step 3) | "Validate the YAML with `--validate-config` and reject any leaked secrets." |
+| Build immutable OCI bundle | `cub mini bundle build --out dist/oncall-router-bundle.oci` · `cub mini bundle inspect dist/oncall-router-bundle.oci` (step 4) | "Build a deterministic OCI bundle from `config/` and print its `sha256:` digest." |
+| Generate K8s 1.36+ PodSpec | `cub mini bundle podspec --app oncall-router --ref ghcr.io/acme/oncall-router-config@sha256:... --mount /etc/oncall-router` (step 5) | "Generate a hardened Kubernetes 1.36+ `volumes[].image` PodSpec mounting this OCI bundle read-only at `/etc/oncall-router`." |
 
 Without ConfigHub: editing a `ConfigMap` in place drifts autoscaled pods mid-rollout, bad config shows up only after containers crash-loop, and custom OCI build scripts break digest reproducibility.
 
@@ -71,7 +71,7 @@ The ConfigHub plugin (`v0.99.40+`) and Go 1.22+ (or any binary with `--config`, 
    ```sh
    cd ~/oci-bundle-demo
    go run ./main.go --print-default-config > config/oncall-router.yaml
-   confighub mini bundle init \
+   cub mini bundle init \
      --dir config \
      --mount /etc/oncall-router \
      --validate-cmd "go run ./main.go --validate-config --config config/oncall-router.yaml"
@@ -81,25 +81,25 @@ The ConfigHub plugin (`v0.99.40+`) and Go 1.22+ (or any binary with `--config`, 
    <!-- run: bundle-validate -->
    ```sh
    cd ~/oci-bundle-demo
-   confighub mini bundle validate
+   cub mini bundle validate
    printf 'default_channel: "#ops-triage"\nescalation_minutes: -5\n' > config/oncall-router.yaml
-   confighub mini bundle validate || echo "caught invalid config before build"
+   cub mini bundle validate || echo "caught invalid config before build"
    go run ./main.go --print-default-config > config/oncall-router.yaml
-   confighub mini bundle validate
+   cub mini bundle validate
    ```
 4. Build a deterministic OCI Image Layout and verify its manifest, file list, and `sha256:` digest:
    <!-- run: bundle-build -->
    ```sh
    cd ~/oci-bundle-demo
-   confighub mini bundle build --out dist/oncall-router-bundle.oci
-   confighub mini bundle inspect dist/oncall-router-bundle.oci
+   cub mini bundle build --out dist/oncall-router-bundle.oci
+   cub mini bundle inspect dist/oncall-router-bundle.oci
    ```
 5. Generate a hardened Kubernetes 1.36+ `volumes[].image` PodSpec mounting the digest-pinned OCI bundle read-only at `/etc/oncall-router`:
    <!-- run: bundle-podspec -->
    ```sh
    cd ~/oci-bundle-demo
-   DIGEST=$(confighub mini bundle inspect dist/oncall-router-bundle.oci --digest-only)
-   confighub mini bundle podspec \
+   DIGEST=$(cub mini bundle inspect dist/oncall-router-bundle.oci --digest-only)
+   cub mini bundle podspec \
      --app oncall-router \
      --image ghcr.io/acme/oncall-router@sha256:example \
      --ref "ghcr.io/acme/oncall-router-config@${DIGEST}" \
@@ -117,16 +117,16 @@ When packaging config into an immutable OCI bundle:
 
 - Follow the three-rule New 12-Factor contract: `--config /etc/<app>/<app>.yaml`, `--print-default-config`, and side-effect-free `--validate-config`.
 - Set `validate_cmd` in `.confighub-bundle.yaml` so every config edit auto-validates.
-- Run `confighub mini bundle validate` before `bundle build`, never pack secrets into an OCI bundle, and pin `volumes[].image.reference` to `@sha256:...`.
+- Run `cub mini bundle validate` before `bundle build`, never pack secrets into an OCI bundle, and pin `volumes[].image.reference` to `@sha256:...`.
 - Keep Pod Security Standards intact (`runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, `capabilities.drop: [ALL]`, `readOnly: true`).
 
 ## Testing
 
 <!-- agent-task: oci-config-bundle -->
-> Build a 20-line New 12-Factor Go service supporting --config, --print-default-config, and --validate-config, scaffold .confighub-bundle.yaml, catch a bad config with confighub mini bundle validate, build a deterministic OCI Config Bundle, and emit a hardened Kubernetes 1.36+ volumes[].image PodSpec.
+> Build a 20-line New 12-Factor Go service supporting --config, --print-default-config, and --validate-config, scaffold .confighub-bundle.yaml, catch a bad config with cub mini bundle validate, build a deterministic OCI Config Bundle, and emit a hardened Kubernetes 1.36+ volumes[].image PodSpec.
 <!-- agent-check oci-config-bundle: test -f ~/oci-bundle-demo/.confighub-bundle.yaml && test -f ~/oci-bundle-demo/dist/oncall-router-bundle.oci/oci-layout && grep -q "volumes:" ~/oci-bundle-demo/k8s-podspec.yaml && grep -q "readOnlyRootFilesystem: true" ~/oci-bundle-demo/k8s-podspec.yaml -->
 <!-- next-step boundary=same-tier: pack 20+ Grafana dashboards into an OCI bundle | Your service now packages config into a deterministic, digest-pinned OCI Config Bundle for Kubernetes 1.36+ volumes[].image. Want to pack 20+ Grafana dashboards past etcd's 1 MiB ConfigMap cap in Story 32? -->
 
-This proves: a New 12-Factor service wired with `.confighub-bundle.yaml` and `confighub mini bundle` builds a deterministic OCI bundle and hardened Kubernetes 1.36+ `volumes[].image` PodSpec with zero in-place `ConfigMap` drift.
+This proves: a New 12-Factor service wired with `.confighub-bundle.yaml` and `cub mini bundle` builds a deterministic OCI bundle and hardened Kubernetes 1.36+ `volumes[].image` PodSpec with zero in-place `ConfigMap` drift.
 
 </details>
