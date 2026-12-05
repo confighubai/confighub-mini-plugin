@@ -15,7 +15,7 @@ Your app is built from its `Kraftfile` and already runs on Unikraft Cloud, with 
 │ ├── staging     ✓ updated by agent   INCIDENT_BANNER="Delayed" │
 │ └── production  ⏳ waiting for you   INCIDENT_BANNER="Normal"  │
 │                 ├── 1:1 live target: Unikraft service (digest) │
-│                 └── your gate: cub mini approve APP            │
+│                 └── your gate: cub inbox approve APP            │
 ╰────────────────────────────────────────────────────────────────╯
 ```
 
@@ -26,9 +26,9 @@ You need: Claude Code with the [ConfigHub plugin](../../README.md#install), the 
 | | By hand | Ask your agent |
 |---|---|---|
 | Connect your service | `/confighub:staging --unikraft SERVICE` in the app's folder, in Claude Code | You type it yourself: naming the service is your step. |
-| Change a setting | `cub mini set APP KEY=VALUE --variant live --change-desc "Why"` | "Turn on the incident banner in production. I'll approve it." |
-| Approve it | `cub mini approve APP`; the first time, it also asks once whether production goes to the service | You approve it yourself. |
-| Undo | `cub mini rollback APP --reason "Why"`, then `cub mini approve APP` | "Propose turning the banner off again. I'll approve it." |
+| Change a setting | `cub repo set APP KEY=VALUE --variant live --change-desc "Why"` | "Turn on the incident banner in production. I'll approve it." |
+| Approve it | `cub inbox approve APP`; the first time, it also asks once whether production goes to the service | You approve it yourself. |
+| Undo | `cub repo rollback APP --reason "Why"`, then `cub inbox approve APP` | "Propose turning the banner off again. I'll approve it." |
 
 The first step downloads the local hub if it is not there, and reads only. Credentials stay in the instance and never enter the hub; each approval hands them to the new instance as they are.
 
@@ -48,7 +48,7 @@ The rest of this page is the full version: what the first step reads and leaves 
 ### Your own service
 
 - `/confighub:staging --unikraft SERVICE` asks the `unikraft` command for the service, which must be listed under that name with one or more running (or standby, when there are several) instances that agree on their settings. Name it as `METRO/SERVICE` when two metros have a service of that name. Production starts from the environment the instances run with. If they run with no environment of their own, production starts from the `Kraftfile`'s `env:`, which `unikraft build` puts in the image. Staging starts with the same settings. The step writes nothing to Unikraft and no settings file. A folder with a `Kraftfile` and no service named is told the command to type.
-- Each approval starts new instances matching the service's instance count (using `--replicas N-1` when there are several), of the same digest-pinned image the running instances use, with the approved settings and the rest of what the old instances ran with, and rolls the service over to them. A service whose instances disagree on their image or on non-managed settings is refused before anything starts. When every instance already holds what was approved, nothing starts. `cub mini deliver APP --compare` names any setting that differs (and which instance, when there are several), without its value.
+- Each approval starts new instances matching the service's instance count (using `--replicas N-1` when there are several), of the same digest-pinned image the running instances use, with the approved settings and the rest of what the old instances ran with, and rolls the service over to them. A service whose instances disagree on their image or on non-managed settings is refused before anything starts. When every instance already holds what was approved, nothing starts. `cub repo deliver APP --compare` names any setting that differs (and which instance, when there are several), without its value.
 - Unikraft keeps an instance's settings with the instance, credentials included. Approving hands each credential the old instances run with to the new ones as it is. It goes from what Unikraft reports to the `unikraft` command's own environment, so it never appears in a command line, in what is printed, or in the hub. Every new instance is checked to hold it. A credential whose name the `unikraft` command reads for itself, such as `HTTPS_PROXY`, cannot be handed over that way: approving stops before starting anything and says to rename it.
 - Staging changes stay in the hub. To see them running, ask your agent to run the app with staging's settings.
 
@@ -65,16 +65,16 @@ Use an unpacked mini package containing the Unikraft starter. Use a new test hub
    export MINI=/absolute/path/to/unpacked-confighub-mini
    export CUB_MINI_STARTERS=on
    "$MINI/starters/addons/unikraft/run" --live --dir app import
-   cub mini adopt app --name banner-catalog --live
+   cub repo adopt app --name banner-catalog --live
    cub unit data unikraft --space starters-base
    cub variant approve starters-approved --all --note "Review packaged starter definitions"
-   cub mini adopt app --name banner --live
-   cub mini receipts banner --setup
+   cub repo adopt app --name banner --live
+   cub repo receipts banner --setup
    ```
 3. Set up the scoped reader in the packaged example. Try applying the pending `banner-live/connect` order. The adapter should refuse it and the endpoint should still return blue at `baseline`. Approve `banner-live/connect` from your account. Apply the live revision and check the endpoint returns blue and that revision.
-4. Propose green with `cub mini set banner UNIKRAFT_BANNER=green --variant live --change-desc "Show the incident banner"`. Use the order printed by that command. Give the reader `View` and `ViewChildren` on `banner-file-proposals` so the adapter can verify the approval. Before approving, try delivery and check the endpoint still serves blue. Approve the order, read the new live head, deliver it and verify green and that revision over HTTPS.
-5. Restore blue with the same `cub mini set` command, this time setting `UNIKRAFT_BANNER=blue` and giving the reason for the rollback. Check that green stays live while the rollback waits. After approving the new order, deliver its exact live revision and verify blue over HTTPS.
-6. To move to a shared hub, export the app with `cub mini copy --to-file banner.tar.gz banner`. Sign in to the shared hub and import with `cub --context shared mini copy --from-file banner.tar.gz --name "$TEAM_APP"`. Use a unique name for this test. Verify that the destination requires a change workflow. Run `cub --context shared mini require-approval "$TEAM_APP" --variant live --file-proposals` to enable file proposals there. Make a separate destination reader with `cub --context shared mini pull-key "$TEAM_APP-reader" "$TEAM_APP" --variant live` and grant it read access to the destination's file proposals Space. Propose green in the destination's live variant with `cub --context shared mini set`. Check that the service still returns blue, then approve in the shared hub, apply the released revision using the destination reader and check green over HTTPS.
+4. Propose green with `cub repo set banner UNIKRAFT_BANNER=green --variant live --change-desc "Show the incident banner"`. Use the order printed by that command. Give the reader `View` and `ViewChildren` on `banner-file-proposals` so the adapter can verify the approval. Before approving, try delivery and check the endpoint still serves blue. Approve the order, read the new live head, deliver it and verify green and that revision over HTTPS.
+5. Restore blue with the same `cub repo set` command, this time setting `UNIKRAFT_BANNER=blue` and giving the reason for the rollback. Check that green stays live while the rollback waits. After approving the new order, deliver its exact live revision and verify blue over HTTPS.
+6. To move to a shared hub, export the app with `cub local copy --to-file banner.tar.gz banner`. Sign in to the shared hub and import with `cub --context shared mini copy --from-file banner.tar.gz --name "$TEAM_APP"`. Use a unique name for this test. Verify that the destination requires a change workflow. Run `cub --context shared mini require-approval "$TEAM_APP" --variant live --file-proposals` to enable file proposals there. Make a separate destination reader with `cub --context shared mini pull-key "$TEAM_APP-reader" "$TEAM_APP" --variant live` and grant it read access to the destination's file proposals Space. Propose green in the destination's live variant with `cub --context shared mini set`. Check that the service still returns blue, then approve in the shared hub, apply the released revision using the destination reader and check green over HTTPS.
 7. Remove the Unikraft instance, service and image. Delete the disposable shared app, its proposal Space, workflows, invocation and reader account. Stop and uninstall the test mini.
 
 Grant the reader access with `cub space update "$PROPOSALS" --permission "View:serviceaccount:$READER_NAME" --permission "ViewChildren:serviceaccount:$READER_NAME"`, where `PROPOSALS` is the app’s file proposals Space and `READER_NAME` is its delivery service account. For the shared hub, add `--context shared` to the command. For each delivery, read the current live head with `cub unit get app --space "$LIVE" -o jq=.Unit.HeadRevisionNum` as the owner and use the separate reader to apply the exact order and revision. Set `LIVE`, `ORDER`, `REV`, `READER_CONFIG` and `READER_CONTEXT` to the app and hub you are delivering from:
@@ -88,7 +88,7 @@ curl -fsS "$(jq -r .endpoint app/.confighub-unikraft.json)"
 
 ## Agent
 
-For the person's own service, the person types `/confighub:staging --unikraft SERVICE` and approves; do neither for them. Propose production changes with `cub mini set APP KEY=VALUE --variant live --change-desc WHY` and give the person the approve line. Credentials in the instance carry over to each new instance by themselves; never read, copy or set them. If approving stops on a credential whose name the `unikraft` command reads for itself, such as `HTTPS_PROXY`, tell the person which setting to rename.
+For the person's own service, the person types `/confighub:staging --unikraft SERVICE` and approves; do neither for them. Propose production changes with `cub repo set APP KEY=VALUE --variant live --change-desc WHY` and give the person the approve line. Credentials in the instance carry over to each new instance by themselves; never read, copy or set them. If approving stops on a credential whose name the `unikraft` command reads for itself, such as `HTTPS_PROXY`, tell the person which setting to rename.
 
 For the banner demo, keep the provider sign-in with the person or delivery service. Give the owner the order and wait for their approval. Before and after delivery, read the endpoint and report the banner, revision and pinned image.
 
@@ -136,7 +136,7 @@ The live run used a disposable Frankfurt Unikraft Cloud service. The app selecte
 | Approved rollback | Blue at local revision 6 |
 | Approved shared-hub delivery | Green at hosted revision 5 |
 
-An initial update attempt used a separate base order. That order released local revision 4 with the same blue value as revision 3. The retry used the order generated by `cub mini set --variant live`, which showed blue → green before the owner approved it. On the shared hub, the copied app required approval. The destination reader refused the pending green order, and the endpoint still served blue at local revision 6. After the owner approved the hosted order, the destination reader delivered hosted revision 5. HTTPS returned green at that revision, and the adapter receipt matched the SHA-256 of the released settings. The service had one running instance on the original pinned image (`sha256:d7880421670ab27fb7e3a7bf8f32b2b86a5442259614b9bfd240cf505a798f47`). A separate compare reported unchanged. The run removed the Unikraft instance, service and image, the shared app and its approval resources, and the local test hub.
+An initial update attempt used a separate base order. That order released local revision 4 with the same blue value as revision 3. The retry used the order generated by `cub repo set --variant live`, which showed blue → green before the owner approved it. On the shared hub, the copied app required approval. The destination reader refused the pending green order, and the endpoint still served blue at local revision 6. After the owner approved the hosted order, the destination reader delivered hosted revision 5. HTTPS returned green at that revision, and the adapter receipt matched the SHA-256 of the released settings. The service had one running instance on the original pinned image (`sha256:d7880421670ab27fb7e3a7bf8f32b2b86a5442259614b9bfd240cf505a798f47`). A separate compare reported unchanged. The run removed the Unikraft instance, service and image, the shared app and its approval resources, and the local test hub.
 
 Two Claude Sonnet 5.5 pilots with the Claude plugin ran a local rehearsal of the packaged stand-in contract. Both passed the result check (2 of 2). The pilots exercised the stand-in only. Ten simulated readers noticed the result. One reported friction, and the Claude plugin showed no next-step offer.
 

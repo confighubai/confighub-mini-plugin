@@ -15,8 +15,8 @@ You need: an unpacked mini package containing the Temporal worker starter, plus 
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Connect the worker | Adopt the checkout with `CUB_MINI_STARTERS=on`, then `cub mini receipts worker --setup` (step 2) | "Connect the disposable Temporal worker and show the approved catalog and initial behavior." |
-| Try one attempt | `cub mini set worker ACTIVITY_MAX_ATTEMPTS=1 --variant base --change-desc "Reduce retries during the incident"` | "Try one attempt, and show what happens before and after the owner's approval." |
+| Connect the worker | Adopt the checkout with `CUB_MINI_STARTERS=on`, then `cub repo receipts worker --setup` (step 2) | "Connect the disposable Temporal worker and show the approved catalog and initial behavior." |
+| Try one attempt | `cub repo set worker ACTIVITY_MAX_ATTEMPTS=1 --variant base --change-desc "Reduce retries during the incident"` | "Try one attempt, and show what happens before and after the owner's approval." |
 | Approve and deliver | Approve the live order, then deliver it with the cub plugin and `--live` (step 4) | You approve it yourself. |
 | Roll back | Propose restoring the retry limit, then approve and apply it (step 5) | "Restore the policy and show the Temporal worker uses the new rollback revision." |
 
@@ -61,9 +61,9 @@ Use an unpacked mini package containing the Temporal worker starter, plus Go, Py
    ```text
    PASS the approved rollback reaches a new revision and restores worker behavior
    ```
-2. Switch starters on with `CUB_MINI_STARTERS=on`. Adopt the checkout containing the worker executable and `app.env`. Review the structured catalog in the hub. Verify `cub mini receipts worker --setup` identifies the approved catalog revision. A newer pending starter should be ignored.
+2. Switch starters on with `CUB_MINI_STARTERS=on`. Adopt the checkout containing the worker executable and `app.env`. Review the structured catalog in the hub. Verify `cub repo receipts worker --setup` identifies the approved catalog revision. A newer pending starter should be ignored.
 3. Use the scoped reader to write the approved policy. Start the Temporal worker from the example. Run the probe. The sample Activity fails twice and succeeds on its third attempt.
-4. Propose one attempt with `cub mini set worker ACTIVITY_MAX_ATTEMPTS=1 --variant base --change-desc "Reduce retries during the incident"` and create a live change order. The old revision should still succeed on its third attempt. Then approve the order. Use the cub plugin with `--live`, the exact order and live revision, and run a new probe. It should now fail after one attempt.
+4. Propose one attempt with `cub repo set worker ACTIVITY_MAX_ATTEMPTS=1 --variant base --change-desc "Reduce retries during the incident"` and create a live change order. The old revision should still succeed on its third attempt. Then approve the order. Use the cub plugin with `--live`, the exact order and live revision, and run a new probe. It should now fail after one attempt.
 5. Propose restoring the retry limit. The probe should still fail once while rollback waits. After approving and applying the rollback, a new probe should again succeed on attempt three, reporting the new revision. The example stops the test worker, Temporal development service and test hubs.
 6. To use a shared hub, copy the app to a disposable destination and check its approval workflow. Use the destination order, revision and reader to deliver; verify them with another probe. The local example does not run this step. Remove the destination app and workflow when finished.
 

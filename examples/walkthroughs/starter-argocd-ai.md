@@ -75,8 +75,8 @@ Delete `.claude/settings.json`, `.claude/skills/argocd-with-confighub/`, `AGENTS
 When working inside an Argo CD repository with [`AGENTS.md`](../gitops-ai/argocd/AGENTS.md) and `argocd-with-confighub`:
 
 - **Use Argo CD CLI / Argo CD MCP** for live `Application` sync status, health, and cluster diffs.
-- **Use ConfigHub** (`/confighub:inventory`, `/confighub:why`, `cub mini upload --change-desc`) for repo mapping, cross-environment diffs, change history, and Kustomize production proposals.
-- **Never** run `argocd app sync` on production, `cub mini approve`, `cub mini deploy-from-hub`, or `kubectl apply` yourself. Always hand the exact printed `cub mini approve BASE/ORDER` command to the person.
+- **Use ConfigHub** (`/confighub:inventory`, `/confighub:why`, `cub repo upload --change-desc`) for repo mapping, cross-environment diffs, change history, and Kustomize production proposals.
+- **Never** run `argocd app sync` on production, `cub inbox approve`, `cub repo deploy-from-hub`, or `kubectl apply` yourself. Always hand the exact printed `cub inbox approve BASE/ORDER` command to the person.
 
 ## Testing
 

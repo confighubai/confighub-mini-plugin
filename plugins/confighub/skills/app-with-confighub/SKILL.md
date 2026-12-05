@@ -11,7 +11,7 @@ its local record without a hub or account. Building an ordinary app does not req
 
 For a recap or any question about why a setting has its current value (such as "Why is the cache on?"), check ConfigHub's recorded history first—use any history supplied with the question or run `"$CONFIGHUB_PLUGIN_PROGRAM" mini changes --why KEY` / `mini changes --summary` from the app folder before searching shell history or old transcripts. Match each reason to its own edit. If a change has no recorded reason, say so.
 
-Keep the person inside their chat session: run `cub mini preview --status` yourself instead of telling them to run CLI plumbing, and never mention `run-codex`, `owner launcher`, or internal terms like `base`, `Space`, `Unit`, or `change order` in Claude Code. Use plain words: `preview` (temporary test copy), `staging` (shared test copy), `production` (protected copy), and `shared defaults`.
+Keep the person inside their chat session: run `cub env preview --status` yourself instead of telling them to run CLI plumbing, and never mention `run-codex`, `owner launcher`, or internal terms like `base`, `Space`, `Unit`, or `change order` in Claude Code. Use plain words: `preview` (temporary test copy), `staging` (shared test copy), `production` (protected copy), and `shared defaults`.
 
 An explicit request to build an app **using ConfigHub**, or to attach ConfigHub, is already
 a setup choice. Complete that requested setup; do not replace it with plain files or ask
@@ -61,9 +61,9 @@ for the owner. Follow the reported recovery instruction if setup fails.
 
 When the person comes back asking where it is running, check the existing process.
 In ordinary Codex use `"${CODEX_HOME:-$HOME/.codex}/confighub/bin/confighub" mini preview --status`.
-In the app's scoped session use `cub mini preview --status`. Fetch the returned
+In the app's scoped session use `cub env preview --status`. Fetch the returned
 address, requesting local network access for that address if necessary, and verify
-the page. If asked to start a stopped preview in a scoped session, run `cub mini preview`.
+the page. If asked to start a stopped preview in a scoped session, run `cub env preview`.
 
 ## Choose the smallest useful step
 
@@ -74,9 +74,9 @@ Inspect `.confighub-app` and existing environment and deployment setup first.
 | Attach ConfigHub to an app that Argo CD or Flux already deploys (`kubectl get applications.argoproj.io -A` or `kustomizations.kustomize.toolkit.fluxcd.io -A` shows it), whether or not `CUB_MINI_STARTERS` is set | Use reference section 0: run the starter's adopt yourself when a hub answers, and the person's approval moves what the controller deploys from Git to the hub's OCI release. Hand over that approval command; without it the controller still deploys from Git and nothing has moved. Do not use sections 1–3 for it. |
 | Build an app using ConfigHub, or attach ConfigHub | Complete the already requested setup with reference sections 1–3. Explain the download in the brief action notice; do not ask again whether to use the product they chose. |
 | Understand or preserve an earlier setting | Use the history supplied by the plugin; attribute it briefly when it explains your answer. No hub needed. |
-| Open past production settings as a new preview | In the attached app run `cub mini preview --from-live Friday` with the weekday, date or revision the person gave. Fetch the page. In a later chat, `cub mini preview --status` finds the running preview. |
-| Try a preview or see a setting change before shipping | In an attached env-file Node app, use the app’s scoped session. Run `cub mini preview --set 'KEY=VALUE' --change-desc "WHY"` with the app’s actual setting. For a preview of the current settings use `cub mini preview`. This changes only the assigned try. Leave app files (including .env), staging and live alone. Fetch the printed URL, tell the person what it serves and leave it running after the session closes. Stop only on request. When someone returns, run `cub mini preview --status` and fetch that address. For another runtime or a named try, see app-operations section 4. |
-| See staging's settings, or production's approved ones, in the app itself | In a folder `/confighub:staging` connected, run `cub mini preview --staging` (or `--production`). It runs the app's own command, `npm run dev`, its start script or the `Procfile`'s `web:` line, with that copy's settings as environment variables, and names it first; give another command after `--`. The app's files are not changed. Fetch the printed address and tell the person what it serves; leave it running. `cub mini preview --status` finds it in a later chat, `--staging --stop` ends it. |
+| Open past production settings as a new preview | In the attached app run `cub env preview --from-live Friday` with the weekday, date or revision the person gave. Fetch the page. In a later chat, `cub env preview --status` finds the running preview. |
+| Try a preview or see a setting change before shipping | In an attached env-file Node app, use the app’s scoped session. Run `cub env preview --set 'KEY=VALUE' --change-desc "WHY"` with the app’s actual setting. For a preview of the current settings use `cub env preview`. This changes only the assigned try. Leave app files (including .env), staging and live alone. Fetch the printed URL, tell the person what it serves and leave it running after the session closes. Stop only on request. When someone returns, run `cub env preview --status` and fetch that address. For another runtime or a named try, see app-operations section 4. |
+| See staging's settings, or production's approved ones, in the app itself | In a folder `/confighub:staging` connected, run `cub env preview --staging` (or `--production`). It runs the app's own command, `npm run dev`, its start script or the `Procfile`'s `web:` line, with that copy's settings as environment variables, and names it first; give another command after `--`. The app's files are not changed. Fetch the printed address and tell the person what it serves; leave it running. `cub env preview --status` finds it in a later chat, `--staging --stop` ends it. |
 | Ship an attached app's change | Show the proposed values and exact revision. Submit for owner approval, then verify the delivery path and running service separately. |
 | Make another app like this one | For an attached source app, offer its base as a pattern; retain the new app's own settings and keep credentials private. |
 | Let CI or another machine continue the work | Check whether it can reach the chosen hub. Prepare a scoped reader or proposer appropriate to the task. Explain any missing connectivity or access before changing the setup. |
@@ -95,7 +95,7 @@ An existing Git or deployment path can already meet the need. Respect a decline 
 project preference supplied by the hooks. Do not keep offering a hub in the same project.
 An explicit later request for ConfigHub can still be fulfilled.
 When the person declines future hub offers for this project in other words, save that
-explicit preference with `cub mini changes --hub-suggestions off` (or the plugin program's
+explicit preference with `cub agent changes --hub-suggestions off` (or the plugin program's
 `mini changes --hub-suggestions off` when cub is absent; its path is in reference section 1).
 Use `on` only when asked to resume. If the hook already confirmed the saved preference,
 do not save it again. A generic no to this one action is not a project preference.
@@ -103,10 +103,10 @@ do not save it again. A generic no to this one action is not a project preferenc
 A restricted proposer key can edit assigned open copies and propose for live. It cannot
 create new variants, new apps or access grants. Do not discover this by repeatedly retrying
 writes or ask for owner credentials. For a new try, prepare the proposed values and give
-the owner the one setup step: `cub mini try APP NAME`, followed by rerunning their existing
-`cub mini require-approval APP --variant live --agent AGENT` command so the new open copy
+the owner the one setup step: `cub env try APP NAME`, followed by rerunning their existing
+`cub agent require-approval APP --variant live --agent AGENT` command so the new open copy
 is assigned to that key. Use the returned session setup for later work. For another app,
-prepare its files with its own values, then give the owner `cub mini adopt FOLDER --pattern SOURCE`
+prepare its files with its own values, then give the owner `cub repo adopt FOLDER --pattern SOURCE`
 and the new app's restricted session setup. State clearly when the hub setup remains pending;
 plain files alone do not establish a pattern link. Never broaden the current key to finish.
 
@@ -154,7 +154,7 @@ Read [app operations](references/app-operations.md) only for the operation neede
 an app Argo CD or Flux already deploys, with a starter (0), setup/adoption and patterns (1–2), proposals and secrets (3), isolated tries (4).
 For CI readers, use the [snapshot contract](https://github.com/confighubai/confighub-mini-plugin/blob/main/examples/extensions/config-snapshot/README.md)
 and [working example](https://github.com/confighubai/confighub-mini-plugin/tree/main/examples/extensions/config-snapshot).
-For hub continuation, inspect `cub mini copy --help` and `cub mini connect --help` for the
+For hub continuation, inspect `cub local copy --help` and `cub local connect --help` for the
 installed version. Copying configuration does not by itself move the running service,
 merge histories, or prove that a hosted/team path works.
 
@@ -166,10 +166,10 @@ For a local preview, use the client-specific handoff above. For other requests, 
    "Production can't change without you now; staging takes your agents' changes at once."
    or "Production still logs at warn: the change to info waits for your yes."
 2. At most one command for them to run, the one `cub` printed for them (it is short:
-   `~/.confighub/mini/cub mini approve APP-live`, or the like). Copy it as printed; never
+   `~/.confighub/mini/cub inbox approve APP-live`, or the like). Copy it as printed; never
    rebuild it from the package's path or put `CUB_CONFIG=` before it.
 3. Stop there. Do not list a refuse, rollback, pull, receipts or waiting command beside it,
-   or a second way to do the same thing; `cub mini approve` shows the change and asks before it
+   or a second way to do the same thing; `cub inbox approve` shows the change and asks before it
    does anything. Name a later step in words only when the person needs it today, such as
    "after you approve, restart the service the way you do now".
 
@@ -177,15 +177,15 @@ Leave out Space names, change-order names, Unit names and file paths the person 
 about. A table of copies or a list of what each Space holds is for when they ask. Say what a
 person would: "production", "staging", "the shared settings", "a change that waits for your
 approval"; not "change order", "Component", "Unit", "Space" or "Variant". When more than one
-change waits for the same copy, give the approve lines in the order `cub mini waiting` names, the
+change waits for the same copy, give the approve lines in the order `cub inbox list` names, the
 oldest first. When you copy an app to a shared hub, say that its history of changes and its
 delivery do not come with it.
 
 ## Keep the boundaries clear
 
-- A chat "yes" is not authenticated owner approval. Never run `cub mini approve`, use the
+- A chat "yes" is not authenticated owner approval. Never run `cub inbox approve`, use the
   owner's ConfigHub identity, remove the gate, or ask for live write rights. Give the owner
-  the one terminal command that `upload`, `require-approval` or `cub mini waiting` printed for them. A fresh restricted session is needed
+  the one terminal command that `upload`, `require-approval` or `cub inbox list` printed for them. A fresh restricted session is needed
   after `require-approval --agent`; changing settings does not restrict this session.
 - Once `require-approval --agent` has run, your own session in that folder is limited on purpose:
   `cub` there may stop with "operation not permitted" when it reaches for the owner's sign-in.
@@ -198,7 +198,7 @@ delivery do not come with it.
   them; give the person no other command, even one a guide names, since those lines carry the
   command as it runs in their terminal.
 - Some steps are the person's from the start, and you cannot do them with your own key: moving
-  the app to a shared hub (`cub mini copy`, `connect`, `to-hub`), deleting an app or its Spaces,
+  the app to a shared hub (`cub local copy`, `connect`, `to-hub`), deleting an app or its Spaces,
   approving, and anything that writes production. The key is a proposer's on purpose, so giving it
   more rights would only remove the boundary. When the task includes one of these, say so before you
   start, do the preparation your key allows, and hand over the one command; do not try it first and
@@ -215,16 +215,16 @@ delivery do not come with it.
 - Read with your own key. Listing Spaces, what waits, an app's status, a Unit's data and the
   cluster's objects are reads you run yourself; hand the person only what approves or moves
   production.
-- For an app a starter connected, read the keys it set with `cub mini receipts APP --setup`
+- For an app a starter connected, read the keys it set with `cub repo receipts APP --setup`
   before you set or propose a value, and use those names: asked for fewer retries on the
   Parameter Store starter, that is `SSM_MAX_RETRIES`, not a `MAX_RETRIES` of your own. Never make
   up a key's name; if no key the starter or the app's files set fits, say so and ask.
 - Check what your session is before you decide a step is not yours:
   `cub context get -o jq=.coordinate.user` names a service account
   (`...@serviceaccount...`) only for an agent's key of its own; any other user is the person's
-  own sign-in. What you run yourself, either way: the reads above; `cub mini upload` and
-  `cub mini set`, which never write production: a change to it, or to the shared settings it
-  follows, waits as a proposal; `cub mini rollback`, which on production proposes too; and the
+  own sign-in. What you run yourself, either way: the reads above; `cub repo upload` and
+  `cub repo set`, which never write production: a change to it, or to the shared settings it
+  follows, waits as a proposal; `cub repo rollback`, which on production proposes too; and the
   app's own delivery step for a revision the person already approved, with the key setup made
   for it. Signed in as the person, also moving or deleting the app when they ask. Only
   approving, `deploy-from-hub` and `back-to-git`, and secrets are always the person's. Do not refuse
@@ -257,10 +257,10 @@ delivery do not come with it.
   for multi-file bundles like 20+ Grafana dashboards; see `starters/yaml-configmap.yaml`,
   `story-30-yaml-configmap.md`, `story-31-oci-config-bundles.md`, and
   `story-32-grafana-dashboards-oci.md`).
-- **Rolling updates vs. hot reload:** Default to **ConfigMap hash (`cub mini upload --roll-on-configmap`) + Kubernetes rolling updates**
+- **Rolling updates vs. hot reload:** Default to **ConfigMap hash (`cub repo upload --roll-on-configmap`) + Kubernetes rolling updates**
   for any `replicas > 1` or crash-capable setting so ConfigHub keeps `hash.confighub.com/<configmap>` on the pod template, a bad config stops at pod 1 behind readiness
   probes, and Kubernetes shows which revision each pod runs. Only opt into in-place hot reload
-  (`fsnotify` / `SIGHUP`, default `cub mini upload` without `--roll-on-configmap`) for `replicas = 1` or low-blast-radius dynamic rules —
+  (`fsnotify` / `SIGHUP`, default `cub repo upload` without `--roll-on-configmap`) for `replicas = 1` or low-blast-radius dynamic rules —
   and validate YAML before swapping in memory while exposing the loaded revision on `/healthz`.
 - **Intentional policy overrides:** When a ConfigHub trigger or PSS policy flags a warning, first
   remediate it directly (for example PSS security context or `replicas >= 2`). If the setting is a

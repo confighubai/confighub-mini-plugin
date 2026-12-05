@@ -6,11 +6,11 @@ The steps, with every command and what it prints, are in the walkthrough [a serv
 
 ## On a real VM
 
-On the laptop, `cub mini pull-key vm-live api --variant live` makes a service account for the VM, with the right to read `api-live` and nothing else, and prints the commands for the VM. Copy its private key there. Then, on the VM, with the local hub unpacked:
+On the laptop, `cub secret pull-key vm-live api --variant live` makes a service account for the VM, with the right to read `api-live` and nothing else, and prints the commands for the VM. Copy its private key there. Then, on the VM, with the local hub unpacked:
 
 ```
 cub auth login --new-context --private-key=vm-live.jwk --server http://HUB
-CUB_CONTEXT=vm-live cub mini pull api --variant live --dir /etc/api --restart "systemctl restart api" --timer 30s
+CUB_CONTEXT=vm-live cub secret pull api --variant live --dir /etc/api --restart "systemctl restart api" --timer 30s
 ```
 
 `--timer 30s` makes the pull a systemd timer: every 30 seconds it writes the copy's files into the service's directory, and restarts the service only when a file changed. A file edited by hand on the VM is named, with what differed, and written over at the next pull.

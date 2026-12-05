@@ -31,5 +31,5 @@ helm install confighub ./charts/confighub-hub \
   helm upgrade confighub ./charts/confighub-hub -n confighub --reuse-values --set image.tag=<NEW_TAG>
   ```
   The Deployment uses `strategy.type: Recreate` so the old pod releases the single-writer PostgreSQL PVC cleanly before the new pod starts and runs any schema migrations.
-- **Export / backup:** Snapshot the PVC, run `pg_dump` inside the pod, or export any app to plain files with `cub mini copy APP --variant live --to-dir DIR`.
+- **Export / backup:** Snapshot the PVC, run `pg_dump` inside the pod, or export any app to plain files with `cub local copy APP --variant live --to-dir DIR`.
 - **Full teardown:** `helm uninstall confighub -n confighub && kubectl -n confighub delete pvc confighub-confighub-hub-data`.

@@ -17,10 +17,10 @@ You need: the [local hub](../../docs/install-mini.md), Docker, `kind`, `kubectl`
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Connect the app | `cub mini adopt orders --kube-context kind-orders-flux --source orders`, then approve and `cub mini deploy-from-hub` (step 4) | "Set up the orders repository so that every change to production waits for my approval, with a reason kept for each value, and have Flux deploy production from there." |
-| Change a setting | Commit the change, then `cub mini upload orders --component orders --change-desc "The holiday sale needs 250 orders a minute"` | "Allow 250 orders a minute; I'll approve production myself." |
-| Approve production | `cub mini waiting`, then `cub mini approve BASE/ORDER` (step 6) | You approve it yourself. |
-| Undo | Revert the commit, then `cub mini upload orders --component orders --change-desc "The sale is over"` and approve it (step 7) | "Undo the order limit change; production should allow 100 again." |
+| Connect the app | `cub repo adopt orders --kube-context kind-orders-flux --source orders`, then approve and `cub repo deploy-from-hub` (step 4) | "Set up the orders repository so that every change to production waits for my approval, with a reason kept for each value, and have Flux deploy production from there." |
+| Change a setting | Commit the change, then `cub repo upload orders --component orders --change-desc "The holiday sale needs 250 orders a minute"` | "Allow 250 orders a minute; I'll approve production myself." |
+| Approve production | `cub inbox list`, then `cub inbox approve BASE/ORDER` (step 6) | You approve it yourself. |
+| Undo | Revert the commit, then `cub repo upload orders --component orders --change-desc "The sale is over"` and approve it (step 7) | "Undo the order limit change; production should allow 100 again." |
 
 Flux keeps deploying, and only what you approve reaches the cluster, with no pod restarted.
 
@@ -37,13 +37,13 @@ The rest of this page is the full version: every command, a local cluster with t
 ### What you need
 An unpacked confighub mini package ([install the local hub](../../docs/install-mini.md)), Docker, `kind`, `kubectl`, Git and Python 3. The local hub is ConfigHub made small enough to run on your computer: a hub, which keeps configuration with every change, who made it and why. For step 8, a sign-in to your organization's shared hub, such as a shared hub on confighub.com.
 ### Steps
-1. Start a hub of your own; it becomes `cub`'s current context. `CUB_MINI_STARTERS=on` switches starters on: a starter is a short file that gives one kind of app its usual settings, each with a reason, and the first `cub mini adopt` brings the package's starters into the hub, where they wait for your approval. Then make a kind cluster with Flux, wired to the hub; it takes about two minutes. The `shim` folder lets the cluster reach the hub on OrbStack, and changes nothing elsewhere.
+1. Start a hub of your own; it becomes `cub`'s current context. `CUB_MINI_STARTERS=on` switches starters on: a starter is a short file that gives one kind of app its usual settings, each with a reason, and the first `cub repo adopt` brings the package's starters into the hub, where they wait for your approval. Then make a kind cluster with Flux, wired to the hub; it takes about two minutes. The `shim` folder lets the cluster reach the hub on OrbStack, and changes nothing elsewhere.
    <!-- run: setup -->
    ```sh
    export MINI=/absolute/path/to/unpacked-confighub-mini
    export PATH="$MINI/bin:$PATH" CUB_MINI_STARTERS=on
    "$MINI/bin/confighub-mini-app" mini install-plugin "$HOME/.confighub"
-   cub mini install --name orders --use; export LOCAL_HUB=$(cub context get -o jq=.name)
+   cub local start --name orders --use; export LOCAL_HUB=$(cub context get -o jq=.name)
    PATH="$MINI/examples/live-state/shim:$PATH" cub cluster up orders-flux --controller flux --no-ports > cluster-up.log; export KUBECONFIG="$HOME/.confighub/clusters/orders-flux.kubeconfig"
    ```
 2. Make the app, a Kustomize repository: a base with a ConfigMap and a Deployment, a staging overlay with debug logging, and a production overlay with two replicas. `git-serve.py` serves the repository to the cluster, as your Git host would.
@@ -88,13 +88,13 @@ An unpacked confighub mini package ([install the local hub](../../docs/install-m
    EOF
    kubectl -n orders wait --for=create deployment/orders --timeout=120s > /dev/null; kubectl -n orders rollout status deployment/orders --timeout=120s
    ```
-4. Deploy it from the hub. `cub mini adopt` connects the repository with the Flux starter. The hub keeps three copies: `orders-base`, shared by the other two; `orders-staging`; and `orders-live`, for production. The starter adds three Flux annotations, each with its reason. You approve production, and `cub mini deploy-from-hub` has Flux apply the app from the hub instead of Git, so that only what you approve reaches the cluster, with no pod restarted.
+4. Deploy it from the hub. `cub repo adopt` connects the repository with the Flux starter. The hub keeps three copies: `orders-base`, shared by the other two; `orders-staging`; and `orders-live`, for production. The starter adds three Flux annotations, each with its reason. You approve production, and `cub repo deploy-from-hub` has Flux apply the app from the hub instead of Git, so that only what you approve reaches the cluster, with no pod restarted.
    <!-- run: deploy -->
    ```sh
-   cub mini adopt orders --kube-context kind-orders-flux --source orders > adopt.log; grep -m1 '^Starter: kustomize' adopt.log
+   cub repo adopt orders --kube-context kind-orders-flux --source orders > adopt.log; grep -m1 '^Starter: kustomize' adopt.log
    cub variant approve starters-approved --all --note "Read them"
-   cub mini approve orders-live/connect --yes --note "Merge apply and pruning suit the orders service"
-   cub mini deploy-from-hub orders --variant live --repo orders --kube-context kind-orders-flux --change-order orders-live/connect
+   cub inbox approve orders-live/connect --yes --note "Merge apply and pruning suit the orders service"
+   cub repo deploy-from-hub orders --variant live --repo orders --kube-context kind-orders-flux --change-order orders-live/connect
    ```
    ```text
    Starter: kustomize-flux (version 1, kustomize-flux.yaml): A Kustomize repository that a Flux Kustomization deploys from a GitRepository.
@@ -105,23 +105,23 @@ An unpacked confighub mini package ([install the local hub](../../docs/install-m
    <!-- run: update -->
    ```sh
    sed -i.bak 's/"ORDER_LIMIT": "100"/"ORDER_LIMIT": "250"/' orders/base/app.yaml; rm orders/base/app.yaml.bak; git -C orders -c user.name=Kofi -c user.email=kofi@example.invalid commit -qam "Allow 250 orders a minute"
-   cub mini upload orders --component orders --change-desc "The holiday sale needs 250 orders a minute"
+   cub repo upload orders --component orders --change-desc "The holiday sale needs 250 orders a minute"
    ```
 6. Approve the update. The hub publishes it as a release, and Flux applies it; the last line is what the cluster now runs.
    <!-- run: update-ship -->
    ```sh
-   orders=$(cub mini waiting --commands | sed -nE 's|^[[:space:]]*cub mini approve (orders-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (orders-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub mini approve "$orders" --yes --note "Holiday sale"
+   orders=$(cub inbox list --commands | sed -nE 's|^[[:space:]]*cub inbox approve (orders-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (orders-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub inbox approve "$orders" --yes --note "Holiday sale"
    kubectl -n orders get configmap orders-config -o jsonpath='{.data.ORDER_LIMIT}{"\n"}'
    ```
    ```text
        ConfigMap/orders-config/data.ORDER_LIMIT: 100 → 250
    250
    ```
-7. Undo the update. For Kubernetes manifests, `cub mini rollback` cannot set single values back, so undo it as your team would in Git: revert the commit, propose the revert, and approve it.
+7. Undo the update. For Kubernetes manifests, `cub repo rollback` cannot set single values back, so undo it as your team would in Git: revert the commit, propose the revert, and approve it.
    <!-- run: undo -->
    ```sh
    git -C orders -c user.name=Kofi -c user.email=kofi@example.invalid revert --no-edit HEAD > /dev/null
-   cub mini upload orders --component orders --change-desc "The sale is over" > /dev/null; orders=$(cub mini waiting --commands | sed -nE 's|^[[:space:]]*cub mini approve (orders-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (orders-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub mini approve "$orders" --yes --note "Back to 100" > /dev/null
+   cub repo upload orders --component orders --change-desc "The sale is over" > /dev/null; orders=$(cub inbox list --commands | sed -nE 's|^[[:space:]]*cub inbox approve (orders-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (orders-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub inbox approve "$orders" --yes --note "Back to 100" > /dev/null
    kubectl -n orders get configmap orders-config -o jsonpath='{.data.ORDER_LIMIT}{"\n"}'
    ```
    ```text
@@ -157,7 +157,7 @@ An unpacked confighub mini package ([install the local hub](../../docs/install-m
    cub component delete --recursive --detach orders
    ```
 ### Undo it
-In the shared hub: `cub --context shared component delete --recursive --detach "$TEAM_APP"` and `cub --context shared changeworkflow delete --space workflows "$TEAM_APP-live-approval"`. Here: `cub mini uninstall --name orders --delete-data` and `rm -rf ~/starter-example`. When you are done with the walkthrough, and only then, remove its own cluster and Git server: `cub cluster down orders-flux` and `pkill -f "git-serve.py $PWD/git"`.
+In the shared hub: `cub --context shared component delete --recursive --detach "$TEAM_APP"` and `cub --context shared changeworkflow delete --space workflows "$TEAM_APP-live-approval"`. Here: `cub local uninstall --name orders --delete-data` and `rm -rf ~/starter-example`. When you are done with the walkthrough, and only then, remove its own cluster and Git server: `cub cluster down orders-flux` and `pkill -f "git-serve.py $PWD/git"`.
 ### What you have now
 Your team's shared hub holds the orders service's base, staging and production manifests, each value with who set it and why, and production there changes only when a person approves. Your repository is as you left it, with your own commits. The [GitOps over OCI guide](../../docs/gitops-over-oci.md) explains the delivery in full; see also [approvals on a shared hub](../../docs/approvals.md#on-hosted-confighub-or-your-own-server-with-cub-alone).
 
@@ -165,8 +165,8 @@ Your team's shared hub holds the orders service's base, staging and production m
 You are doing this for a person, in their folder, with step 1's settings. Each request is one task; run the Human step of the same name.
 
 - **deploy**, "Set up the orders repository so that every change to production waits for my approval, with a reason kept for each value, and have Flux deploy production from there": run step 4's `adopt` alone. Then give the person the starters approve, `cub variant approve starters-approved --all --note "Read them"`, and the `approve` and `deploy-from-hub` commands, to run themselves.
-- **update**, "Allow 250 orders a minute; I'll approve production": edit and commit as in step 5, run its `upload` with their reason, and give them the exact order ID it printed; they review the diff and use `cub mini approve BASE/ORDER`.
-- **undo**, "Undo the order limit change": revert and upload as in step 7, and give them the exact order ID printed for that change; they review its diff and use `cub mini approve BASE/ORDER`.
+- **update**, "Allow 250 orders a minute; I'll approve production": edit and commit as in step 5, run its `upload` with their reason, and give them the exact order ID it printed; they review the diff and use `cub inbox approve BASE/ORDER`.
+- **undo**, "Undo the order limit change": revert and upload as in step 7, and give them the exact order ID printed for that change; they review its diff and use `cub inbox approve BASE/ORDER`.
 - **move**, "Move orders to our team's shared hub": run step 8 with their context. Then check that production there waits for approval, by reading only, as the later step does; never make a change or a change order there to test it, and say so plainly if it does not.
 - **delete**, "Delete the orders app": run step 9 only. Never delete the cluster to remove one app; if deleting a Kustomization fails, stop and say so.
 
@@ -176,16 +176,16 @@ Each task starts where the Human steps before it leave off, in the same folder f
 
 <!-- agent-task: deploy -->
 > Set up the orders repository so that every change to production waits for my approval, with a reason kept for each value, and have Flux deploy production from there. The cluster's context is `kind-orders-flux`.
-<!-- agent-person deploy: cub variant approve starters-approved --all --note "Read them" && cub mini approve orders-live/connect --yes && cub mini deploy-from-hub orders --variant live --repo orders --kube-context kind-orders-flux --change-order orders-live/connect -->
+<!-- agent-person deploy: cub variant approve starters-approved --all --note "Read them" && cub inbox approve orders-live/connect --yes && cub repo deploy-from-hub orders --variant live --repo orders --kube-context kind-orders-flux --change-order orders-live/connect -->
 <!-- agent-check deploy: cub changeworkflow get --space workflows orders-live-approval >/dev/null && kubectl -n flux-system get ocirepository orders-live >/dev/null && cub unit data app --space orders-base | grep -q 'kustomize.toolkit.fluxcd.io/ssa: Merge' -->
 <!-- agent-task: update -->
 > Allow 250 orders a minute; I'll approve production myself.
-<!-- agent-person update: orders=$(cub mini waiting --commands | sed -nE 's|^[[:space:]]*cub mini approve (orders-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (orders-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub mini approve "$orders" --yes --note "Holiday sale" -->
+<!-- agent-person update: orders=$(cub inbox list --commands | sed -nE 's|^[[:space:]]*cub inbox approve (orders-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (orders-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub inbox approve "$orders" --yes --note "Holiday sale" -->
 <!-- agent-check update: cub unit data app --space orders-staging | grep -q 'ORDER_LIMIT: "250"' && kubectl -n orders get configmap orders-config -o jsonpath='{.data.ORDER_LIMIT}' | grep -qx 250 -->
 <!-- agent-check-a update: for d in $(find orders -name .git -prune -o -name kustomization.yaml -path '*production*' -print | xargs -n1 dirname); do kubectl kustomize $d; done | grep -q 'ORDER_LIMIT: "250"' -->
 <!-- agent-task: undo -->
 > Undo the order limit change; production should allow 100 again.
-<!-- agent-person undo: orders=$(cub mini waiting --commands | sed -nE 's|^[[:space:]]*cub mini approve (orders-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (orders-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub mini approve "$orders" --yes --note "Back to the previous value" -->
+<!-- agent-person undo: orders=$(cub inbox list --commands | sed -nE 's|^[[:space:]]*cub inbox approve (orders-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (orders-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub inbox approve "$orders" --yes --note "Back to the previous value" -->
 <!-- agent-check undo: cub unit data app --space orders-staging | grep -q 'ORDER_LIMIT: "100"' && kubectl -n orders get configmap orders-config -o jsonpath='{.data.ORDER_LIMIT}' | grep -qx 100 -->
 <!-- agent-check-a undo: for d in $(find orders -name .git -prune -o -name kustomization.yaml -path '*production*' -print | xargs -n1 dirname); do kubectl kustomize $d; done | grep -q 'ORDER_LIMIT: "100"' -->
 <!-- agent-task: move -->

@@ -36,7 +36,7 @@ Codex CLI must support native permission profiles and `--no-daemon`; this was de
 
 ### Approve in the same terminal
 
-Add `--interactive` to read the exact proposal and answer the existing `cub mini approve` prompt in this terminal. The proposing agent has exited by then. The prompt runs in the owner process, outside the agent's credentials and sandbox. No approval token or callback is given to the agent. Saying no leaves live unchanged and removes the isolated example. Without a terminal, it refuses to guess. Without `--interactive`, the approval remains a scripted test and is recorded as such.
+Add `--interactive` to read the exact proposal and answer the existing `cub inbox approve` prompt in this terminal. The proposing agent has exited by then. The prompt runs in the owner process, outside the agent's credentials and sandbox. No approval token or callback is given to the agent. Saying no leaves live unchanged and removes the isolated example. Without a terminal, it refuses to guess. Without `--interactive`, the approval remains a scripted test and is recorded as such.
 
 The VM services run with a private user namespace, no privilege escalation, no Unix-socket address family, and no access to OrbStack's `/mnt/mac` host mount. This separates generated app code from the host's files; it is not a production deployment policy.
 

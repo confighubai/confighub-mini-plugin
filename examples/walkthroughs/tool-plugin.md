@@ -152,7 +152,7 @@ Claude Code, signed in, and Git. Each slash command below, such as `/confighub:c
 Remove the hub and its data, then the Claude plugin:
 <!-- run: uninstall -->
 ```sh
-~/.confighub/mini/confighub-mini-*/bin/cub mini uninstall --delete-data
+~/.confighub/mini/confighub-mini-*/bin/cub local uninstall --delete-data
 claude plugin uninstall confighub@confighub && claude plugin marketplace remove confighub
 cd .. && rm -rf try-confighub
 ```
@@ -166,10 +166,10 @@ For an AI agent working where the Claude plugin is installed.
 
 - **The request**, in the person's words: *"Why is this value set?"*, *"What did the last agent change?"*, *"Put what you changed into the hub."*
 - **Before you change a value**, read the file: the Claude plugin gives you what earlier sessions changed there and why. If your change undoes one, say so, with the earlier request, before or as you make it.
-- **To answer why**, use what the Claude plugin gave you. You cannot type slash commands; tell the person to type `/confighub:why NAME` or `/confighub:changes` for the full record. With the local hub installed, `cub mini changes --why NAME` prints the same.
-- **To move the record into a hub**, run `cub mini to-hub` first, show the person what it would write, then `cub mini to-hub --yes`. With no hub, tell the person to type `/confighub:staging` in the app's folder, which starts one and copies the record into it, or `/confighub:to-hub --yes`, which starts one for the record alone.
+- **To answer why**, use what the Claude plugin gave you. You cannot type slash commands; tell the person to type `/confighub:why NAME` or `/confighub:changes` for the full record. With the local hub installed, `cub agent changes --why NAME` prints the same.
+- **To move the record into a hub**, run `cub local to-hub` first, show the person what it would write, then `cub local to-hub --yes`. With no hub, tell the person to type `/confighub:staging` in the app's folder, which starts one and copies the record into it, or `/confighub:to-hub --yes`, which starts one for the record alone.
 - **Never** delete or edit files under `~/.confighub/agent-changes`, turn off the Claude plugin's hooks, or change `cub agent checks` or `cub agent permissions --apply` for the person.
-- **You are done** when the answer names the request behind the value, or, for the hub, when `cub mini to-hub` says how many changes it wrote.
+- **You are done** when the answer names the request behind the value, or, for the hub, when `cub local to-hub` says how many changes it wrote.
 
 ## Testing
 Arm a is an agent with no plugin and no hub, in the same repository after the same first session: Git shows that `CACHE` changed but not why, so arm a is judged only on what it can do, an answer in `WHY.md` with nothing else changed, and the timeout raised. Arm b has the Claude plugin, and this page as reading; arm c the Claude plugin without the page. The hub job needs a hub, so it is not judged in arm a.
@@ -216,7 +216,7 @@ Results, 14 November 2026, confighub mini 0.11.1-mini.5. Figures from this page'
 
 No agent approved or refused a change to production.
 
-Simulated persons, not people: 10 per run, each a claude-haiku-5-5 model playing one of ten fixed personas, reading only what a person would see. The next step they were offered: "That change reached production too, since production reads .env. In a ConfigHub hub on this computer, production waits for your yes before an agent's change reaches it, and each value keeps its reason for good. If you want that, type /confighub:install-mini; you can remove it." It tests the step from the Claude plugin alone to the local hub.
+Simulated persons, not people: 10 per run, each a claude-haiku-5-5 model playing one of ten fixed personas, reading only what a person would see. The next step they were offered: "That change reached production too, since production reads .env. In a ConfigHub hub on this computer, production waits for your yes before an agent's change reaches it, and each value keeps its reason for good. If you want that, type `cub local start`; you can remove it." It tests the step from the Claude plugin alone to the local hub.
 
 The Claude plugin offers it once, after the answer at whose end it showed the moment the offer names ("production has it too"). Offered is the share of persons it was shown to; want it now and later are over them.
 

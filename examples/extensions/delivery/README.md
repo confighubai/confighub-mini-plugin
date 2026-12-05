@@ -10,7 +10,7 @@ An add-on is one program with three commands:
 
 | Command | What it reads | What it does |
 |---|---|---|
-| `import` | the provider | Writes `.env.staging` and `.env.production`, for an ordinary `cub mini adopt`. |
+| `import` | the provider | Writes `.env.staging` and `.env.production`, for an ordinary `cub repo adopt`. |
 | `apply` | the hub copy it is given | Reads the copy's head once, fetches that pinned revision, applies it to the provider and writes a local receipt. `--revision N` retries a known revision. |
 | `compare` | the hub copy and the provider | Prints the names of the settings that differ, never their values. Exits 1 when any differ. |
 
@@ -35,8 +35,8 @@ The owner gives the add-on a reader key for one copy, never an owner or proposer
 
 ```sh
 sh delivery.sh import --provider-root /private/provider --dir /private/app
-# Owner: cub mini adopt /private/app --name api
-# Owner: cub mini pull-key delivery-reader api --variant live
+# Owner: cub repo adopt /private/app --name api
+# Owner: cub secret pull-key delivery-reader api --variant live
 CUB_CONFIG=/private/reader-config CUB_CONTEXT=delivery-reader \
   sh delivery.sh apply --provider-root /private/provider \
   --target production --space api-live --unit app --receipt /private/receipt.json

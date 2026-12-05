@@ -26,8 +26,8 @@ You do not have to move delivery off Git to get anything on this page. Each step
 | Step | What changes | What you get | To go back |
 |---|---|---|---|
 | 1. The Claude plugin | the record in agent sessions; [the review](../review/README.md) on pull requests | every configuration value a pull request changes, per cluster, and why; the next agent told before it undoes an earlier change; Git still delivers | uninstall the Claude plugin |
-| 2. A hub beside Git | `cub mini copy --from-git` takes the repository's rendered configuration into a hub, which keeps each value's reason and protects the ones you choose; the hub's approval appears on each pull request as a status, and your branch rule requires that status | approvals of exact values; values kept through a chart's next version; Git still delivers. The branch rule requiring the status is what makes the approval one that Git cannot bypass | stop the hub; Git is untouched |
-| 3. The hub as the source for one app | that app's Flux source or Argo CD Application is pointed at the hub's OCI gateway instead of the Git path; Git keeps everything else | the hub's approval is the only way a change reaches that app; an agent's `kubectl` change is set back by the next sync, and the hub says what differed | `cub mini copy --to-dir` writes plain files and a `CHANGES.md`; commit them, point the source back at Git, stop the hub |
+| 2. A hub beside Git | `cub local copy --from-git` takes the repository's rendered configuration into a hub, which keeps each value's reason and protects the ones you choose; the hub's approval appears on each pull request as a status, and your branch rule requires that status | approvals of exact values; values kept through a chart's next version; Git still delivers. The branch rule requiring the status is what makes the approval one that Git cannot bypass | stop the hub; Git is untouched |
+| 3. The hub as the source for one app | that app's Flux source or Argo CD Application is pointed at the hub's OCI gateway instead of the Git path; Git keeps everything else | the hub's approval is the only way a change reaches that app; an agent's `kubectl` change is set back by the next sync, and the hub says what differed | `cub local copy --to-dir` writes plain files and a `CHANGES.md`; commit them, point the source back at Git, stop the hub |
 | 4. The hub as the source for everything | the clusters deploy from the hub; Git holds rendered files written back for people to read and diff | one source, with Git still legible | as step 3, app by app |
 
 Steps 1 to 3 have run; the rest of this page is step 3. Step 4's write-back to Git is not built. Nothing on this page is a migration: a GitOps team meets the hub as the source for one app, beside its Git, and goes back by committing files.
@@ -106,12 +106,12 @@ The example follows Dan's platform team, which runs Flux and Argo CD with self-h
 3. Put the app in the hub, as the Component `api` with a `live` copy:
 
    ```bash
-   cub mini upload api --variant live --namespace shop --yes
+   cub repo upload api --variant live --namespace shop --yes
    ```
 
 Flux now runs 2 replicas of `api`, pulled from the hub.
 
-This is what Flux pulls from, as `cub cluster up` and `cub mini upload` set it up:
+This is what Flux pulls from, as `cub cluster up` and `cub repo upload` set it up:
 
 ```yaml
 apiVersion: source.toolkit.fluxcd.io/v1
@@ -139,7 +139,7 @@ spec:
 1. Require approval for the live copy, and make an agent named `bot`:
 
    ```bash
-   cub mini require-approval api --variant live --agent bot
+   cub agent require-approval api --variant live --agent bot
    ```
 
    `--agent bot` gives the agent a key of its own, in a `cub` configuration of its own, `~/.confighub-agent-bot`. The next two commands run `cub` as the agent, by pointing `CUB_CONFIG` and `CUB_CONTEXT` at that configuration.
@@ -161,7 +161,7 @@ spec:
 4. As yourself, approve the change and promote it to the live copy:
 
    ```bash
-   cub mini approve api-live --note "Checked: four is right for the sale"
+   cub inbox approve api-live --note "Checked: four is right for the sale"
    ```
 
    It shows the change and asks first. ConfigHub releases the change, and k8sbot asks Flux to deploy it. Shortly after, the cluster runs 4 replicas.
@@ -203,7 +203,7 @@ Going back is a change like any other, so it waits for an approval too.
 3. Approve and promote it:
 
    ```bash
-   cub mini approve api-base/back-to-2 --note "Back to two"
+   cub inbox approve api-base/back-to-2 --note "Back to two"
    ```
 
    Shortly after, the cluster runs 2 replicas again.
@@ -316,7 +316,7 @@ Dan's team still reviews some changes as pull requests. The hub's copy can live 
 1. Write the hub's copy to the root of a new folder. You do this once:
 
    ```bash
-   cub mini copy api --variant live --to-dir shop-config     # once: the hub's copy, at the root of a new repository
+   cub local copy api --variant live --to-dir shop-config     # once: the hub's copy, at the root of a new repository
    ```
 
 2. Make the folder a Git repository:
@@ -330,7 +330,7 @@ Dan's team still reviews some changes as pull requests. The hub's copy can live 
 4. Bring the merged change into the hub:
 
    ```bash
-   cub mini copy --from-git shop-config --variant live --since FIRST-COMMIT
+   cub local copy --from-git shop-config --variant live --since FIRST-COMMIT
    ```
 
    The value is kept in the hub. Its reason is the commit's message, the commit, and its author. The cluster then runs it.

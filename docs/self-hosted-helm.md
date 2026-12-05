@@ -39,7 +39,7 @@ Key chart defaults:
 
 - **Availability (single replica, not HA yet):** The chart runs one hub pod with an embedded single-writer PostgreSQL PVC (`strategy.type: Recreate`; external PostgreSQL is not yet exposed via chart values). Expect brief downtime (seconds) during `helm upgrade` while the old pod releases the PVC and the new pod runs migrations.
 - **Baseline sizing:** Start with `1 vCPU`, `1–2 GiB RAM`, and the default `10 Gi` PVC for a small-to-medium team (audit history and config revisions are compact text/JSON).
-- **Backup, restore, and failed-upgrade rollback:** Take scheduled snapshots of the `confighub-confighub-hub-data` PVC, or run `pg_dump` inside the pod before upgrades (`kubectl -n confighub exec deploy/confighub-confighub-hub -- pg_dump -U confighub confighub > backup.sql`). To restore after a failed migration, roll back the chart (`helm rollback confighub -n confighub`) and restore the PVC snapshot or replay `backup.sql` with `psql`. Export any app to plain files anytime with `cub mini copy APP --variant live --to-dir DIR`.
+- **Backup, restore, and failed-upgrade rollback:** Take scheduled snapshots of the `confighub-confighub-hub-data` PVC, or run `pg_dump` inside the pod before upgrades (`kubectl -n confighub exec deploy/confighub-confighub-hub -- pg_dump -U confighub confighub > backup.sql`). To restore after a failed migration, roll back the chart (`helm rollback confighub -n confighub`) and restore the PVC snapshot or replay `backup.sql` with `psql`. Export any app to plain files anytime with `cub local copy APP --variant live --to-dir DIR`.
 - **Supported identity providers (OIDC):** Any OIDC-compliant IdP (Dex, Okta, Microsoft Entra ID, Keycloak, or GitHub OIDC) via `oidc.issuer` and `oidc.audience` (SAML is supported via an OIDC broker such as Dex or Keycloak).
 
 ## Upgrade, back up, and remove
@@ -51,7 +51,7 @@ Key chart defaults:
     --set image.tag=<NEW_TAG>
   ```
   The Deployment uses `strategy.type: Recreate` so the old pod releases the single-writer PostgreSQL PVC cleanly before the new pod starts and runs schema migrations.
-- **Back up or export:** Snapshot the PVC, run `pg_dump` in the pod, or export any app to plain files with `cub mini copy APP --variant live --to-dir DIR`.
+- **Back up or export:** Snapshot the PVC, run `pg_dump` in the pod, or export any app to plain files with `cub local copy APP --variant live --to-dir DIR`.
 - **Remove everything:**
   ```sh
   helm uninstall confighub -n confighub

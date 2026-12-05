@@ -31,7 +31,7 @@ NOT  session s1: removed: the folder's list of signatures has 7 signatures of it
 
 Two cases are marked `--` and do not fail the check. An entry from the last minute that is not signed yet is an unfinished write; after a minute it is marked `NOT`. A session with no signatures at all, made with `CUB_MINI_SIGN=0` or written in as a file, is marked `--` too.
 
-`cub mini changes`, `/confighub:why` and the review show only entries a signature covers. `cub mini changes` says what it leaves out, in a line that starts `Not shown:`.
+`cub agent changes`, `/confighub:why` and the review show only entries a signature covers. `cub agent changes` says what it leaves out, in a line that starts `Not shown:`.
 
 **In the pull-request review.** The [review](../review/README.md) comment opens with one line: `Records in the repository: 1 signed and unchanged.` If a record in the repository was changed after it was signed, the review names it there, in bold.
 
@@ -118,7 +118,7 @@ It works with SPIRE 1.15.5 and spiffe-helper 0.10.1.
 
 - **It proves** that the record has not changed since each entry was written, by anyone without the key, and which key signed it.
 - **It does not prove** that the hook saw everything the agent did. An agent that acts through something the Claude plugin does not watch leaves nothing to sign.
-- **The key** is made on your machine, in `~/.confighub/agent-changes/signing/`, the first time it is needed. Whoever can read the key, or run the hook, can make a record again and sign it. The settings that `cub mini require-approval --agent` writes keep the key, with the record, out of the agent's reach.
+- **The key** is made on your machine, in `~/.confighub/agent-changes/signing/`, the first time it is needed. Whoever can read the key, or run the hook, can make a record again and sign it. The settings that `cub agent require-approval --agent` writes keep the key, with the record, out of the agent's reach.
 - **What a check on this machine cannot show.** Three alterations leave nothing on the machine to compare with, so `--verify` cannot name them:
   - the folder's whole record removed, with its list of signatures;
   - the latest turn taken out of the record together with its signatures and its lines in the list;
