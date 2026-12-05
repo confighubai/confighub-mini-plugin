@@ -8,7 +8,7 @@ For example, a team might start every API with a ten-second request limit. If th
 
 The words on this page, such as *hub*, *base* and *change order*, are explained in [the glossary](README.md#words).
 
-**Connecting an app** is running `cub mini adopt FOLDER`: it reads the app's settings files, such as `.env`, `.env.staging` and `.env.production`, and keeps a base, a staging copy and a production copy of them in the hub, without changing your files. A starter's **version** is the number in its own file, and is counted apart from the hub's revisions.
+**Connecting an app** is running `cub repo adopt FOLDER`: it reads the app's settings files, such as `.env`, `.env.staging` and `.env.production`, and keeps a base, a staging copy and a production copy of them in the hub, without changing your files. A starter's **version** is the number in its own file, and is counted apart from the hub's revisions.
 
 ## What a starter is
 
@@ -55,7 +55,7 @@ A starter holds no program, no template and no expression: what it sets is writt
 | `wires` | `approval: live`, always. A starter for a provider adds `reader: live`, a key that can only read production, and `delivery: {addon: NAME, target: TARGET}`, the cub plugin that delivers and the provider's environment it delivers to, such as `production`. |
 | `after` | Optional: one starter, written as a list of one, such as `[web]`, whose settings this one's go on top of. Where both set a value, this one's wins. |
 
-`cub mini adopt` refuses a file that breaks a rule before it writes anything, and names the rule it breaks: a setting without a reason, a setting it does not own, or a default that looks like a password, for example.
+`cub repo adopt` refuses a file that breaks a rule before it writes anything, and names the rule it breaks: a setting without a reason, a setting it does not own, or a default that looks like a password, for example.
 
 ## Where the idea comes from
 
@@ -67,16 +67,16 @@ Starters borrow their main ideas from [Spring Boot](https://spring.io/projects/s
 | Auto-configuration applies only when its conditions hold, such as a class being on the classpath | `looks_for`: the files a folder must have for the starter to fit |
 | Back-off: a bean or property you define yourself wins over the default | Your values win: a value you already set is never replaced |
 | Ordering between auto-configurations (`@AutoConfigureAfter`) | `after:`, the starters this one comes after |
-| The condition evaluation report, which says why each auto-configuration did or did not apply | `cub mini adopt` lists every starter it considered and why each one did or did not fit |
+| The condition evaluation report, which says why each auto-configuration did or did not apply | `cub repo adopt` lists every starter it considered and why each one did or did not fit |
 | Configuration properties under a prefix, each one described | `owns:`, the prefix of the settings a starter may set, and a reason for each value |
 
 Two things are different. Spring Boot applies its auto-configuration every time an app starts; a starter writes its settings once, when you connect the app, and after that the hub holds them, so a new version of the starter comes to an app as a proposal, never as a rewrite. And because production's copy changes only when a person approves it, a starter can set up production's settings but cannot change them on its own.
 
 ## Switch starters on
 
-`cub mini adopt` uses starters only when you switch them on, with the environment variable `CUB_MINI_STARTERS=on`, or when your hub already keeps starters in a Space named `starters`. Otherwise it connects an app as [an app you already have](journeys/existing-app.md) shows.
+`cub repo adopt` uses starters only when you switch them on, with the environment variable `CUB_MINI_STARTERS=on`, or when your hub already keeps starters in a Space named `starters`. Otherwise it connects an app as [an app you already have](journeys/existing-app.md) shows.
 
-The package includes these starters: `web`, for a small web service with a `.env`, `app.env` or compose file; `vercel`, for an app on Vercel; [`nextjs-vercel`](#nextjs-on-vercel), for a Next.js app on Vercel; [`rails-fly`](rails-on-fly.md), for Rails on Fly; `parameter-store`, for an app that reads AWS Parameter Store; `daytona`, for an experiment run in a disposable Daytona sandbox and brought back for review; `kustomize-argocd` and `kustomize-flux`, for a Kustomize repository that Argo CD or Flux deploys; `temporal-worker`, for a Temporal worker, which uses a stand-in by default and the real service with `--live`; and `unikraft`, for an app on Unikraft, which likewise uses a stand-in by default and the real service with `--live`. The `vercel` and `parameter-store` starters can deliver to a real Vercel project or AWS account you sign in to, chosen with `cub mini adopt APP --live`, or, with no account, to a stand-in: a small program in the package that answers as Vercel or AWS would and keeps the settings in a local file. Published packages have delivered to a real Vercel Hobby project and delivered an approved shared-hub revision to a real AWS Parameter Store test parameter. The `daytona` starter can be rehearsed on your computer with no Daytona account. Each one's walkthrough says which path it shows.
+The package includes these starters: `web`, for a small web service with a `.env`, `app.env` or compose file; `vercel`, for an app on Vercel; [`nextjs-vercel`](#nextjs-on-vercel), for a Next.js app on Vercel; [`rails-fly`](rails-on-fly.md), for Rails on Fly; `parameter-store`, for an app that reads AWS Parameter Store; `daytona`, for an experiment run in a disposable Daytona sandbox and brought back for review; `kustomize-argocd` and `kustomize-flux`, for a Kustomize repository that Argo CD or Flux deploys; `temporal-worker`, for a Temporal worker, which uses a stand-in by default and the real service with `--live`; and `unikraft`, for an app on Unikraft, which likewise uses a stand-in by default and the real service with `--live`. The `vercel` and `parameter-store` starters can deliver to a real Vercel project or AWS account you sign in to, chosen with `cub repo adopt APP --live`, or, with no account, to a stand-in: a small program in the package that answers as Vercel or AWS would and keeps the settings in a local file. Published packages have delivered to a real Vercel Hobby project and delivered an approved shared-hub revision to a real AWS Parameter Store test parameter. The `daytona` starter can be rehearsed on your computer with no Daytona account. Each one's walkthrough says which path it shows.
 
 In a terminal, with `MINI` the folder of the unpacked package, such as `~/.confighub/mini/confighub-mini-VERSION-OS-ARCH`:
 
@@ -85,11 +85,11 @@ export PATH="$MINI/bin:$PATH"
 export CUB_MINI_STARTERS=on
 ```
 
-The steps below also need a hub. If none is running, start one with `cub mini install` ([install the local hub](install-mini.md)). The first `cub mini adopt` with starters on puts the package's starters into your hub, as version 1, and prints the one line that approves them, which is yours to run, not an agent's, even when an agent ran the adopt; until you run it, adopt uses the package's own files. After that the hub is where adopt reads starters from, and no folder is needed. To switch starters off again, `unset CUB_MINI_STARTERS`, and delete the Component's two Spaces and the Component with `cub space delete starters-approved --recursive`, `cub space delete starters-base --recursive` and `cub component delete starters`; apps you connected keep the settings they have.
+The steps below also need a hub. If none is running, start one with `cub local start` ([install the local hub](install-mini.md)). The first `cub repo adopt` with starters on puts the package's starters into your hub, as version 1, and prints the one line that approves them, which is yours to run, not an agent's, even when an agent ran the adopt; until you run it, adopt uses the package's own files. After that the hub is where adopt reads starters from, and no folder is needed. To switch starters off again, `unset CUB_MINI_STARTERS`, and delete the Component's two Spaces and the Component with `cub space delete starters-approved --recursive`, `cub space delete starters-base --recursive` and `cub component delete starters`; apps you connected keep the settings they have.
 
 ## Next.js on Vercel
 
-Start with a Next.js app that has `next` in its package dependencies, a `.env.production` file for the settings you want ConfigHub to manage, and a linked Vercel project. Export `CUB_MINI_STARTERS=on`, then run `cub mini adopt APP --live`. Check that the plan selects `nextjs-vercel` after `vercel`. The starter adds the telemetry setting and its reason wherever you left that setting open.
+Start with a Next.js app that has `next` in its package dependencies, a `.env.production` file for the settings you want ConfigHub to manage, and a linked Vercel project. Export `CUB_MINI_STARTERS=on`, then run `cub repo adopt APP --live`. Check that the plan selects `nextjs-vercel` after `vercel`. The starter adds the telemetry setting and its reason wherever you left that setting open.
 
 Use the [Next.js guide](nextjs-on-vercel.md) to run a Vercel Preview and leave `APP-live/connect` for owner approval.
 
@@ -97,9 +97,9 @@ In the [Rails on Fly guide](rails-on-fly.md), two staging apps take one change. 
 
 ## What connecting an app shows
 
-Pick the walkthrough for your app. Each shows the exact commands and its Testing section says what was verified, including which paths used a shared hub or reached a real service: [web](../examples/walkthroughs/starter-web.md), [vercel](../examples/walkthroughs/starter-vercel.md), [parameter-store](../examples/walkthroughs/starter-parameter-store.md), [kustomize-argocd](../examples/walkthroughs/starter-kustomize-argocd.md), [kustomize-flux](../examples/walkthroughs/starter-kustomize-flux.md) and [daytona](../examples/walkthroughs/starter-daytona.md); there are also walkthroughs for [Temporal worker](../examples/walkthroughs/starter-temporal-worker.md) and [Unikraft](../examples/walkthroughs/starter-unikraft.md). For pairing coding agents directly with GitOps and fleet controllers via repo-level `.claude/settings.json`, `AGENTS.md`, skills, and MCP servers, see the [AI for Flux](../examples/walkthroughs/starter-flux-ai.md), [AI for Argo CD](../examples/walkthroughs/starter-argocd-ai.md), and [AI for Sveltos fleets](../examples/walkthroughs/starter-sveltos-ai.md) starter packs. Daytona shows how to run your own app in your sandbox with staging's settings, and how to bring a sandbox proposal to a shared hub for review. Unikraft shows how to connect the service your app already runs as. The Temporal worker walkthrough verifies delivery locally. This section explains what `cub mini adopt` prints when starters are on.
+Pick the walkthrough for your app. Each shows the exact commands and its Testing section says what was verified, including which paths used a shared hub or reached a real service: [web](../examples/walkthroughs/starter-web.md), [vercel](../examples/walkthroughs/starter-vercel.md), [parameter-store](../examples/walkthroughs/starter-parameter-store.md), [kustomize-argocd](../examples/walkthroughs/starter-kustomize-argocd.md), [kustomize-flux](../examples/walkthroughs/starter-kustomize-flux.md) and [daytona](../examples/walkthroughs/starter-daytona.md); there are also walkthroughs for [Temporal worker](../examples/walkthroughs/starter-temporal-worker.md) and [Unikraft](../examples/walkthroughs/starter-unikraft.md). For pairing coding agents directly with GitOps and fleet controllers via repo-level `.claude/settings.json`, `AGENTS.md`, skills, and MCP servers, see the [AI for Flux](../examples/walkthroughs/starter-flux-ai.md), [AI for Argo CD](../examples/walkthroughs/starter-argocd-ai.md), and [AI for Sveltos fleets](../examples/walkthroughs/starter-sveltos-ai.md) starter packs. Daytona shows how to run your own app in your sandbox with staging's settings, and how to bring a sandbox proposal to a shared hub for review. Unikraft shows how to connect the service your app already runs as. The Temporal worker walkthrough verifies delivery locally. This section explains what `cub repo adopt` prints when starters are on.
 
-**Which starter fits, and why.** `cub mini adopt FOLDER --dry-run` starts with each starter it considered, and the first test that did not hold, much as Spring Boot's condition report does:
+**Which starter fits, and why.** `cub repo adopt FOLDER --dry-run` starts with each starter it considered, and the first test that did not hold, much as Spring Boot's condition report does:
 
 ```
 Starters considered: 5, each with the first test that did not hold, or why it was chosen.
@@ -127,9 +127,9 @@ Starter: web (version 1, web.yaml): A small web service whose settings are in a 
 
 For an app that a provider runs, such as Vercel, the `Wires` lines also say how production is delivered: a change order, such as `shop-live/connect`, that you approve before anything is delivered; a reader key that can read production and nothing else; and the cub plugin that delivers the revision you approved with that key, and writes a receipt naming it.
 
-The `web` starter is the one `cub mini adopt` has always used, written as a starter file. The hub keeps its settings in the Unit `pattern-web/web-service`, which the output calls a starter pattern, and the app's copies are made from it.
+The `web` starter is the one `cub repo adopt` has always used, written as a starter file. The hub keeps its settings in the Unit `pattern-web/web-service`, which the output calls a starter pattern, and the app's copies are made from it.
 
-**What the hub holds afterwards.** `cub mini receipts APP --setup` shows each setting, who set it, and why:
+**What the hub holds afterwards.** `cub repo receipts APP --setup` shows each setting, who set it, and why:
 
 ```
   Starter: web, version 1, connected menu; its defaults are kept in pattern-web/web-service, which the app is made from.
@@ -153,20 +153,20 @@ After a starter has written its settings, they belong to you and your team, to c
 
 A starter file on one person's machine is easy to change by accident, and each person may have a different copy. You can keep it in the hub instead, so that everyone connects apps with the same one, and each version of it is one you approved.
 
-1. Switch starters on with `export CUB_MINI_STARTERS=on` and run `cub mini adopt` once, as [above](#switch-starters-on) says. The hub then keeps the starters the way ConfigHub keeps an app: a Component `starters`, whose base, the Space `starters-base`, is where a version is proposed, and whose approved Variant, the Space `starters-approved`, is where a version waits for your approval and is read from. The rule `workflows/starters-approved-approval` names you as the approver, and the package's starters are there as version 1. Approve them with the line adopt printed, which looks like this:
+1. Switch starters on with `export CUB_MINI_STARTERS=on` and run `cub repo adopt` once, as [above](#switch-starters-on) says. The hub then keeps the starters the way ConfigHub keeps an app: a Component `starters`, whose base, the Space `starters-base`, is where a version is proposed, and whose approved Variant, the Space `starters-approved`, is where a version waits for your approval and is read from. The rule `workflows/starters-approved-approval` names you as the approver, and the package's starters are there as version 1. Approve them with the line adopt printed, which looks like this:
 
    ```bash
    cub variant approve starters-approved --all --note "Read them"
    ```
 
-   It prints `Recorded pass Approval attestation … in starters`. An attestation is ConfigHub's record of an approval: who gave it, with the note, for which revision. From now on, `cub mini adopt` uses the starters the hub holds and needs no folder.
+   It prints `Recorded pass Approval attestation … in starters`. An attestation is ConfigHub's record of an approval: who gave it, with the note, for which revision. From now on, `cub repo adopt` uses the starters the hub holds and needs no folder.
 
 2. Put your team's starter in the hub. Write `team-api.yaml` anywhere, as above, then three ordinary `cub` commands: put the file in as a Unit of data, propose it as version 1 with a change order, and approve it:
 
    ```bash
    cub unit create --space starters-base team-api team-api.yaml --toolchain AppConfig/YAML --change-desc "The team's starter for its APIs, version 1"
    cub changeorder create --space starters-base team-api-v1 --in-scope-space starters-approved --change-workflow workflows/starters-approved-approval --description "Version 1 of the team-api starter"
-   cub mini approve starters-base/team-api-v1 --note "Read it: the team's settings for an API"
+   cub inbox approve starters-base/team-api-v1 --note "Read it: the team's settings for an API"
    ```
 
    The starter is kept as data, so one default and its reason can be read, changed and asked about with `cub`: `cub unit list --space starters-approved --where-data "defaults.*.key = 'API_TIMEOUT_SECONDS'"` names the starters that set that key.
@@ -178,7 +178,7 @@ A starter file on one person's machine is easy to change by accident, and each p
    printf '{"name":"orders","version":"1.0.0"}\n' > orders/package.json
    printf 'LOG_LEVEL=warn\nAPI_CACHE_SECONDS=30\n' > orders/.env
    printf 'LOG_LEVEL=error\n' > orders/.env.production
-   cub mini adopt orders
+   cub repo adopt orders
    ```
 
    ```
@@ -198,7 +198,7 @@ A starter file on one person's machine is easy to change by accident, and each p
    …
    ```
 
-   The starter came from the hub: its version 1 is a revision of the Unit `starters-approved/team-api`. Both starters set settings here, as [two starters on one app](#two-starters-on-one-app) explains; `web` left the log level alone in the base and in production. The `admin@local.confighub.dev` it names is the sign-in that `cub mini install` makes for you. Approve production's settings with `cub mini approve orders-base/adopt`.
+   The starter came from the hub: its version 1 is a revision of the Unit `starters-approved/team-api`. Both starters set settings here, as [two starters on one app](#two-starters-on-one-app) explains; `web` left the log level alone in the base and in production. The `admin@local.confighub.dev` it names is the sign-in that `cub local start` makes for you. Approve production's settings with `cub inbox approve orders-base/adopt`.
 
 ### How a team's fixes become the next version
 
@@ -213,7 +213,7 @@ Say the team finds that every API should refuse a request larger than 64 KiB. So
 ```bash
 cub unit update --space starters-base team-api team-api-v2.yaml --change-desc "Version 2: a limit on request size"
 cub changeorder create --space starters-base team-api-v2 --in-scope-space starters-approved --change-workflow workflows/starters-approved-approval --description "Version 2 of the team-api starter"
-cub mini approve starters-base/team-api-v2 --note "Read it: every API should refuse oversized requests"
+cub inbox approve starters-base/team-api-v2 --note "Read it: every API should refuse oversized requests"
 ```
 
 To change one default that exists, with its reason, one command is enough, because the starter is data: `cub function set --space starters-base --unit team-api --toolchain AppConfig/YAML --change-desc WHY -- set-yq '.version = 2 | (.defaults[] | select(.key == "API_TIMEOUT_SECONDS") | .value) = "5"'`. Then the change order and approval are the same two lines. The approval promotes it into `starters-approved`, the way a change to an app goes from staging to production.
@@ -229,22 +229,22 @@ Starter: team-api (version 2, starters-approved/team-api revision 4): One of the
 …
 ```
 
-**An app connected earlier takes version 2 and keeps its own values.** Running `cub mini adopt orders` again offers it the new version. The new setting is in the second Unit already, written when `billing` was connected, so `orders` is told only that it holds version 2:
+**An app connected earlier takes version 2 and keeps its own values.** Running `cub repo adopt orders` again offers it the new version. The new setting is in the second Unit already, written when `billing` was connected, so `orders` is told only that it holds version 2:
 
 ```
 Starter: orders was connected with web, version 1, beneath team-api, already; it writes nothing for web.
 Starter: team-api, version 2, is newer than version 1, which orders was connected with. It writes once, in pattern-team-api/team-api-service, what version 2 changes where the Unit still holds the starter's earlier value, and changes no value anyone else set.
-  pattern-team-api/team-api-service now holds version 2. orders takes it by cub mini upgrade pattern-team-api/team-api-service --change-desc WHY, which keeps every value set by a person; staging then by cub mini promote orders-staging, and live by a change order you approve.
+  pattern-team-api/team-api-service now holds version 2. orders takes it by cub repo upgrade pattern-team-api/team-api-service --change-desc WHY, which keeps every value set by a person; staging then by cub repo promote orders-staging, and live by a change order you approve.
 ```
 
 Two Units are involved. `starters-approved/team-api` holds the starter file. `pattern-team-api/team-api-service` holds the settings the starter gives, and every app the starter connects is made from it. Version 2 wrote its new setting into the second when `billing` was connected; the output ends with the commands that bring it to the app. `WHY` stands for your reason. Run them:
 
 ```bash
-cub mini upgrade pattern-team-api/team-api-service --change-desc "orders takes version 2 of the team's starter"
-cub mini promote orders-staging --change-desc "Staging takes version 2"
+cub repo upgrade pattern-team-api/team-api-service --change-desc "orders takes version 2 of the team's starter"
+cub repo promote orders-staging --change-desc "Staging takes version 2"
 ```
 
-The base and staging of `orders` now have the new limit. Its own `API_CACHE_SECONDS=30` is still 30. Production gets the new limit only through a change order you approve, as every change to production does; `cub mini receipts orders --setup` names the command that makes it.
+The base and staging of `orders` now have the new limit. Its own `API_CACHE_SECONDS=30` is still 30. Production gets the new limit only through a change order you approve, as every change to production does; `cub repo receipts orders --setup` names the command that makes it.
 
 **Which app is on which version.** ConfigHub calls each connected app a Component, and records on it the starters it was connected with. One command lists them:
 
@@ -263,12 +263,12 @@ Both apps are on version 2 of `team-api`, which is a revision of the Unit `start
 **Every app at once.** With many apps made from the starter, one command takes the version through all of them: each app's base takes it, each app's staging takes it at once, and each app's production gets a change order of its own, behind that app's own approval.
 
 ```bash
-cub mini upgrade pattern-team-api/team-api-service --change-desc "Take version 2 everywhere" --fleet
+cub repo upgrade pattern-team-api/team-api-service --change-desc "Take version 2 everywhere" --fleet
 ```
 
-Each app keeps the values it set itself. `cub mini waiting` lists each production order, and approving one reaches that app and no other.
+Each app keeps the values it set itself. `cub inbox list` lists each production order, and approving one reaches that app and no other.
 
-**Which apps are behind.** `cub mini receipts APP --setup` says which apps use the starter at which version, which keys each sets itself, and which are behind the newest version you approved.
+**Which apps are behind.** `cub repo receipts APP --setup` says which apps use the starter at which version, which keys each sets itself, and which are behind the newest version you approved.
 
 ## Two starters on one app
 
@@ -300,7 +300,7 @@ The package's own Vercel and Parameter Store cub plugins are built the same way,
 
 For a short guide from the first YAML to a runnable check, see [write and check a starter](write-a-starter.md).
 
-The package has a kit for a starter's author, `$MINI/examples/starter-check`, which needs Python 3, with a worked example for Netlify in `example-provider`: a starter and a cub plugin written in POSIX shell, run against a stand-in. The check reads a starter file as `cub mini adopt` does, tries it on made-up app folders with and without each thing it looks for, and then, on a hub of its own, checks the promises above: it keeps every value a person set, writes once, and changes no value when a newer version arrives. For a starter with a cub plugin beside it, it also runs the cub plugin's three commands. Last, it breaks each promise on purpose and checks that it notices.
+The package has a kit for a starter's author, `$MINI/examples/starter-check`, which needs Python 3, with a worked example for Netlify in `example-provider`: a starter and a cub plugin written in POSIX shell, run against a stand-in. The check reads a starter file as `cub repo adopt` does, tries it on made-up app folders with and without each thing it looks for, and then, on a hub of its own, checks the promises above: it keeps every value a person set, writes once, and changes no value when a newer version arrives. For a starter with a cub plugin beside it, it also runs the cub plugin's three commands. Last, it breaks each promise on purpose and checks that it notices.
 
 ```bash
 cd "$MINI"
@@ -317,7 +317,7 @@ examples/starter-check/check examples/starter-check/example-provider/netlify.yam
 …
 3. The contract, on a hub of the check's own
   pass  a first app is connected with the starter, which writes its defaults into the hub
-  pass  cub mini adopt connects the stand-in app with the starter
+  pass  cub repo adopt connects the stand-in app with the starter
   pass  connecting keeps every value a person set in the app's files
 …
 4. The add-on netlify: its three commands, against its stand-in, read with the reader key adopt made
@@ -338,11 +338,11 @@ It starts a hub of its own and removes it at the end. "The contract" in its outp
 
 - Starters are an experiment. They are off by default, and the format may change in a later release.
 - A starter looks for files, file name patterns, keys in a file, a provider's link, or an Argo CD or Flux source. A new kind of thing to look for, or a way of delivering other than a cub plugin, Argo CD or Flux, needs a change in the local hub.
-- A starter reads an app's settings only from the files `cub mini adopt` reads: `.env` and its staging and production files, `app.env`, a compose file's environment, `.env.example`, and Terraform var files.
+- A starter reads an app's settings only from the files `cub repo adopt` reads: `.env` and its staging and production files, `app.env`, a compose file's environment, `.env.example`, and Terraform var files.
 - The Vercel and Parameter Store cub plugins deliver to a real account only when you choose `--live`, with your own sign-in taken from your environment. The walkthroughs show the stand-in path, which needs no account, and the Vercel walkthrough also shows a real Hobby project. The [Parameter Store walkthrough](../examples/walkthroughs/starter-parameter-store.md#testing) records the packaged shared-hub delivery and AWS readback.
 
 ## Undo it
 
 - **Switch starters off:** `unset CUB_MINI_STARTERS`, and the Component's Spaces (`cub space delete starters-approved --recursive`, `cub space delete starters-base --recursive`, `cub component delete starters`) if the hub keeps starters. Apps already connected keep their settings.
-- **Change a setting a starter gave:** change it like any other, for example `cub mini set APP KEY=VALUE --change-desc "WHY"`. The starter never sets it again.
-- **Disconnect an app:** your files were never changed. `cub mini copy APP --to-dir DIR` writes the hub's copies out as plain files, with the reason for each value. Every way out is in [going back](journeys/going-back.md).
+- **Change a setting a starter gave:** change it like any other, for example `cub repo set APP KEY=VALUE --change-desc "WHY"`. The starter never sets it again.
+- **Disconnect an app:** your files were never changed. `cub local copy APP --to-dir DIR` writes the hub's copies out as plain files, with the reason for each value. Every way out is in [going back](journeys/going-back.md).

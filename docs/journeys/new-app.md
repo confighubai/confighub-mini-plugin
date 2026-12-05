@@ -31,11 +31,11 @@ Ask Claude for changes in plain words:
    ```
    `staging` and `live` stay untouched while you inspect the local preview URL.
 2. **Promote to staging & propose for production:**
-   Ask Claude to make the change the shared default (or edit files normally—Claude uploads via `cub mini upload`).
+   Ask Claude to make the change the shared default (or edit files normally—Claude uploads via `cub repo upload`).
    - **`staging`** takes shared changes immediately (unless `.env.staging` overrides that key).
-   - **`live` (production)** waits until you run `cub mini approve` in your own terminal (`cub mini waiting` lists pending orders).
+   - **`live` (production)** waits until you run `cub inbox approve` in your own terminal (`cub inbox list` lists pending orders).
    - **Overrides win:** Any key set explicitly in `.env.production` stays production’s own unless `.env.production` itself is updated.
-   - **Refusals are remembered:** `cub mini refuse APP-base/ORDER --reason "WHY"` blocks the change and warns future agent sessions why that value was rejected.
+   - **Refusals are remembered:** `cub inbox refuse APP-base/ORDER --reason "WHY"` blocks the change and warns future agent sessions why that value was rejected.
 
 ## A second app from the first
 
@@ -49,9 +49,9 @@ mkdir catalog && cd catalog && git init -q && claude
 
 Ask **“Build a small catalog service using greeter’s ConfigHub setup. Let it inherit the greeting. Run catalog with its staging settings and show me the response.”** Look for the same greeting the greeter served.
 
-- Claude runs `cub mini adopt catalog --pattern greeter`.
+- Claude runs `cub repo adopt catalog --pattern greeter`.
 - `catalog` inherits `greeter`’s shared settings and reasons immediately in staging, keeps its own app-specific settings separate, and requires its own production approval.
-- Later improvements on `greeter` can flow to `catalog` via `cub mini upgrade greeter-base/app` ([walkthrough with every command](../../examples/walkthroughs/story-18-dev-intent.md)).
+- Later improvements on `greeter` can flow to `catalog` via `cub repo upgrade greeter-base/app` ([walkthrough with every command](../../examples/walkthroughs/story-18-dev-intent.md)).
 
 If you already have the catalog app and a settings file such as `.env`, open that folder and run `cub local start-from greeter` (or `cub repo adopt . --pattern greeter`) to link it. In an empty folder, use the request above to build the app first.
 
@@ -65,17 +65,17 @@ Once your app works locally, connect a real host target—no clicking through fi
 - **Unikraft Cloud:** [Unikraft walkthrough](../../examples/walkthroughs/starter-unikraft.md)
 - **Kubernetes / Argo CD / Flux:** [GitOps app guide](gitops-app.md)
 
-**Need to go back?** Run `confighub mini undo` to revert only config edits while leaving your code untouched, refuse any pending production change with `cub mini refuse`, or export plain files and remove ConfigHub anytime ([Going back](going-back.md)).
+**Need to go back?** Run `confighub mini undo` to revert only config edits while leaving your code untouched, refuse any pending production change with `cub inbox refuse`, or export plain files and remove ConfigHub anytime ([Going back](going-back.md)).
 
 ## What it takes & what you have
 
 - **Download & permissions:** First use downloads the local hub (~300 MB on disk, ~70 MB RAM; [details](../install-mini.md#the-current-release)) into `~/.confighub/mini` and runs ConfigHub + PostgreSQL on `127.0.0.1` only (**no Docker, no account**). Setup writes `.claude/settings.local.json` (auto-excluded from Git) to bind the staging-only key, enable Claude Code’s sandbox (`autoAllowBashIfSandboxed: true`), and deny agent reads of `~/.confighub/keys`.
-- **Files vs. hub after approval:** Your repo’s `.env` stays untouched when you approve production changes; use `cub mini pull` if you want to write the approved hub copy back to files. Both **approval** (`cub mini approve BASE/ORDER`) and **delivery** (`cub mini deliver`) to Vercel, Fly, Heroku, or Unikraft are person steps in your own terminal, and rolling back production is also approval-gated.
+- **Files vs. hub after approval:** Your repo’s `.env` stays untouched when you approve production changes; use `cub secret pull` if you want to write the approved hub copy back to files. Both **approval** (`cub inbox approve BASE/ORDER`) and **delivery** (`cub repo deliver`) to Vercel, Fly, Heroku, or Unikraft are person steps in your own terminal, and rolling back production is also approval-gated.
 - **Connecting real deployment:** Local setup prepares hub copies and local runs; connect delivery when deploying to a cloud host, VM, or cluster ([where the app runs](../agent-workflow.md#where-the-app-runs) · [verify live state](../approvals.md#verify-the-result)).
 
 **Inspect anytime:**
 - In Claude Code: `/confighub:why GREETING` (every change, prompt, and agent rationale).
-- In Terminal: `cub mini receipts APP-live` (who changed, why, who approved) or `cub mini receipts APP --setup`.
+- In Terminal: `cub repo receipts APP-live` (who changed, why, who approved) or `cub repo receipts APP --setup`.
 
 Next steps: [Your first hour](../../examples/walkthroughs/story-13-first-hour.md) · [`cub mini` tour](../../examples/walkthroughs/tool-cub-mini.md) · [Add Postgres/Redis/S3](../from-plugin-to-confighub.md#a-service-the-app-needs) · [Live secrets agents can't read](../from-plugin-to-confighub.md#a-secret-for-live-that-no-agent-can-read) · [Move to a shared team hub](../from-plugin-to-confighub.md#step-3-your-organizations-confighub) · [Going back / recovery](going-back.md) · [Glossary](../README.md#words).
 
@@ -86,9 +86,9 @@ Next steps: [Your first hour](../../examples/walkthroughs/story-13-first-hour.md
 
 1. Writes the app and `.env` (shared), `.env.staging`, and `.env.production`.
 2. Runs `confighub mini get` if no local hub is running (verifies release checksums, starts the hub on loopback, signs `cub` in; auto-start in other folders stays off unless you enable it).
-3. Runs `cub mini adopt`, creating `APP-base`, `APP-staging`, and `APP-live` plus baseline `pattern-web` rules (such as rejecting secret-shaped values in plain settings; separate from optional [starters](../starters.md)).
-4. Runs `cub mini require-approval APP --variant live --agent APP-agent --try preview`, creating the preview slot and scoping the folder's agent key.
-5. Prints the exact `cub mini approve APP-base/adopt` command for your terminal. Until you approve, `cub mini pull`, `pull-key`, and `deploy-from-hub` refuse production delivery.
+3. Runs `cub repo adopt`, creating `APP-base`, `APP-staging`, and `APP-live` plus baseline `pattern-web` rules (such as rejecting secret-shaped values in plain settings; separate from optional [starters](../starters.md)).
+4. Runs `cub agent require-approval APP --variant live --agent APP-agent --try preview`, creating the preview slot and scoping the folder's agent key.
+5. Prints the exact `cub inbox approve APP-base/adopt` command for your terminal. Until you approve, `cub secret pull`, `pull-key`, and `deploy-from-hub` refuse production delivery.
 </details>
 
 <details>
@@ -98,7 +98,7 @@ Next steps: [Your first hour](../../examples/walkthroughs/story-13-first-hour.md
 - **Hub stopped after reboot:** Type `/confighub:staging` in Claude Code in the app folder (or ask the agent to start the hub); all data and pending orders persist.
 - **Agent wrote a bash setup script or asked for login:** Confirm the plugin is active with `claude plugin list`, start a fresh session, and include `"using ConfigHub"` in your prompt.
 - **`reads no settings adopt can find`:** Ask the agent to move configurable values into `.env` (or rename custom env files like `api.env` to `.env`).
-- **Missing value in `live`:** Shared `.env` values reach `live` only after `cub mini approve APP-base/adopt` (check `cub mini waiting`).
-- **Passwords / tokens skipped:** Use `cub mini secret set APP KEY --variant live --change-desc "WHY"` in your own terminal.
+- **Missing value in `live`:** Shared `.env` values reach `live` only after `cub inbox approve APP-base/adopt` (check `cub inbox list`).
+- **Passwords / tokens skipped:** Use `cub secret set APP KEY --variant live --change-desc "WHY"` in your own terminal.
 - **Alpine Linux:** Requires glibc; Alpine (`musl`) is unsupported ([install details](../install-mini.md)).
 </details>

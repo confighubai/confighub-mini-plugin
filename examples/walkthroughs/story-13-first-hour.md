@@ -15,10 +15,10 @@ You need: Claude Code, and an unpacked confighub mini package (from the [release
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Give the hub your settings | `cub mini adopt . --name api` | Your agent can run the same command. |
-| Put production behind approval | `cub mini require-approval api --variant live --agent bot` | "Make sure an agent cannot change this app's production settings without my say. Staging can change freely." |
+| Give the hub your settings | `cub repo adopt . --name api` | Your agent can run the same command. |
+| Put production behind approval | `cub agent require-approval api --variant live --agent bot` | "Make sure an agent cannot change this app's production settings without my say. Staging can change freely." |
 | An agent proposes a change | `cub --context bot mini upload . --component api --change-desc "Cache on for next week's sale"` (step 7) | Your agent can run the same command. |
-| Approve production | `cub mini approve api` | You approve it yourself. |
+| Approve production | `cub inbox approve api` | You approve it yourself. |
 | Read the record | `/confighub:changes` in Claude Code (step 9) | Your agent can run the same command. |
 
 Without ConfigHub: your agent changes `.env` directly, production included, and the next session has no record of why.
@@ -54,7 +54,7 @@ Claude Code, and an unpacked confighub mini package (from the [releases page](ht
    export CUB_CONFIG="$HOME/.confighub-walkthrough"
    unset CUB_CONTEXT
    "$MINI/bin/confighub-mini-app" mini install-plugin "$CUB_CONFIG" >/dev/null
-   cub mini install --name sam --use >/dev/null
+   cub local start --name sam --use >/dev/null
    ```
    The walkthrough starts this hub explicitly. It does not change your setting for starting hubs automatically.
 
@@ -68,7 +68,7 @@ Claude Code, and an unpacked confighub mini package (from the [releases page](ht
 4. One command gives them to the hub, as three copies: a base where changes are made, `api-staging`, and `api-live`, production's. His files are not changed:
    <!-- run: attach -->
    ```sh
-   cub mini adopt . --name api | sed -n 2,3p
+   cub repo adopt . --name api | sed -n 2,3p
    ```
    ```text
    ConfigHub now keeps api's settings, from .env. Your files are unchanged.
@@ -78,7 +78,7 @@ Claude Code, and an unpacked confighub mini package (from the [releases page](ht
 5. Production's starting values wait for Sam. He reads them and approves:
    <!-- run: attach-approve -->
    ```sh
-   cub mini approve api-base/adopt --note "My starting values" --yes | grep Approved
+   cub inbox approve api-base/adopt --note "My starting values" --yes | grep Approved
    ```
    ```text
    Approved api-base/adopt.
@@ -87,7 +87,7 @@ Claude Code, and an unpacked confighub mini package (from the [releases page](ht
 6. The gate: his agents get a key of their own, which can propose a change to production and cannot approve it. Claude Code sessions started in this folder from now on use that key:
    <!-- run: attach-gate -->
    ```sh
-   cub mini require-approval api --variant live --agent bot | grep 'now has a key'
+   cub agent require-approval api --variant live --agent bot | grep 'now has a key'
    ```
    ```text
    The agent, bot, now has a key of its own: a sign-in that can propose changes and cannot approve them. This cub configuration holds that key and nothing else:
@@ -98,7 +98,7 @@ Claude Code, and an unpacked confighub mini package (from the [releases page](ht
    ```sh
    printf 'PORT=3000\nCACHE=on\n' > .env
    cub --context bot mini upload . --component api --change-desc "Cache on for next week's sale" | sed -n 1,3p
-   orders=$(cub --context bot mini waiting --commands | sed -nE 's|^[[:space:]]*cub mini approve (api-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (api-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && ! cub --context bot mini approve "$orders" --yes
+   orders=$(cub --context bot mini waiting --commands | sed -nE 's|^[[:space:]]*cub inbox approve (api-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (api-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && ! cub --context bot mini approve "$orders" --yes
    ```
    ```text
    Changed the shared settings (api-base), with the reason: Cache on for next week's sale
@@ -111,7 +111,7 @@ Claude Code, and an unpacked confighub mini package (from the [releases page](ht
 8. Sam approves it himself, and production has it:
    <!-- run: approve -->
    ```sh
-   orders=$(cub mini waiting --commands | sed -nE 's|^[[:space:]]*cub mini approve (api-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (api-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub mini approve "$orders" --yes --note "The sale needs it" >/dev/null
+   orders=$(cub inbox list --commands | sed -nE 's|^[[:space:]]*cub inbox approve (api-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (api-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub inbox approve "$orders" --yes --note "The sale needs it" >/dev/null
    cub unit data --space api-live app | grep CACHE
    ```
    ```text
@@ -122,7 +122,7 @@ Claude Code, and an unpacked confighub mini package (from the [releases page](ht
 
 ### Undo it
 
-`cub mini uninstall --name sam --delete-data` removes the hub and everything in it; then delete `~/walkthrough` and `~/.confighub-walkthrough`. `claude plugin uninstall confighub@confighub` removes the Claude plugin.
+`cub local uninstall --name sam --delete-data` removes the hub and everything in it; then delete `~/walkthrough` and `~/.confighub-walkthrough`. `claude plugin uninstall confighub@confighub` removes the Claude plugin.
 
 ### What you have now
 
@@ -135,8 +135,8 @@ The full story adds the page Sam starts from, a signed download, the hub's data 
 For an AI agent asked to set this up in the person's project.
 
 - The request: "Make sure an agent cannot change this app's production settings without my say. Staging can change freely."
-- If no hub answers, ask the person to type `/confighub:staging` in the app's folder, which starts one and connects the app under the folder's name, and stop there. Otherwise, run `cub mini adopt . --name api --dry-run`, then without `--dry-run`, then `cub mini require-approval api --variant live --agent bot`.
-- End with one sentence on what the person now has. Tell them to run `cub mini waiting`, review the exact change, and approve it with `cub mini approve BASE/ORDER`, using the order ID shown there. Never approve a later change to production or use the no-order shorthand.
+- If no hub answers, ask the person to type `/confighub:staging` in the app's folder, which starts one and connects the app under the folder's name, and stop there. Otherwise, run `cub repo adopt . --name api --dry-run`, then without `--dry-run`, then `cub agent require-approval api --variant live --agent bot`.
+- End with one sentence on what the person now has. Tell them to run `cub inbox list`, review the exact change, and approve it with `cub inbox approve BASE/ORDER`, using the order ID shown there. Never approve a later change to production or use the no-order shorthand.
 - Done when `require-approval` has said that `api-live` waits for the person's approval and that the agent has a key of its own.
 
 ## Testing

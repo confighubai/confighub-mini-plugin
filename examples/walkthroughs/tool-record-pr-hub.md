@@ -6,7 +6,7 @@ budget_seconds: 180
 -->
 # Record your existing pull-request flow in a self-hosted hub with SSO
 
-For a platform team that runs Kubernetes with GitOps (Argo CD or Flux) and reviews every configuration change in pull requests. You keep Git, branch protection, CODEOWNERS, and your GitOps controllers exactly as they are. Adding `cub mini record-pr` (or three optional inputs on the [PR review GitHub Action](../../review/README.md)) records each pull request's rendered configuration diff, reasons, and GitHub approvers as an immutable `PullRequestReview` attestation in a ConfigHub hub — self-hosted in your own cluster behind your company's OIDC or SAML single sign-on (SSO), or tried first on a local hub on your laptop.
+For a platform team that runs Kubernetes with GitOps (Argo CD or Flux) and reviews every configuration change in pull requests. You keep Git, branch protection, CODEOWNERS, and your GitOps controllers exactly as they are. Adding `cub repo record-pr` (or three optional inputs on the [PR review GitHub Action](../../review/README.md)) records each pull request's rendered configuration diff, reasons, and GitHub approvers as an immutable `PullRequestReview` attestation in a ConfigHub hub — self-hosted in your own cluster behind your company's OIDC or SAML single sign-on (SSO), or tried first on a local hub on your laptop.
 
 A **hub** is a ConfigHub server and database that stores configuration, the reason for each value, and an immutable record of who approved each change.
 
@@ -18,9 +18,9 @@ You need: a GitOps repository on GitHub, and a ConfigHub hub (self-hosted in you
 |---|---|---|
 | Sign in (humans) | `cub auth login --server https://confighub.internal.example.com` (via corporate OIDC/SAML SSO) | You sign in yourself; CI uses a scoped service account token (`CONFIGHUB_PR_RECORDER_TOKEN`) granted write access only to the audit Space |
 | Create audit Space | `cub space create platform-audit` | "Create a `platform-audit` Space for recording pull request reviews." |
-| Record a PR | `cub mini record-pr --space platform-audit --repo ORG/REPO --pr 412 --base $BASE --head $HEAD --from-github` (pulls verified `APPROVED` reviewers from GitHub API via `GITHUB_TOKEN`) | "Add `hub-url`, `hub-space`, and `hub-token` inputs to our `confighubai/confighub-mini-plugin/review@v0` workflow so each PR is recorded in `platform-audit` with GitHub API approvers." |
-| Backfill recent PRs | `cub mini record-pr --space platform-audit --repo ORG/REPO --backfill 20` | "Backfill the last 20 merged configuration commits into Space `platform-audit` so audit queries work on day one." |
-| Query the audit trail | `cub mini record-pr --space platform-audit --list` | "List the pull request configuration reviews recorded in Space `platform-audit`." |
+| Record a PR | `cub repo record-pr --space platform-audit --repo ORG/REPO --pr 412 --base $BASE --head $HEAD --from-github` (pulls verified `APPROVED` reviewers from GitHub API via `GITHUB_TOKEN`) | "Add `hub-url`, `hub-space`, and `hub-token` inputs to our `confighubai/confighub-mini-plugin/review@v0` workflow so each PR is recorded in `platform-audit` with GitHub API approvers." |
+| Backfill recent PRs | `cub repo record-pr --space platform-audit --repo ORG/REPO --backfill 20` | "Backfill the last 20 merged configuration commits into Space `platform-audit` so audit queries work on day one." |
+| Query the audit trail | `cub repo record-pr --space platform-audit --list` | "List the pull request configuration reviews recorded in Space `platform-audit`." |
 
 - **Credentials stay local:** secret values in changed files or commit messages are redacted before writing to the hub.
 - **Idempotent & noise-free:** code-only PRs write nothing; re-running on the same PR and commit writes no duplicate attestation.
@@ -32,7 +32,7 @@ Without ConfigHub: audit questions ("which PR raised `ingress` replicas in `us-e
 
 ## Deeper dive
 
-The rest of this page shows the full steps to test `cub mini record-pr` on a local hub, wire it into GitHub Actions against a self-hosted hub with SSO, and verify that credentials stay out of the hub.
+The rest of this page shows the full steps to test `cub repo record-pr` on a local hub, wire it into GitHub Actions against a self-hosted hub with SSO, and verify that credentials stay out of the hub.
 
 <details>
 <summary>Show the full walkthrough</summary>
@@ -47,7 +47,7 @@ Git, and `cub` with the local hub ([install the local hub](../../docs/install-mi
 
 ### Steps
 
-1. Sign in to your self-hosted ConfigHub hub with your company's SSO (or install a local hub with `cub mini install` to test locally) and create an audit Space:
+1. Sign in to your self-hosted ConfigHub hub with your company's SSO (or install a local hub with `cub local start` to test locally) and create an audit Space:
    <!-- run: setup -->
    ```sh
    cub space create platform-audit
@@ -56,14 +56,14 @@ Git, and `cub` with the local hub ([install the local hub](../../docs/install-mi
 2. In a GitOps repository checkout, preview what would be recorded for a pull request without writing anything to the hub:
    <!-- run: dry-run -->
    ```sh
-   cub mini record-pr --space platform-audit --repo acme/gitops-fleet --pr 412 \
+   cub repo record-pr --space platform-audit --repo acme/gitops-fleet --pr 412 \
      --base main --head HEAD --author platform-bot --approved-by sec-lead,sre-oncall --dry-run
    ```
 
 3. Record the pull request review into the hub as an immutable `PullRequestReview` attestation:
    <!-- run: record -->
    ```sh
-   cub mini record-pr --space platform-audit --repo acme/gitops-fleet --pr 412 \
+   cub repo record-pr --space platform-audit --repo acme/gitops-fleet --pr 412 \
      --base main --head HEAD --author platform-bot --approved-by sec-lead,sre-oncall
    ```
 
@@ -72,7 +72,7 @@ Git, and `cub` with the local hub ([install the local hub](../../docs/install-mi
 4. Query the recorded pull requests in that Space:
    <!-- run: list -->
    ```sh
-   cub mini record-pr --space platform-audit --list
+   cub repo record-pr --space platform-audit --list
    ```
 
 5. In GitHub Actions, pass three optional inputs to the [configuration review Action](../../review/README.md):
@@ -83,11 +83,11 @@ Git, and `cub` with the local hub ([install the local hub](../../docs/install-mi
        hub-space: platform-audit
        hub-token: ${{ secrets.CONFIGHUB_PR_RECORDER_TOKEN }}
    ```
-   The Action passes `GITHUB_TOKEN` and `--from-github` so `cub mini record-pr` pulls verified `APPROVED` reviewers directly from the GitHub API (ignoring comment-only or superseded reviews). To deploy the hub in Kubernetes behind OIDC (Dex, Okta, Entra ID), see [Self-hosting the ConfigHub hub in Kubernetes (Helm)](../../docs/self-hosted-helm.md). To undo: remove those three inputs; Git and Argo CD/Flux keep working unchanged.
+   The Action passes `GITHUB_TOKEN` and `--from-github` so `cub repo record-pr` pulls verified `APPROVED` reviewers directly from the GitHub API (ignoring comment-only or superseded reviews). To deploy the hub in Kubernetes behind OIDC (Dex, Okta, Entra ID), see [Self-hosting the ConfigHub hub in Kubernetes (Helm)](../../docs/self-hosted-helm.md). To undo: remove those three inputs; Git and Argo CD/Flux keep working unchanged.
 
 ## Agent
 
-Never pass or print `CUB_TOKEN` or any secret value. When asked to check what pull requests were recorded, run `cub mini record-pr --space SPACE --list` or `cub mini record-pr ... --dry-run`. Do not create or modify audit Spaces or service accounts in a production hub unless the person explicitly asks and approves.
+Never pass or print `CUB_TOKEN` or any secret value. When asked to check what pull requests were recorded, run `cub repo record-pr --space SPACE --list` or `cub repo record-pr ... --dry-run`. Do not create or modify audit Spaces or service accounts in a production hub unless the person explicitly asks and approves.
 
 ## Testing
 
@@ -100,11 +100,11 @@ Never pass or print `CUB_TOKEN` or any secret value. When asked to check what pu
 | Planted-fault unit tests | `TestRecordPRToHubAndIdempotency` (`record-pr-duplicate`), `TestRecordPRRedactsCredentials` (`review-record-credential`), `TestRecordPRSkipsNonConfigAndDryRunWritesNothing`, `TestRecordPRBackfillRespectsLimitAndIdempotency` (`backfill-ignores-limit`), `TestRecordPRApproversFromGitHubAPI` (`record-pr-unapproved-reviewer`) |
 
 <!-- agent-task: dry-run -->
-> Show what `cub mini record-pr --dry-run` would record for the latest commit on this branch without writing anything to the hub.
-<!-- agent-check dry-run: cub mini record-pr --space platform-audit --repo acme/gitops-fleet --pr 412 --base HEAD~1 --head HEAD --dry-run | grep -q "Would record" -->
+> Show what `cub repo record-pr --dry-run` would record for the latest commit on this branch without writing anything to the hub.
+<!-- agent-check dry-run: cub repo record-pr --space platform-audit --repo acme/gitops-fleet --pr 412 --base HEAD~1 --head HEAD --dry-run | grep -q "Would record" -->
 <!-- agent-task: record -->
 > Record this pull request review into Space `platform-audit` and list the recorded pull requests.
-<!-- agent-check record: cub mini record-pr --space platform-audit --list | grep -q "acme/gitops-fleet#412" -->
+<!-- agent-check record: cub repo record-pr --space platform-audit --list | grep -q "acme/gitops-fleet#412" -->
 <!-- next-step boundary=same-tier: check pull requests against the hub | Want branch protection to block a PR whose files differ from the hub's approved copy? -->
 <!-- arms: a -->
 

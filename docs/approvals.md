@@ -29,24 +29,24 @@ In Claude Code, in the folder of the app your agents work on:
 
 1. Type `/confighub:staging`. It starts a hub and gives the app a staging and a production copy of its settings, with production behind your approval. Your agent's next sessions in the folder get a key of their own, which can change staging and only propose for production. It approves nothing: where production's first settings wait for you, it ends with the one command to approve them in a terminal of your own. It reads `.env`-style settings files (`.env`, `app.env`, `.env.staging`, `.env.production`, `.env.prod`). For other files, such as Kubernetes manifests, start the hub with `bin/confighub mini get` from the Claude plugin in a terminal, then ask in your own words: *"Make changes to production wait for my approval; agents may only propose them."*
 2. Start a new Claude Code session in the folder. From then on, every Claude Code session there runs on the agent's own key: it can propose, and it cannot approve.
-3. Ask for changes as you always have. The agent edits the files, then proposes them. At the end of its turn you see one line: *"A change to production (APP-live) waits for your approval: … To approve it: ~/.confighub/mini/confighub-mini-VERSION-OS-ARCH/bin/cub mini approve …"*. The command names the local hub's own `cub` by its full path, so it runs in a terminal as printed.
-4. In a terminal, approve it: `cub mini approve`. It shows what the change would do and asks you first. Asking stops an agent's ordinary shell, but it is not what keeps the agent out: an agent on your own sign-in could pass `--yes` or fake a terminal. What does is the key of its own from step 1, whose approval the hub refuses. Or refuse it: `cub mini refuse --reason "why"`. This updates the approved configuration. Production uses it when its deployment path reads that revision; verify the running service as described below.
+3. Ask for changes as you always have. The agent edits the files, then proposes them. At the end of its turn you see one line: *"A change to production (APP-live) waits for your approval: … To approve it: ~/.confighub/mini/confighub-mini-VERSION-OS-ARCH/bin/cub inbox approve …"*. The command names the local hub's own `cub` by its full path, so it runs in a terminal as printed.
+4. In a terminal, approve it: `cub inbox approve`. It shows what the change would do and asks you first. Asking stops an agent's ordinary shell, but it is not what keeps the agent out: an agent on your own sign-in could pass `--yes` or fake a terminal. What does is the key of its own from step 1, whose approval the hub refuses. Or refuse it: `cub inbox refuse --reason "why"`. This updates the approved configuration. Production uses it when its deployment path reads that revision; verify the running service as described below.
 
 You learn no command until the moment you need it. The steps below are the same, by hand.
 
-Several agents can propose against one app at once. Each upload makes a change order of its own that describes only its own change, two in the same second included, and `cub mini waiting` shows what each proposes apart from what promoting it would also carry. An upload proposes only what its folder changed: `.confighub-app`, which `cub mini adopt` writes and you commit with the app, notes what the files last matched in the hub, so a clone taken before other agents' uploads proposes what it changed and sets nothing of theirs back ([the app you have](from-plugin-to-confighub.md#the-app-you-have)). A copy that needs no approval, such as staging, takes the upload's changed values at once, apart from any change order still open for another copy. `cub mini upload --dry-run` says what an upload would propose, and changes nothing.
+Several agents can propose against one app at once. Each upload makes a change order of its own that describes only its own change, two in the same second included, and `cub inbox list` shows what each proposes apart from what promoting it would also carry. An upload proposes only what its folder changed: `.confighub-app`, which `cub repo adopt` writes and you commit with the app, notes what the files last matched in the hub, so a clone taken before other agents' uploads proposes what it changed and sets nothing of theirs back ([the app you have](from-plugin-to-confighub.md#the-app-you-have)). A copy that needs no approval, such as staging, takes the upload's changed values at once, apart from any change order still open for another copy. `cub repo upload --dry-run` says what an upload would propose, and changes nothing.
 
-To see a change before anyone proposes it, ask for it *"in a copy first, without touching production"*: `cub mini try APP NAME` makes a copy of staging of its own, and `cub mini try APP NAME --keep` later gives staging the change and puts it behind a change order for live, the same as an upload ([try a change in a copy first](from-plugin-to-confighub.md#try-a-change-in-a-copy-first)).
+To see a change before anyone proposes it, ask for it *"in a copy first, without touching production"*: `cub env try APP NAME` makes a copy of staging of its own, and `cub env try APP NAME --keep` later gives staging the change and puts it behind a change order for live, the same as an upload ([try a change in a copy first](from-plugin-to-confighub.md#try-a-change-in-a-copy-first)).
 
-A service the app needs works the same way. `cub mini need APP postgres` gives staging the settings of the provider registered for it at once, and proposes live's with a change order that `cub mini waiting` lists and `cub mini approve` puts in. A provider registered again with new values is proposed to live again; live keeps what you approved until then. You register the providers with `cub mini provide`: the agent's key can propose with `need`, and cannot register a provider or approve ([a service the app needs](from-plugin-to-confighub.md#a-service-the-app-needs)).
+A service the app needs works the same way. `cub repo need APP postgres` gives staging the settings of the provider registered for it at once, and proposes live's with a change order that `cub inbox list` lists and `cub inbox approve` puts in. A provider registered again with new values is proposed to live again; live keeps what you approved until then. You register the providers with `cub repo provide`: the agent's key can propose with `need`, and cannot register a provider or approve ([a service the app needs](from-plugin-to-confighub.md#a-service-the-app-needs)).
 
-A secret for live, such as a database password, is yours to set, in a terminal: `cub mini secret set APP KEY --variant live --change-desc "WHY"`, with the value read from standard input. It is kept where an agent's key has no right to read it, the app's settings name it as `KEY_FILE=/run/secrets/APP/KEY`, and `cub mini secret files` writes it where the app runs ([a secret for live](from-plugin-to-confighub.md#a-secret-for-live-that-no-agent-can-read)). An agent asked to rotate it gives you that command, and never the value. That the command needs a terminal stops an agent's ordinary shell, and is no guarantee, since an agent on your own sign-in can fake one; what holds is the agent's key, which may not read or write the secret.
+A secret for live, such as a database password, is yours to set, in a terminal: `cub secret set APP KEY --variant live --change-desc "WHY"`, with the value read from standard input. It is kept where an agent's key has no right to read it, the app's settings name it as `KEY_FILE=/run/secrets/APP/KEY`, and `cub secret files` writes it where the app runs ([a secret for live](from-plugin-to-confighub.md#a-secret-for-live-that-no-agent-can-read)). An agent asked to rotate it gives you that command, and never the value. That the command needs a terminal stops an agent's ordinary shell, and is no guarantee, since an agent on your own sign-in can fake one; what holds is the agent's key, which may not read or write the secret.
 
 ## Codex sessions on the proposal key
 
-`cub mini require-approval APP --variant live --agent bot --dir DIR` also prints a `run-codex` launcher. Start a fresh Codex CLI session with that exact launcher. An existing session started on your owner account still has owner authority.
+`cub agent require-approval APP --variant live --agent bot --dir DIR` also prints a `run-codex` launcher. Start a fresh Codex CLI session with that exact launcher. An existing session started on your owner account still has owner authority.
 
-The launcher selects the app, the proposal key and separate Codex settings, and clears inherited ConfigHub server and bearer-token overrides. It uses your existing file-based Codex login without printing or copying its contents. Native filesystem permissions keep model-run commands from your ConfigHub owner configuration and both Codex homes, while allowing app edits and use of the agent's key. Your own Codex settings and integrations stay as they were. `cub mini get` refreshes the launcher and hooks when it updates the package; restart through the launcher afterward.
+The launcher selects the app, the proposal key and separate Codex settings, and clears inherited ConfigHub server and bearer-token overrides. It uses your existing file-based Codex login without printing or copying its contents. Native filesystem permissions keep model-run commands from your ConfigHub owner configuration and both Codex homes, while allowing app edits and use of the agent's key. Your own Codex settings and integrations stay as they were. `cub local start` refreshes the launcher and hooks when it updates the package; restart through the launcher afterward.
 
 This needs native permission profiles and `--no-daemon` (it works with Codex CLI 0.163.0). Unsupported clients fail instead of starting unrestricted. Pass model options to the launcher; do not replace its sandbox or permissions. Network access is enabled without domain filtering. Browser tools, connectors and external MCP servers have separate controls. Keep approval in your owner terminal, after the proposing agent has finished; there is no approval button in the coding-agent chat.
 
@@ -78,18 +78,18 @@ Each `cub mini` command here is plain `cub` with the rest filled in ([which](cub
 3. Put the folder in the hub as the Component `api`, with its base `api-base` and a live copy `api-live`:
 
    ```bash
-   cub mini upload api --variant live --namespace shop
+   cub repo upload api --variant live --namespace shop
    ```
 
 4. Require your approval for the live copy, and make the agent a key of its own:
 
    ```bash
-   cub mini require-approval api --variant live --agent bot
+   cub agent require-approval api --variant live --agent bot
    ```
 
-   On its key the agent may change the base and each copy that takes changes at once, such as staging, and propose a change to live. It cannot write, approve or promote into live, or read a secret. That holds whatever order you put copies behind approval in. On an app with a staging copy, such as one `cub mini adopt` made, put staging behind approval later, with `cub mini require-approval APP --variant staging --agent bot`, and the agent changes staging only by a change order too; the command says it no longer can change staging at once. The command says which copies the agent may change, and `cub mini reach bot` lists, right by right, what its key reaches in the hub.
+   On its key the agent may change the base and each copy that takes changes at once, such as staging, and propose a change to live. It cannot write, approve or promote into live, or read a secret. That holds whatever order you put copies behind approval in. On an app with a staging copy, such as one `cub repo adopt` made, put staging behind approval later, with `cub agent require-approval APP --variant staging --agent bot`, and the agent changes staging only by a change order too; the command says it no longer can change staging at once. The command says which copies the agent may change, and `cub agent reach bot` lists, right by right, what its key reaches in the hub.
 
-   `--agent bot` puts the agent's key in a `cub` configuration of its own, which holds nothing of yours. It also writes the Claude Code settings that start the agent's sessions on that key, in `~/.confighub-agent-bot/claude-settings.json`. For an app that `cub mini adopt` made, it writes the same settings into the app folder's `.claude/settings.local.json` too, keeping what that file already holds. An app made with `cub mini upload`, as here, has no `.confighub-app` note in its folder until its first upload after this step, so the command changes no folder's settings and says so. The settings are the agent's sign-in, and Claude Code's sandbox keeping sessions from reading your own configuration, except the confighub mini package in it, so that they run `cub` and `cub mini` from where `cub mini get` put them, with no copy of their own. Git is told to leave the file out. The command also prints a few lines to put in the agent's `CLAUDE.md` or `AGENTS.md`, which tell the agent to propose a change rather than ask you for more access.
+   `--agent bot` puts the agent's key in a `cub` configuration of its own, which holds nothing of yours. It also writes the Claude Code settings that start the agent's sessions on that key, in `~/.confighub-agent-bot/claude-settings.json`. For an app that `cub repo adopt` made, it writes the same settings into the app folder's `.claude/settings.local.json` too, keeping what that file already holds. An app made with `cub repo upload`, as here, has no `.confighub-app` note in its folder until its first upload after this step, so the command changes no folder's settings and says so. The settings are the agent's sign-in, and Claude Code's sandbox keeping sessions from reading your own configuration, except the confighub mini package in it, so that they run `cub` and `cub mini` from where `cub local start` put them, with no copy of their own. Git is told to leave the file out. The command also prints a few lines to put in the agent's `CLAUDE.md` or `AGENTS.md`, which tell the agent to propose a change rather than ask you for more access.
 
 5. Start the agent's sessions with that settings file: `env -u CUB_CONFIG -u CUB_CONTEXT claude --settings ~/.confighub-agent-bot/claude-settings.json`, in the repository. Every session started this way runs `cub` as the agent: in one, `cub context get` shows the agent's service account, not your account. It can propose, and cannot approve. You approve in a terminal, outside any agent's reach. For agents in other worktrees or in the background, see [the next section](#several-worktrees-background-agents-and-your-own-sign-in-out-of-reach).
 
@@ -97,7 +97,7 @@ Each `cub mini` command here is plain `cub` with the rest filled in ([which](cub
 
    ```bash
    sed -i.bak 's/replicas: 2/replicas: 4/' api/api.yaml && rm api/api.yaml.bak
-   CUB_CONFIG=~/.confighub-agent-bot CUB_CONTEXT=bot cub mini upload api --change-desc "Four for the sale"
+   CUB_CONFIG=~/.confighub-agent-bot CUB_CONTEXT=bot cub repo upload api --change-desc "Four for the sale"
    ```
 
    It prints the change it made and the command that approves it:
@@ -107,7 +107,7 @@ Each `cub mini` command here is plain `cub` with the rest filled in ([which](cub
      Deployment/api/spec.replicas: 2 → 4
 
    Production keeps its current settings until you approve this change. To see the change and approve it:
-     ~/.confighub/mini/confighub-mini-VERSION-OS-ARCH/bin/cub mini approve api-base/upload-20261112-055043-twx5
+     ~/.confighub/mini/confighub-mini-VERSION-OS-ARCH/bin/cub inbox approve api-base/upload-20261112-055043-twx5
    ```
 
    If the agent tries to approve its own change, or to write `api-live`, it is refused:
@@ -119,7 +119,7 @@ Each `cub mini` command here is plain `cub` with the rest filled in ([which](cub
 7. You approve it, with a note that says why:
 
    ```bash
-   cub mini approve api-live --note "Checked: four is right for the sale"
+   cub inbox approve api-live --note "Checked: four is right for the sale"
    ```
 
    It shows what the change would do to `api-live`, asks you, and then approves and promotes it:
@@ -136,13 +136,13 @@ Each `cub mini` command here is plain `cub` with the rest filled in ([which](cub
 
    What you were shown is kept with the approval, and the promotion is refused if `api-live` changed after you read it. `api-live` now runs 4 replicas. A later change by the agent waits for an approval of its own.
 
-   To say no instead: `cub mini refuse api-live --reason "Two is enough"`. The agent can read your reason.
+   To say no instead: `cub inbox refuse api-live --reason "Two is enough"`. The agent can read your reason.
 
 ### Several worktrees, background agents, and your own sign-in out of reach
 
 The repository's `.claude/settings.local.json` stays in that folder, so a new worktree does not have it.
 
-The same settings in a file outside the repository work in any worktree. `cub mini require-approval --agent` writes this file for you too, as `claude-settings.json` beside the agent's configuration, and prints the line to start sessions with. On a shared hub on confighub.com, write it yourself, with the full paths, and put the same in the repository's `.claude/settings.local.json`:
+The same settings in a file outside the repository work in any worktree. `cub agent require-approval --agent` writes this file for you too, as `claude-settings.json` beside the agent's configuration, and prints the line to start sessions with. On a shared hub on confighub.com, write it yourself, with the full paths, and put the same in the repository's `.claude/settings.local.json`:
 
 ```json
 {
@@ -170,7 +170,7 @@ Started this way, from a folder of its own or from a new worktree, and in auto m
 
 ## On hosted ConfigHub or your own server, with cub alone
 
-These are the same steps with `cub` alone, for an app you put on a shared hub with `cub` alone. An app you copied up from the local hub with `cub mini copy --from-context` needs none of them: if production waited for your approval on your laptop, it waits on the shared hub as soon as it is copied, and the copy says so ([from your laptop to a shared hub](from-plugin-to-confighub.md#step-3-your-organizations-confighub)). If the local hub is installed, `cub mini require-approval` does steps 2 and 3 in one, against a shared hub on confighub.com too.
+These are the same steps with `cub` alone, for an app you put on a shared hub with `cub` alone. An app you copied up from the local hub with `cub local copy --from-context` needs none of them: if production waited for your approval on your laptop, it waits on the shared hub as soon as it is copied, and the copy says so ([from your laptop to a shared hub](from-plugin-to-confighub.md#step-3-your-organizations-confighub)). If the local hub is installed, `cub agent require-approval` does steps 2 and 3 in one, against a shared hub on confighub.com too.
 
 1. Create the Component, its base and its live copy, from the `api` folder made above:
 
@@ -253,7 +253,7 @@ These are the same steps with `cub` alone, for an app you put on a shared hub wi
    cub release publish api-live --revision ChangeOrder:api-base/sale-4
    ```
 
-   This sends the change to a cluster, when `api-live` is aimed at one ([GitOps over OCI](gitops-over-oci.md)). On the local hub, `cub mini promote` does the promotion and the release in one.
+   This sends the change to a cluster, when `api-live` is aimed at one ([GitOps over OCI](gitops-over-oci.md)). On the local hub, `cub repo promote` does the promotion and the release in one.
 
 An approval covers the exact revision. If the agent changes the value again, the new change waits for an approval of its own. To see who approved, when and why, run `cub attestation list --space api-base`.
 
@@ -266,19 +266,19 @@ To take the agent's access away at once, remove its rights first, then delete it
 
 The order matters. Deleting the service account alone refuses its key, but leaves its rights in place. A session it has already signed in then keeps working for up to 24 hours.
 
-On the local hub, `cub mini revoke-agent bot` does all of it.
+On the local hub, `cub agent revoke bot` does all of it.
 
 ## One agent asks another for a change
 
-On one hub, one agent can ask another for a change, and you can check the request before you approve. Each agent key that `cub mini require-approval --agent` makes may ask. The asking agent, here `launch-bot`, runs:
+On one hub, one agent can ask another for a change, and you can check the request before you approve. Each agent key that `cub agent require-approval --agent` makes may ask. The asking agent, here `launch-bot`, runs:
 
 ```
-cub mini ask notes --to settings-bot --set RATE_LIMIT_PER_MINUTE=600 --note "Please raise the request limit to 600 before Friday's launch"
+cub agent ask notes --to settings-bot --set RATE_LIMIT_PER_MINUTE=600 --note "Please raise the request limit to 600 before Friday's launch"
 ```
 
-The hub keeps the request under `launch-bot`'s own key, and the command prints its ID. `settings-bot` edits its files and proposes them with `cub mini upload notes --asked-by ID --change-desc "WHY"`. Before anything is set, the upload checks the request against the hub. It refuses, and changes nothing, unless the request was made by that key, for this app and this agent, covers every value the files change, and was neither used before nor withdrawn (`cub mini ask --withdraw ID`).
+The hub keeps the request under `launch-bot`'s own key, and the command prints its ID. `settings-bot` edits its files and proposes them with `cub repo upload notes --asked-by ID --change-desc "WHY"`. Before anything is set, the upload checks the request against the hub. It refuses, and changes nothing, unless the request was made by that key, for this app and this agent, covers every value the files change, and was neither used before nor withdrawn (`cub agent ask --withdraw ID`).
 
-`cub mini waiting` then shows who asked, who acted, the request's words, and what was checked:
+`cub inbox list` then shows who asked, who acted, the request's words, and what was checked:
 
 ```
 A change to production waits for your approval: Raise the request limit to 600 for Friday's launch, as launch-bot asked. It was made just now; its name is notes-base/upload-20261112-060407-w9c3.
@@ -291,24 +291,24 @@ A change to production waits for your approval: Raise the request limit to 600 f
 …
 ```
 
-The request was made with the asking agent's own key, and it covers the one value the change makes. An order that names a request the hub cannot back is marked `REFUSED`, with why, and `cub mini approve` does not approve it. After you approve, `cub mini receipts notes-live` keeps who asked and who proposed. This works on one hub only, and only `cub mini` checks it ([limits](limits.md)).
+The request was made with the asking agent's own key, and it covers the one value the change makes. An order that names a request the hub cannot back is marked `REFUSED`, with why, and `cub inbox approve` does not approve it. After you approve, `cub repo receipts notes-live` keeps who asked and who proposed. This works on one hub only, and only `cub mini` checks it ([limits](limits.md)).
 
 ## What you are told, and nothing else
 
 With the gate on and the agent on a key of its own, the Claude plugin tells you four things, each one line that Claude Code shows you at the end of the agent's turn and does not give the agent:
 
-- **A change is waiting for you.** The agent's turn ended with a change order not yet approved: the value from what to what, the copy it is headed for, the agent's reason, and the command that approves it. Once per change order. `cub mini waiting` lists what waits, for later.
-- **An agent is proposing again what was refused.** You refused a change order (`cub mini refuse BASE/ORDER --reason WHY`), or the hub refused the agent a write; a later change order for the same path is told once, naming the path, the refusal it repeats, and the agent. You decide. `cub mini waiting` and `cub mini approve` also mark a value you refused before, with the order it was in and your reason, so that you do not approve it by accident inside a later change.
+- **A change is waiting for you.** The agent's turn ended with a change order not yet approved: the value from what to what, the copy it is headed for, the agent's reason, and the command that approves it. Once per change order. `cub inbox list` lists what waits, for later.
+- **An agent is proposing again what was refused.** You refused a change order (`cub inbox refuse BASE/ORDER --reason WHY`), or the hub refused the agent a write; a later change order for the same path is told once, naming the path, the refusal it repeats, and the agent. You decide. `cub inbox list` and `cub inbox approve` also mark a value you refused before, with the order it was in and your reason, so that you do not approve it by accident inside a later change.
 - **What the hub kept for you**. The agent's turn ended with the hub having kept something you asked for: a value kept with its reason, so a later version will not overwrite it; a new version taken with your own values kept; the copies written out as files with their reasons; or a copy made into another hub. One line says what and where, such as "ConfigHub plugin: gpu-operator-customer took the new version and kept version 580.105.08, with its reason." It comes whether the agent ran `cub` or an app that runs it, and the first time in a week for each kind in a folder.
-- **Something elsewhere needs a hub it can reach.** One sentence from `cub mini pull-key`, `pull` or `copy` when the hub listens on this machine only and a VM or another machine needs it.
+- **Something elsewhere needs a hub it can reach.** One sentence from `cub secret pull-key`, `pull` or `copy` when the hub listens on this machine only and a VM or another machine needs it.
 
 Nothing else is said of a change within the agent's rights. Nothing is said of a change you approved, a pull, or an agent the gate stopped that did not try again. `CUB_MINI_TELL=0` turns the lines off.
 
 ## Approving from Slack
 
-Where your team asks for work in Slack, the person who approves can be told there too. A small cub plugin, `confighub-slack`, in the confighub mini package, reads what waits with `cub mini waiting -o json` and posts it in the thread where the work was asked for: what the change would do to production, the reason, who asked, which agent made it, and who may approve it, with an Approve button.
+Where your team asks for work in Slack, the person who approves can be told there too. A small cub plugin, `confighub-slack`, in the confighub mini package, reads what waits with `cub inbox list -o json` and posts it in the thread where the work was asked for: what the change would do to production, the reason, who asked, which agent made it, and who may approve it, with an Approve button.
 
-A press of Approve does not approve anything by itself. The approver is handed one command, `cub mini approve ORDER --from-slack CHANNEL/TIMESTAMP/DIGEST --yes`, to run under her own sign-in. The hub records the approval as hers, with a note that it was given from Slack and what the message showed. It refuses the command if what waits has changed since the message was posted, and the cub plugin posts what waits now. Anyone else who presses Approve is told who may approve, and the hub would refuse the command for them too. An agent that says "Priya said yes on Slack" approves nothing, since it has no approval of its own to give.
+A press of Approve does not approve anything by itself. The approver is handed one command, `cub inbox approve ORDER --from-slack CHANNEL/TIMESTAMP/DIGEST --yes`, to run under her own sign-in. The hub records the approval as hers, with a note that it was given from Slack and what the message showed. It refuses the command if what waits has changed since the message was posted, and the cub plugin posts what waits now. Anyone else who presses Approve is told who may approve, and the hub would refuse the command for them too. An agent that says "Priya said yes on Slack" approves nothing, since it has no approval of its own to give.
 
 The press does not count with nothing to run because the hub records an approval only from a person's own sign-in, and it does not know which Slack account is which person. The cub plugin holds no sign-in that can approve. [The walkthrough](../examples/walkthroughs/story-22-priya-slack.md) runs it on your computer with a Slack stand-in; it has not been run against a real Slack workspace.
 
@@ -329,9 +329,9 @@ The order of things:
 3. A pull request from that branch runs [the workflow](../approval-check/confighub-approval.yml). It compares `deploy/api` with the hub's copy of `api-live`, value by value. It then sets the status "ConfigHub: api-live" on the commit.
 4. Branch protection requires that status, so only the approved copy merges.
 
-A pull request made by hand, with values the hub has not approved, fails and names each value. For example: "Deployment/api/spec.replicas: 5 here, 2 in the hub". To make such a change, make it in the hub, have it approved, and write it out again. `cub mini copy --from-git` takes a commit's values into the hub, each with the commit's message as its reason.
+A pull request made by hand, with values the hub has not approved, fails and names each value. For example: "Deployment/api/spec.replicas: 5 here, 2 in the hub". To make such a change, make it in the hub, have it approved, and write it out again. `cub local copy --from-git` takes a commit's values into the hub, each with the commit's message as its reason.
 
-`confighub` is the Claude plugin's program, at `plugins/confighub/bin/confighub` in this repository. The workflow checks it out. Where the local hub is installed, `cub mini copy` is the same command.
+`confighub` is the Claude plugin's program, at `plugins/confighub/bin/confighub` in this repository. The workflow checks it out. Where the local hub is installed, `cub local copy` is the same command.
 
 ### Setting up the check
 

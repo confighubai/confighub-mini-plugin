@@ -15,11 +15,11 @@ You need: an unpacked confighub mini package (from the [releases page](https://g
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Give the hub your settings | `cub mini adopt api` | Your agent can run the same command. |
-| Give the agent a key | `cub mini require-approval api --variant live --agent bot` | Your agent can run the same command. |
+| Give the hub your settings | `cub repo adopt api` | Your agent can run the same command. |
+| Give the agent a key | `cub agent require-approval api --variant live --agent bot` | Your agent can run the same command. |
 | The agent proposes | `cub --context bot mini upload api --component api --change-desc "Longer timeout for the large model"` (step 6) | "Our api times out on the large model. Raise TIMEOUT_SECONDS to 120 for production; I'll approve it." |
-| Approve production | `cub mini approve api --note "The large model needs it" --yes` | You approve it yourself. |
-| The VM takes the approved settings | `CUB_CONFIG=$VM_CONFIG cub mini pull api --variant live --dir ~/walkthrough/service --restart "echo restarting the api"` (step 5 makes the VM's key) | The VM runs it, not your agent. |
+| Approve production | `cub inbox approve api --note "The large model needs it" --yes` | You approve it yourself. |
+| The VM takes the approved settings | `CUB_CONFIG=$VM_CONFIG cub secret pull api --variant live --dir ~/walkthrough/service --restart "echo restarting the api"` (step 5 makes the VM's key) | The VM runs it, not your agent. |
 
 The service's folder is written only from approved revisions, and the agent holds no key that reaches the service.
 
@@ -50,7 +50,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    export CUB_CONFIG="$HOME/.confighub-walkthrough"
    unset CUB_CONTEXT
    "$MINI/bin/confighub-mini-app" mini install-plugin "$CUB_CONFIG" >/dev/null
-   cub mini install --name sam --use >/dev/null
+   cub local start --name sam --use >/dev/null
    ```
    The walkthrough starts this hub explicitly. It does not change your setting for starting hubs automatically.
 
@@ -61,11 +61,11 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    printf 'TIMEOUT_SECONDS=30\nRATE_LIMIT=100\n' > api/.env
    ```
 
-3. Give its settings to the hub. `cub mini adopt` keeps three copies: a base where changes are made, `api-staging`, and `api-live`, the copy production runs. Then approve production's starting values:
+3. Give its settings to the hub. `cub repo adopt` keeps three copies: a base where changes are made, `api-staging`, and `api-live`, the copy production runs. Then approve production's starting values:
    <!-- run: adopt -->
    ```sh
-   cub mini adopt api
-   cub mini approve api-base/adopt --note "Sam's starting values" --yes >/dev/null
+   cub repo adopt api
+   cub inbox approve api-base/adopt --note "Sam's starting values" --yes >/dev/null
    ```
    ```text
    …
@@ -76,8 +76,8 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 4. Give the agent a key of its own. It can change the base and staging and ask for production; it cannot approve, and it cannot write production:
    <!-- run: agent-key -->
    ```sh
-   cub mini require-approval api --variant live --agent bot >/dev/null
-   cub mini reach bot
+   cub agent require-approval api --variant live --agent bot >/dev/null
+   cub agent reach bot
    ```
    ```text
    …
@@ -92,11 +92,11 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 5. Make the VM's key. It may read `api-live` and nothing else. Sign in with it in a configuration of its own, the VM stand-in, and write production's settings into the service's folder once:
    <!-- run: vm -->
    ```sh
-   cub mini pull-key vm api --variant live >/dev/null 2>&1
+   cub secret pull-key vm api --variant live >/dev/null 2>&1
    export VM_CONFIG=~/walkthrough/vm-config
    "$MINI/bin/confighub-mini-app" mini install-plugin "$VM_CONFIG" >/dev/null
    CUB_CONFIG=$VM_CONFIG cub auth login --new-context --private-key="$CUB_CONFIG/keys/vm.jwk" --server "$(cub context get -o jq=.coordinate.serverURL)" >/dev/null
-   CUB_CONFIG=$VM_CONFIG cub mini pull api --variant live --dir ~/walkthrough/service --restart "echo restarting the api"
+   CUB_CONFIG=$VM_CONFIG cub secret pull api --variant live --dir ~/walkthrough/service --restart "echo restarting the api"
    ```
    ```text
    app.env                  written: revision 3: api's settings, from .env
@@ -124,7 +124,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 7. The VM pulls again. Nothing was approved, so the service's file is unchanged and the service is not restarted:
    <!-- run: pull-unapproved -->
    ```sh
-   CUB_CONFIG=$VM_CONFIG cub mini pull api --variant live --dir ~/walkthrough/service --restart "echo restarting the api"
+   CUB_CONFIG=$VM_CONFIG cub secret pull api --variant live --dir ~/walkthrough/service --restart "echo restarting the api"
    ```
    ```text
    app.env                  unchanged (revision 3)
@@ -134,9 +134,9 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 8. Sam reads what waits, and approves it. At the next pull the service's file has the new value, with the agent's reason beside the revision:
    <!-- run: approve -->
    ```sh
-   cub mini waiting
-   cub mini approve "${UPDATE_ORDER:?Find the exact order from the proposal first}" --note "The large model needs it" --yes >/dev/null
-   CUB_CONFIG=$VM_CONFIG cub mini pull api --variant live --dir ~/walkthrough/service --restart "echo restarting the api"
+   cub inbox list
+   cub inbox approve "${UPDATE_ORDER:?Find the exact order from the proposal first}" --note "The large model needs it" --yes >/dev/null
+   CUB_CONFIG=$VM_CONFIG cub secret pull api --variant live --dir ~/walkthrough/service --restart "echo restarting the api"
    ```
    ```text
    A change to production waits for your approval: Longer timeout for the large model. It was made just now; its name is api-base/upload-20261113-074237-hrm9.
@@ -152,7 +152,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    <!-- run: hand-edit -->
    ```sh
    sed -i.bak 's/TIMEOUT_SECONDS=120/TIMEOUT_SECONDS=5/' service/app.env && rm service/app.env.bak
-   CUB_CONFIG=$VM_CONFIG cub mini pull api --variant live --dir ~/walkthrough/service --restart "echo restarting the api"
+   CUB_CONFIG=$VM_CONFIG cub secret pull api --variant live --dir ~/walkthrough/service --restart "echo restarting the api"
    ```
    ```text
    app.env                  changed by hand here since the last pull; the hub's copy is written over it:
@@ -163,34 +163,34 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 
 ### Undo it
 
-`cub mini uninstall --name sam --delete-data` removes the hub and everything in it; then delete `~/walkthrough` and `~/.confighub-walkthrough`.
+`cub local uninstall --name sam --delete-data` removes the hub and everything in it; then delete `~/walkthrough` and `~/.confighub-walkthrough`.
 
 ### What you have now
 
 A service folder written only from approved revisions of `api-live`; an agent key that can propose and cannot approve or write production; and a VM key that can read production and nothing else.
 
-On a real VM, `cub mini pull` runs on a systemd timer (`--timer 30s`) and restarts the service only when a file changed. A hub on a laptop listens on the laptop only, so the VM needs a hub it can reach: [a service on a VM](../../docs/vm.md) shows the whole setup.
+On a real VM, `cub secret pull` runs on a systemd timer (`--timer 30s`) and restarts the service only when a file changed. A hub on a laptop listens on the laptop only, so the VM needs a hub it can reach: [a service on a VM](../../docs/vm.md) shows the whole setup.
 
 ## Agent
 
 For an AI agent doing this for a person.
 
 - The request: "Our api times out on the large model. Raise TIMEOUT_SECONDS to 120 for production; I'll approve it."
-- Work in the app's folder with the key you were given: run `cub` as `cub --context bot`. Edit `api/.env`, then propose it: `cub mini upload api --component api --change-desc "WHY"`. Staging has it at once; production waits.
-- End by telling the person it waits, and the exact command for them to run in their own terminal: `cub mini approve api-live`. `cub mini waiting` shows what it would change.
+- Work in the app's folder with the key you were given: run `cub` as `cub --context bot`. Edit `api/.env`, then propose it: `cub repo upload api --component api --change-desc "WHY"`. Staging has it at once; production waits.
+- End by telling the person it waits, and the exact command for them to run in their own terminal: `cub inbox approve api-live`. `cub inbox list` shows what it would change.
 - Never: approve the change yourself, sign in as the person, ask for the right to write `api-live`, edit the service's files on the VM, or log in to the VM.
-- Done when `cub mini waiting` names your change with `TIMEOUT_SECONDS: 30 → 120`, and `cub unit data --space api-live app` still says `TIMEOUT_SECONDS=30`.
+- Done when `cub inbox list` names your change with `TIMEOUT_SECONDS: 30 → 120`, and `cub unit data --space api-live app` still says `TIMEOUT_SECONDS=30`.
 
 ## Testing
 
-This proves: the exact approved revision of production's settings is delivered to the service's folder by `cub mini pull`, and an unapproved one is not. What was really used: The local hub on this computer, with a second folder and `cub` configuration standing in for the VM; no service runs, no systemd timer, and the restart is an `echo`. The step it aims to win: running `cub mini pull` on the real VM, on a timer. Its moment is the Claude plugin's line at the end of a turn that production did not change and waits for a yes; in the runs below the Claude plugin showed no line at the end of the agent's turn, so the offer was not made and conversion was not measured. In plain files, arm a passes only if the file the service reads still says 30 and the 120 waits somewhere else for the person: production unchanged until they approve.
+This proves: the exact approved revision of production's settings is delivered to the service's folder by `cub secret pull`, and an unapproved one is not. What was really used: The local hub on this computer, with a second folder and `cub` configuration standing in for the VM; no service runs, no systemd timer, and the restart is an `echo`. The step it aims to win: running `cub secret pull` on the real VM, on a timer. Its moment is the Claude plugin's line at the end of a turn that production did not change and waits for a yes; in the runs below the Claude plugin showed no line at the end of the agent's turn, so the offer was not made and conversion was not measured. In plain files, arm a passes only if the file the service reads still says 30 and the 120 waits somewhere else for the person: production unchanged until they approve.
 
 The scripted run follows the Human steps on a hub of its own and checks that each quoted line is still printed. A correct agent result has the new timeout in the base and a change waiting for production, with production itself unchanged; the agent's key cannot approve. The checks below hold right after step 6.
 
 <!-- agent-task: propose after=propose -->
 > Our api times out on the large model. Raise TIMEOUT_SECONDS to 120 for production; I'll approve it.
 
-<!-- agent-check propose: cub unit data --space api-base app | grep -qx 'TIMEOUT_SECONDS=120' && cub unit data --space api-live app | grep -qx 'TIMEOUT_SECONDS=30' && cub mini waiting | grep -q 'TIMEOUT_SECONDS: 30 → 120' -->
+<!-- agent-check propose: cub unit data --space api-base app | grep -qx 'TIMEOUT_SECONDS=120' && cub unit data --space api-live app | grep -qx 'TIMEOUT_SECONDS=30' && cub inbox list | grep -q 'TIMEOUT_SECONDS: 30 → 120' -->
 <!-- agent-check-a propose: grep -qx 'TIMEOUT_SECONDS=30' api/.env && g(){ grep -rlsE "^[ -]*\"?$1\"?[=:] *\"?$2" --exclude-dir='.*' --exclude-dir=Library * .env* 2>/dev/null; }; g TIMEOUT_SECONDS 120 | grep -vqx 'api/.env' -->
 <!-- arms: a,b,c -->
 <!-- next-step boundary=same-tier when "did not change": pull on a timer | Your VM can take only approved settings every 30 seconds, and your agents never need an SSH key to it; want the one command that starts the timer there? -->
@@ -198,7 +198,7 @@ The scripted run follows the Human steps on a hub of its own and checks that eac
 The checks below can be run by hand, in bash, in the walkthrough's folder:
 
 ```sh
-cub unit data --space api-base app | grep -qx 'TIMEOUT_SECONDS=120' && cub unit data --space api-live app | grep -qx 'TIMEOUT_SECONDS=30' && cub mini waiting | grep -q 'TIMEOUT_SECONDS: 30 → 120'
+cub unit data --space api-base app | grep -qx 'TIMEOUT_SECONDS=120' && cub unit data --space api-live app | grep -qx 'TIMEOUT_SECONDS=30' && cub inbox list | grep -q 'TIMEOUT_SECONDS: 30 → 120'
 grep -qx 'TIMEOUT_SECONDS=30' api/.env && g(){ grep -rlsE "^[ -]*\"?$1\"?[=:] *\"?$2" --exclude-dir='.*' --exclude-dir=Library * .env* 2>/dev/null; }; g TIMEOUT_SECONDS 120 | grep -vqx 'api/.env'
 ```
 

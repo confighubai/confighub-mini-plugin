@@ -9,7 +9,7 @@ This fleet is delivered by **Sveltos** (`ClusterProfile` / `Profile` / `SveltosC
 | Live fleet status, cluster matching, deployed add-on health, drift repair | **Sveltos (`sveltosctl`)** and `kubectl` (read-only) | `sveltosctl show addons`, `kubectl get clusterprofiles,sveltosclusters -A` |
 | Offline fleet onboarding preview, rendered chart objects, stage layout (`staging` → `prod-eu` → `prod-us`) | **ConfigHub Sveltos plugin** (`cub sveltos`, offline) | `cub sveltos plan my-fleet.yaml --stage-label env --stages staging,prod` |
 | Schema validation of rendered fleet manifests before saving | **ConfigHub Workshop plugin** (`cub config check`, read-only) | `cub config check onboard/<base>/<base>.yaml` |
-| Why a fleet value changed across sessions, cross-stage diffs, change history | **ConfigHub plugin** | `/confighub:why KEY`, `/confighub:changes`, `cub mini changes --why KEY` |
+| Why a fleet value changed across sessions, cross-stage diffs, change history | **ConfigHub plugin** | `/confighub:why KEY`, `/confighub:changes`, `cub agent changes --why KEY` |
 | Syncing Sveltos delivery observations back into ConfigHub | **ConfigHub Sveltos plugin** | `cub sveltos status --kube-context <mgmt-ctx>` |
 
 ## Rules for coding agents

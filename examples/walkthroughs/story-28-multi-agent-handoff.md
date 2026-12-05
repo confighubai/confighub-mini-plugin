@@ -21,11 +21,11 @@ You need: `cub` with a local hub ([install the local hub](../../docs/install-min
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Adopt the app and issue scoped keys | `cub mini adopt . --name fx-api` then `cub mini require-approval fx-api --variant live --agent claude-dev` (repeat for `codex-ops`, `agy-oncall`) | "Adopt `fx-api` into ConfigHub and create scoped agent keys for dev, ops, and on-call." |
-| Agent 1 ships to staging | `CUB_CONTEXT=claude-dev cub mini set fx-api FX_POLL_INTERVAL_MS=1000 --variant staging --change-desc "1s live FX ticker"` | "Set `FX_POLL_INTERVAL_MS=1000` in staging with a clear reason." |
+| Adopt the app and issue scoped keys | `cub repo adopt . --name fx-api` then `cub agent require-approval fx-api --variant live --agent claude-dev` (repeat for `codex-ops`, `agy-oncall`) | "Adopt `fx-api` into ConfigHub and create scoped agent keys for dev, ops, and on-call." |
+| Agent 1 ships to staging | `CUB_CONTEXT=claude-dev cub repo set fx-api FX_POLL_INTERVAL_MS=1000 --variant staging --change-desc "1s live FX ticker"` | "Set `FX_POLL_INTERVAL_MS=1000` in staging with a clear reason." |
 | Agent 2 inspects cold and hardens | `CUB_CONTEXT=codex-ops cub revision list --space fx-api-staging app` then propose hardening to `live` | "Inspect what changed in staging, harden rate limits and cache for prod, and propose it for approval." |
 | Agent 3 fixes 2 AM incident cold | `CUB_CONTEXT=agy-oncall cub revision list --space fx-api-live app` then propose `FX_CACHE_TTL_SEC=15` | "Check `fx-api-live` history for why 429s started and propose a surgical fix without reverting the ticker or touching `FX_SPREAD_BPS`." |
-| Human approves production | `cub mini approve ORDER` (agents are refused by the hub) | You approve production yourself. |
+| Human approves production | `cub inbox approve ORDER` (agents are refused by the hub) | You approve production yourself. |
 
 Without ConfigHub: each agent only sees its own local chat transcript and static Git files, so an on-call agent at 2 AM has to guess why a setting exists or blindly revert a whole release.
 
@@ -40,25 +40,25 @@ Without ConfigHub: each agent only sees its own local chat transcript and static
 
 ### What you need
 
-A local hub (`cub mini install`) or shared hub, and an app folder with `.env` containing `FX_POLL_INTERVAL_MS=5000`, `FX_RATE_LIMIT_RPM=60`, `FX_CACHE_TTL_SEC=30`, and `FX_SPREAD_BPS=25`.
+A local hub (`cub local start`) or shared hub, and an app folder with `.env` containing `FX_POLL_INTERVAL_MS=5000`, `FX_RATE_LIMIT_RPM=60`, `FX_CACHE_TTL_SEC=30`, and `FX_SPREAD_BPS=25`.
 
 ### Steps
 
 1. Adopt `fx-api` and create three scoped agent keys:
    <!-- run: setup -->
    ```sh
-   cub mini adopt . --name fx-api
-   cub mini approve fx-api --yes
-   cub mini require-approval fx-api --variant live --agent claude-dev --try staging
-   cub mini require-approval fx-api --variant live --agent codex-ops
-   cub mini require-approval fx-api --variant live --agent agy-oncall
+   cub repo adopt . --name fx-api
+   cub inbox approve fx-api --yes
+   cub agent require-approval fx-api --variant live --agent claude-dev --try staging
+   cub agent require-approval fx-api --variant live --agent codex-ops
+   cub agent require-approval fx-api --variant live --agent agy-oncall
    ```
 
 2. As `claude-dev`, ship the 1-second ticker to staging with a reason:
    <!-- run: act1 -->
    ```sh
    CUB_CONFIG="$HOME/.confighub-agent-claude-dev" CUB_CONTEXT=claude-dev \
-     cub mini set fx-api FX_POLL_INTERVAL_MS=1000 --variant staging \
+     cub repo set fx-api FX_POLL_INTERVAL_MS=1000 --variant staging \
      --change-desc "claude-dev: 1s live FX ticker for Harbor Bank FX desk"
    ```
 
@@ -68,14 +68,14 @@ A local hub (`cub mini install`) or shared hub, and an app folder with `.env` co
    CUB_CONFIG="$HOME/.confighub-agent-codex-ops" CUB_CONTEXT=codex-ops \
      cub revision list --space fx-api-staging app
    CUB_CONFIG="$HOME/.confighub-agent-codex-ops" CUB_CONTEXT=codex-ops \
-     cub mini set fx-api FX_POLL_INTERVAL_MS=1000 FX_RATE_LIMIT_RPM=10 FX_CACHE_TTL_SEC=0 --variant live \
+     cub repo set fx-api FX_POLL_INTERVAL_MS=1000 FX_RATE_LIMIT_RPM=10 FX_CACHE_TTL_SEC=0 --variant live \
      --change-desc "codex-ops: carry 1s ticker, enforce 10 RPM per-pod vendor cap, disable stale quote cache"
    ```
 
 4. Verify that `codex-ops` cannot self-approve any waiting order, then approve the hardened release as the human owner:
    <!-- run: approve -->
    ```sh
-   cub mini approve fx-api-file-proposals/ORDER --yes
+   cub inbox approve fx-api-file-proposals/ORDER --yes
    ```
 
 5. As `agy-oncall` (2 AM cold start, zero shared chat), read `fx-api-live` history and propose the surgical forward fix `FX_CACHE_TTL_SEC=15`; approve as the human owner and confirm `FX_POLL_INTERVAL_MS=1000`, `FX_RATE_LIMIT_RPM=10`, `FX_CACHE_TTL_SEC=15`, and `FX_SPREAD_BPS=25`:
@@ -84,7 +84,7 @@ A local hub (`cub mini install`) or shared hub, and an app folder with `.env` co
    CUB_CONFIG="$HOME/.confighub-agent-agy-oncall" CUB_CONTEXT=agy-oncall \
      cub revision list --space fx-api-live app
    CUB_CONFIG="$HOME/.confighub-agent-agy-oncall" CUB_CONTEXT=agy-oncall \
-     cub mini set fx-api FX_CACHE_TTL_SEC=15 --variant live \
+     cub repo set fx-api FX_CACHE_TTL_SEC=15 --variant live \
      --change-desc "agy-oncall: fix HTTP 429s by caching vendor FX quotes 15s without reverting 1s ticker or touching FX_SPREAD_BPS"
    ```
 

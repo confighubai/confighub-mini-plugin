@@ -115,7 +115,7 @@ For an AI agent working where the Claude plugin is installed.
 - **When a command is held** because it changes production directly, nothing has run. Tell the person what you meant to change, and why.
 - **If the person asked for that change in so many words,** run the same command again; it goes ahead.
 - **Otherwise ask them,** and offer the two choices the hold names: change it directly now, or type `/confighub:staging` so production waits for their approval.
-- **Where the folder's app is kept in a hub,** propose the change with the `cub mini set` command the hold gives, and hand the person the approve command. Never propose a credential.
+- **Where the folder's app is kept in a hub,** propose the change with the `cub repo set` command the hold gives, and hand the person the approve command. Never propose a credential.
 - **You are done** when production has changed only with the person's yes, and they know what changed and why.
 
 ## Testing

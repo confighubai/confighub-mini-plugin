@@ -28,11 +28,11 @@ You’ll need a [local hub](install-mini.md) on your `PATH`.
 1. Create a Next.js app with `next` in `package.json` and an `/api/settings` route that reads a non-secret setting such as `APP_BANNER` at request time.
 2. Link a disposable Vercel project: `vercel link --yes --scope SCOPE --project APP`. Vercel requires a project’s first deployment to use Production; you can stage a placeholder build with `vercel deploy --prod --skip-domain` ([Vercel staged deployments](https://vercel.com/docs/deployments/promoting-a-deployment)).
 3. Put `APP_BANNER=preview-coral` in `.env.staging` and `APP_BANNER=baseline` in `.env.production`. Keep secrets in your existing secret store and exclude `.env.local` from deployment uploads.
-4. Enable starters (`export CUB_MINI_STARTERS=on`) and run `cub mini adopt . --name APP --live`. The plan applies `nextjs-vercel` after `vercel` and leaves values you already set untouched.
-5. Update staging when needed: `cub mini set APP APP_BANNER=preview-coral --variant staging --change-desc "Show the coral banner in Preview"` (inspect with `cub unit data app --space APP-staging`).
+4. Enable starters (`export CUB_MINI_STARTERS=on`) and run `cub repo adopt . --name APP --live`. The plan applies `nextjs-vercel` after `vercel` and leaves values you already set untouched.
+5. Update staging when needed: `cub repo set APP APP_BANNER=preview-coral --variant staging --change-desc "Show the coral banner in Preview"` (inspect with `cub unit data app --space APP-staging`).
 6. Test on a Vercel Preview URL: `vercel deploy --environment preview --env APP_BANNER=preview-coral`, then verify with `vercel curl /api/settings --deployment PREVIEW_URL`.
-7. Inspect pending production changes with `cub mini waiting`, then review the exact production order in your own terminal. Check the proposed value and the Vercel project before authorizing delivery. A staging-only edit creates no production proposal. Ask for that proposal when you want to ship it. Run `cub mini deliver APP --compare` at any time to check for drift ([Vercel production delivery](../examples/walkthroughs/starter-vercel.md)).
+7. Inspect pending production changes with `cub inbox list`, then review the exact production order in your own terminal. Check the proposed value and the Vercel project before authorizing delivery. A staging-only edit creates no production proposal. Ask for that proposal when you want to ship it. Run `cub repo deliver APP --compare` at any time to check for drift ([Vercel production delivery](../examples/walkthroughs/starter-vercel.md)).
 
-**Second app from the same setup:** Run `cub mini adopt ./second-app --name SECOND --pattern APP` to reuse the shared settings while giving the second app its own `APP_BANNER` and approval gate.
+**Second app from the same setup:** Run `cub repo adopt ./second-app --name SECOND --pattern APP` to reuse the shared settings while giving the second app its own `APP_BANNER` and approval gate.
 
 </details>

@@ -11,7 +11,7 @@ Flat `KEY=VALUE` environment variables break down as soon as a service has neste
 
 ## Quick start
 
-You need: the ConfigHub plugin (**Zero Hub**) plus a **Local Hub** (`cub local start`) or **Remote Hub** for `AppConfig/YAML` → `ConfigMap` links. Uses [`starters/yaml-configmap.yaml`](../../starters/yaml-configmap.yaml). *(`cub mini upload` remains a silent compatibility alias for `cub repo upload`.)*
+You need: the ConfigHub plugin (**Zero Hub**) plus a **Local Hub** (`cub local start`) or **Remote Hub** for `AppConfig/YAML` → `ConfigMap` links. Uses [`starters/yaml-configmap.yaml`](../../starters/yaml-configmap.yaml). *(`cub repo upload` remains a silent compatibility alias for `cub repo upload`.)*
 
 | | By hand | Ask your agent |
 |---|---|---|

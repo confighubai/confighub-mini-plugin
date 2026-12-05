@@ -11,7 +11,7 @@ Stuffing 20+ Grafana dashboard JSONs as escaped strings inside Helm `ConfigMap`s
 
 ## Quick start
 
-You need: the ConfigHub plugin (**Zero Hub**) and `python3` (to generate 20 realistic dashboard JSON files locally if you do not bring your own). *(`cub mini bundle ...` remains a silent compatibility alias.)*
+You need: the ConfigHub plugin (**Zero Hub**) and `python3` (to generate 20 realistic dashboard JSON files locally if you do not bring your own). *(`cub bundle ...` remains a silent compatibility alias.)*
 
 | | By hand | Ask your agent |
 |---|---|---|

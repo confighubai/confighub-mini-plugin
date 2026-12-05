@@ -11,13 +11,13 @@ The words on this page, such as *hub*, *base* and *change order*, are explained 
 | What you added | To undo it | What stays |
 |---|---|---|
 | Agent config edits in your working folder | `confighub mini undo --dry-run`, then `confighub mini undo` | Your source-code edits stay untouched; only tracked config edits are reverted |
-| A change that waits for you | `cub mini refuse APP-base/ORDER --reason "WHY"` | Your reason, which the agent can read |
+| A change that waits for you | `cub inbox refuse APP-base/ORDER --reason "WHY"` | Your reason, which the agent can read |
 | A change live already has | Ask the agent to set the value back. It proposes that, and you approve it. Going back is a change like any other | Both changes, with their reasons |
-| The agent's key | `cub mini revoke-agent APP-agent`. Its sessions lose their rights at once, those already signed in too. Then delete `.claude/settings.local.json` in the repository, or take out what the agent setup added to it | What the agent did, in the hub |
+| The agent's key | `cub agent revoke APP-agent`. Its sessions lose their rights at once, those already signed in too. Then delete `.claude/settings.local.json` in the repository, or take out what the agent setup added to it | What the agent did, in the hub |
 | Every agent session, at once | `touch ~/.confighub/halt` stops every Claude Code session with the Claude plugin at its next tool call. Remove the file to let them run again | A process an agent already started keeps running |
 | The hub as the source for an app on Argo CD or Flux | Write the app back to Git and point the controller at Git again ([hand it back to Git](gitops-app.md#hand-it-back-to-git)) | The same Deployment and pods, and a `CHANGES.md` in Git |
-| A hub that starts by itself | For one folder, `cub mini changes --arrival off`. For the machine, `cub mini install --arrival no` | What the hub already holds, until you remove the local hub |
-| the local hub | Take your apps out as plain files ([below](#take-an-app-out-as-plain-files)), then `cub mini stop`, or `cub mini uninstall --delete-data` | The files you wrote out. Your app's own files, which the hub never changed |
+| A hub that starts by itself | For one folder, `cub agent changes --arrival off`. For the machine, `cub local start --arrival no` | What the hub already holds, until you remove the local hub |
+| the local hub | Take your apps out as plain files ([below](#take-an-app-out-as-plain-files)), then `cub local stop`, or `cub local uninstall --delete-data` | The files you wrote out. Your app's own files, which the hub never changed |
 | The Claude plugin | `claude plugin uninstall confighub@confighub`, then `rm -rf ~/.confighub/agent-changes` | Removing `~/.confighub/agent-changes` wipes local records immediately (automatic 30-day cleanup does not run once the plugin is uninstalled). Nothing remains in your repository unless you turned on in-repo recording |
 
 ## Take an app out as plain files
@@ -25,7 +25,7 @@ The words on this page, such as *hub*, *base* and *change order*, are explained 
 1. Write the app's copies as files, one folder for each copy:
 
    ```bash
-   cub mini copy APP --to-dir DIR
+   cub local copy APP --to-dir DIR
    ```
 
    `--variant live` writes only the live copy and the copies it was made from.
@@ -44,20 +44,20 @@ The words on this page, such as *hub*, *base* and *change order*, are explained 
 
 3. Commit the files where you want them. If your repository makes its files from Helm values or Kustomize overlays, put the changes you want to keep back there, as the file says.
 
-For an app you attached, your own `.env`, `.tfvars` or Kustomize files were never changed by the hub. A change an agent proposed went through those files first. What lives only in the hub is the reasons, the approvals, and any value set with `cub mini set`.
+For an app you attached, your own `.env`, `.tfvars` or Kustomize files were never changed by the hub. A change an agent proposed went through those files first. What lives only in the hub is the reasons, the approvals, and any value set with `cub repo set`.
 
 ## Remove confighub mini
 
 1. Stop the hub, keeping its data, so that `/confighub:staging`, typed in a connected app's folder, can start it again later:
 
    ```bash
-   cub mini stop
+   cub local stop
    ```
 
 2. Or remove the hub and its data:
 
    ```bash
-   cub mini uninstall --delete-data
+   cub local uninstall --delete-data
    ```
 
    Without `--delete-data`, it refuses and says what would be lost. A hub holds the record of someone's choices.
@@ -66,15 +66,15 @@ For an app you attached, your own `.env`, `.tfvars` or Kustomize files were neve
 
 ## Complete wipe (plugin + marketplace + all `~/.confighub` files)
 
-To remove every ConfigHub binary, marketplace clone, local signing key, log, and journal file from your machine (export any apps you want to keep with `cub mini copy APP --to-dir DIR` first):
+To remove every ConfigHub binary, marketplace clone, local signing key, log, and journal file from your machine (export any apps you want to keep with `cub local copy APP --to-dir DIR` first):
 
 ```sh
 claude plugin uninstall confighub@confighub
 claude plugin marketplace remove confighub
-cub mini uninstall --delete-data   # if the local hub was installed
+cub local uninstall --delete-data   # if the local hub was installed
 rm -rf ~/.confighub                # WARNING: deletes all local records, keys, and cached binaries
 ```
 
 ## Leave your organization's ConfigHub
 
-`cub mini copy` copies an app between any two hubs your `cub` can reach, base and copies together, with each kept value's reason. It reads the hub it copies from and changes nothing there. To bring an app down to the local hub, make the local hub the current `cub` context and run `cub mini copy --from-context ORG APP`, where `ORG` is your organization's context. To disconnect a cluster from ConfigHub, `cub cluster detach CLUSTER` leaves the cluster as it is ([your own cluster](../gitops-over-oci.md#your-own-cluster-with-hosted-confighub)).
+`cub local copy` copies an app between any two hubs your `cub` can reach, base and copies together, with each kept value's reason. It reads the hub it copies from and changes nothing there. To bring an app down to the local hub, make the local hub the current `cub` context and run `cub local copy --from-context ORG APP`, where `ORG` is your organization's context. To disconnect a cluster from ConfigHub, `cub cluster detach CLUSTER` leaves the cluster as it is ([your own cluster](../gitops-over-oci.md#your-own-cluster-with-hosted-confighub)).

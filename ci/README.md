@@ -63,7 +63,7 @@ You make the two files, the hub file and the deploy folder, from your own manife
 1. Put your manifests in the hub, with a dev copy:
 
    ```bash
-   cub mini upload shop --variant dev --namespace shop
+   cub repo upload shop --variant dev --namespace shop
    ```
 
 2. Make a prod copy from the base:
@@ -75,19 +75,19 @@ You make the two files, the hub file and the deploy folder, from your own manife
 3. Set the values that prod keeps, each with its reason:
 
    ```bash
-   cub mini set shop replicas 4 --variant prod --change-desc "Four in production for Friday's sale"
+   cub repo set shop replicas 4 --variant prod --change-desc "Four in production for Friday's sale"
    ```
 
 4. Write the hub file:
 
    ```bash
-   cub mini copy shop --to-file ci/shop/shop.tar.gz
+   cub local copy shop --to-file ci/shop/shop.tar.gz
    ```
 
 5. Write the deploy files, one folder for each environment's copy:
 
    ```bash
-   cub mini copy shop --to-dir ci/shop/deploy
+   cub local copy shop --to-dir ci/shop/deploy
    ```
 
 6. Point Argo CD or Flux at `ci/shop/deploy/shop-prod/` and the other folders.

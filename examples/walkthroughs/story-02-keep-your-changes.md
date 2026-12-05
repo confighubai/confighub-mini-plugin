@@ -141,7 +141,7 @@ This removes the hub with everything in it, and the walkthrough's folder and `cu
 
 <!-- run: undo -->
 ```sh
-cub mini uninstall --delete-data
+cub local uninstall --delete-data
 cd ~ && rm -rf ~/walkthrough "$CUB_CONFIG"
 ```
 

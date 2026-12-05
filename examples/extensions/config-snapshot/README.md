@@ -13,7 +13,7 @@ CUB_CONFIG=/path/to/reader-config CUB_CONTEXT=reader \
 
 `read.py` is the same reader in Python. It remains for those who use it.
 
-The owner provisions a scoped reader with `cub mini pull-key extension-reader notes --variant live` and gives the extension only that reader's key. Keep owner credentials outside the extension's environment. A reader has no permission to propose, write or approve. An extension that needs to propose changes needs a separately scoped proposer; it must not receive approval rights.
+The owner provisions a scoped reader with `cub secret pull-key extension-reader notes --variant live` and gives the extension only that reader's key. Keep owner credentials outside the extension's environment. A reader has no permission to propose, write or approve. An extension that needs to propose changes needs a separately scoped proposer; it must not receive approval rights.
 
 ## Contract v1
 

@@ -58,7 +58,7 @@ For local `nono` containers, Daytona sandboxes, Google AX cloud agents, Unikraft
 - Declare typed connections in `.confighub/connections.yaml` (`env://VAR`, `1password://vault/item`, `vault://path#field`, or host-only `host://...`) and pass `--mode test` or `--env sandbox|staging`: `confighub mini exec --app shop --mode test --connections .confighub/connections.yaml --capture -- CMD` (or the equivalent `confighub env exec ...`).
 - When attached to a hub via `.confighub-app`, `mini exec` pulls approved staging settings (`<app>-staging` falling back to `<app>-base`) into the sandbox process at boot before resolving typed connections (pass `--no-pull` to skip or `--pull` to require it).
 - Any resolved credential starting with `sk_live_`, `rk_live_`, `pk_live_`, or pointing at `mode: prod`, fails before the child process boots.
-- With `--capture` (including on `SIGTERM` / `SIGINT` preemption) or persistent-shell mode (`eval "$(confighub env shell --app shop --mode test --capture-on-exit)"`), tuned non-secret changes survive sandbox teardown: they propose into `cub mini waiting --card` when attached, or save locally in `~/.confighub` (`confighub mini exec --list`). See the [nono + Daytona safe sandbox guide](../examples/walkthroughs/tool-nono-daytona.md).
+- With `--capture` (including on `SIGTERM` / `SIGINT` preemption) or persistent-shell mode (`eval "$(confighub env shell --app shop --mode test --capture-on-exit)"`), tuned non-secret changes survive sandbox teardown: they propose into `cub inbox list --card` when attached, or save locally in `~/.confighub` (`confighub mini exec --list`). See the [nono + Daytona safe sandbox guide](../examples/walkthroughs/tool-nono-daytona.md).
 
 ### Partner runtime templates
 

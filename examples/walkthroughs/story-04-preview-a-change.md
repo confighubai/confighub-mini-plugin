@@ -16,10 +16,10 @@ You need: an unpacked confighub mini package ([installing the local hub](../../d
 | | By hand | Ask your agent |
 |---|---|---|
 | Make a local cluster | `cub cluster up wsa-preview --space preview` | Your agent can run the same command. |
-| Run production's settings | `cub mini upload platform`, then `cub mini set platform replicas 2 --change-desc "Production runs two controllers"` | Your agent can run the same command. |
-| See what would change | `cub mini upload platform-2 --component platform` | "Production, platform-preview in the hub, runs Traefik 3.7.12 on the local kind cluster wsa-preview, with two controllers on purpose. The platform's next version is in ./platform-2. Show me what it would do to production, then take it and let me see it running there. Leave it running for me to look at, and write the result as files for review in ./result." |
-| See it running | `cub mini promote platform-preview --change-desc "Preview of branch next-traefik: traefik 3.7.14"` | Your agent can run the same command. |
-| Remove it all | `cub cluster down wsa-preview`, then `cub mini uninstall --name preview --delete-data` | Your agent can run the same command. |
+| Run production's settings | `cub repo upload platform`, then `cub repo set platform replicas 2 --change-desc "Production runs two controllers"` | Your agent can run the same command. |
+| See what would change | `cub repo upload platform-2 --component platform` | "Production, platform-preview in the hub, runs Traefik 3.7.12 on the local kind cluster wsa-preview, with two controllers on purpose. The platform's next version is in ./platform-2. Show me what it would do to production, then take it and let me see it running there. Leave it running for me to look at, and write the result as files for review in ./result." |
+| See it running | `cub repo promote platform-preview --change-desc "Preview of branch next-traefik: traefik 3.7.14"` | Your agent can run the same command. |
+| Remove it all | `cub cluster down wsa-preview`, then `cub local uninstall --name preview --delete-data` | Your agent can run the same command. |
 
 You see that production would take Traefik 3.7.14 and keep its two controllers, and you see it running that way.
 
@@ -63,7 +63,7 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
 
    <!-- run: hub -->
    ```sh
-   cub mini install --name preview --use
+   cub local start --name preview --use
    ```
 
 4. Make a local cluster with Argo CD and argobot, wired to this hub. It takes about a minute and a half:
@@ -77,8 +77,8 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
 
    <!-- run: production -->
    ```sh
-   cub mini upload platform
-   cub mini set platform replicas 2 --change-desc "Production runs two controllers"
+   cub repo upload platform
+   cub repo set platform replicas 2 --change-desc "Production runs two controllers"
    ```
 
    ```text
@@ -93,7 +93,7 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
 
    <!-- run: see-preview -->
    ```sh
-   cub mini upload platform-2 --component platform
+   cub repo upload platform-2 --component platform
    ```
 
    ```text
@@ -102,14 +102,14 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
    you keep Replicas yours: 2 (offered: 3)
    …
    Nothing running has changed. To take this:
-   cub mini promote platform-preview
+   cub repo promote platform-preview
    ```
 
 7. See it running. Take the change into the preview, and Argo CD runs it within seconds; argobot reports it healthy:
 
    <!-- run: see-take -->
    ```sh
-   cub mini promote platform-preview --change-desc "Preview of branch next-traefik: traefik 3.7.14"
+   cub repo promote platform-preview --change-desc "Preview of branch next-traefik: traefik 3.7.14"
    ```
 
    ```text
@@ -124,7 +124,7 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
    ```sh
    kubectl --kubeconfig "$CUB_CONFIG/clusters/wsa-preview.kubeconfig" -n platform-ingress get deploy traefik \
      -o jsonpath='{.spec.replicas} {.status.readyReplicas} {.spec.template.spec.containers[0].image}{"\n"}'
-   cub mini copy platform --to-dir result
+   cub local copy platform --to-dir result
    ```
 
    ```text
@@ -139,7 +139,7 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
 <!-- run: undo -->
 ```sh
 cub cluster down wsa-preview
-cub mini uninstall --name preview --delete-data
+cub local uninstall --name preview --delete-data
 cd ~ && rm -rf ~/walkthrough "$CUB_CONFIG"
 ```
 

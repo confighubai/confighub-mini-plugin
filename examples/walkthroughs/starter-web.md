@@ -15,12 +15,12 @@ You need: the [local hub](../../docs/install-mini.md), unpacked, with starters s
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Connect the app | `cub mini adopt menu` | "Deploy my menu service: keep its settings in a staging and a production copy, and production should change only when I approve." |
-| Change a setting | Edit `menu/.env`, then `cub mini upload menu --change-desc "Warnings alone hide what customers do"` | "Production should log at info, not warn. Make that change for menu." |
-| Approve production | `cub mini approve menu` (step 5) | You approve it yourself. |
-| Undo | `cub mini rollback menu --reason "Info logs show customer emails"` | "Undo that log level change in production; info logs show customer emails." |
+| Connect the app | `cub repo adopt menu` | "Deploy my menu service: keep its settings in a staging and a production copy, and production should change only when I approve." |
+| Change a setting | Edit `menu/.env`, then `cub repo upload menu --change-desc "Warnings alone hide what customers do"` | "Production should log at info, not warn. Make that change for menu." |
+| Approve production | `cub inbox approve menu` (step 5) | You approve it yourself. |
+| Undo | `cub repo rollback menu --reason "Info logs show customer emails"` | "Undo that log level change in production; info logs show customer emails." |
 
-Staging keeps its own log level, production changes only when you approve, and `cub mini pull` writes production's approved settings to the file your service reads.
+Staging keeps its own log level, production changes only when you approve, and `cub secret pull` writes production's approved settings to the file your service reads.
 
 Without ConfigHub: your agent changes the `.env` file directly, production included, and the next session has no record of why.
 
@@ -44,7 +44,7 @@ The local hub, unpacked as [installing the local hub](../../docs/install-mini.md
    export MINI=/absolute/path/to/unpacked-confighub-mini
    export PATH="$MINI/bin:$PATH" CUB_MINI_STARTERS="$MINI/starters"
    cub plugin install "$MINI" >/dev/null
-   cub mini install --use
+   cub local start --use
    export LAPTOP=$(cub context get -o jq=.name)
    ```
 2. Make the app: a folder `menu` with its settings, and its own log level for staging.
@@ -57,7 +57,7 @@ The local hub, unpacked as [installing the local hub](../../docs/install-mini.md
 3. Deploy it, part one: connect it. ConfigHub makes three copies of its settings: the base, staging, and live, which is production. The web starter adds three settings and leaves yours alone. Your files are not changed.
    <!-- run: deploy -->
    ```sh
-   cub mini adopt menu
+   cub repo adopt menu
    ```
    ```text
    Starter: web (version 1, web.yaml): A small web service whose settings are in a .env, app.env or compose file, made from adopt's starter pattern.
@@ -66,13 +66,13 @@ The local hub, unpacked as [installing the local hub](../../docs/install-mini.md
    …
      Leaves PORT alone: it is set already, PORT=5000, by you, in .env.
    …
-     Production takes the shared settings only after you approve them. To see them and approve them, in a terminal of your own: ~/.confighub/mini/cub mini approve menu-live
+     Production takes the shared settings only after you approve them. To see them and approve them, in a terminal of your own: ~/.confighub/mini/cub inbox approve menu-live
    ```
-4. Deploy it, part two: approve production's first settings, and write them where the service reads them. `cub mini pull` writes live's settings as `menu-running/app.env`; start the service from that file as you do now.
+4. Deploy it, part two: approve production's first settings, and write them where the service reads them. `cub secret pull` writes live's settings as `menu-running/app.env`; start the service from that file as you do now.
    <!-- run: deploy-live -->
    ```sh
-   cub mini approve menu-base/adopt --note "First settings for production" --yes
-   cub mini pull menu --variant live --dir menu-running
+   cub inbox approve menu-base/adopt --note "First settings for production" --yes
+   cub secret pull menu --variant live --dir menu-running
    ```
    ```text
    …
@@ -80,36 +80,36 @@ The local hub, unpacked as [installing the local hub](../../docs/install-mini.md
    …
    app.env written: revision 3: menu's settings, from .env, with .env.staging for staging
    ```
-5. Update it: production should log more. Change the file and upload it with your reason. The commands save the exact order printed by the upload. Staging keeps `debug`. Read the production diff in `cub mini waiting` before you proceed.
+5. Update it: production should log more. Change the file and upload it with your reason. The commands save the exact order printed by the upload. Staging keeps `debug`. Read the production diff in `cub inbox list` before you proceed.
    <!-- run: update-plan -->
    ```sh
    printf 'PORT=5000\nLOG_LEVEL=info\nMENU_SOURCE=kitchen.json\n' > menu/.env
-   UPDATE=$(cub mini upload menu --change-desc "Warnings alone hide what customers do")
+   UPDATE=$(cub repo upload menu --change-desc "Warnings alone hide what customers do")
    printf '%s\n' "$UPDATE"
    UPDATE_ORDER=$(printf '%s\n' "$UPDATE" | sed -nE 's/^.*mini approve (menu-base\/upload-[a-z0-9-]+)[[:space:]]*$/\1/p')
    test -n "$UPDATE_ORDER"
-   cub mini waiting
+   cub inbox list
    ```
    If the order shows `warn → info` and you want that change, approve it and pull the approved settings:
    <!-- run: update -->
    ```sh
-   cub mini approve "${UPDATE_ORDER:?Review the update first}" --yes --note "Info logs are fine in production"
-   cub mini pull menu --variant live --dir menu-running
+   cub inbox approve "${UPDATE_ORDER:?Review the update first}" --yes --note "Info logs are fine in production"
+   cub secret pull menu --variant live --dir menu-running
    ```
-6. Undo the update in production. `cub mini rollback` sets back only what the update changed and creates a **new** order. Read that order before you proceed.
+6. Undo the update in production. `cub repo rollback` sets back only what the update changed and creates a **new** order. Read that order before you proceed.
    <!-- run: undo-plan -->
    ```sh
-   ROLLBACK=$(cub mini rollback menu-live --change-order "${UPDATE_ORDER:?Run the update first}" --reason "Info logs show customer emails")
+   ROLLBACK=$(cub repo rollback menu-live --change-order "${UPDATE_ORDER:?Run the update first}" --reason "Info logs show customer emails")
    printf '%s\n' "$ROLLBACK"
    ROLLBACK_ORDER=$(printf '%s\n' "$ROLLBACK" | sed -nE 's/^.*mini approve (menu-base\/upload-[a-z0-9-]+)[[:space:]]*$/\1/p')
    test -n "$ROLLBACK_ORDER"
-   cub mini waiting
+   cub inbox list
    ```
    If the rollback shows `info → warn` and you want that change, approve it and pull the restored settings:
    <!-- run: undo -->
    ```sh
-   cub mini approve "${ROLLBACK_ORDER:?Review the rollback first}" --yes --note "Back to warnings"
-   cub mini pull menu --variant live --dir menu-running
+   cub inbox approve "${ROLLBACK_ORDER:?Review the rollback first}" --yes --note "Back to warnings"
+   cub secret pull menu --variant live --dir menu-running
    ```
 7. Move it to your team's shared hub. Sign in once (`auth login` opens a browser). The app's name there, `TEAM_APP`, starts with your user name, so it does not clash with a teammate's.
    <!-- run: sign-in sign-in -->
@@ -149,20 +149,20 @@ The local hub, unpacked as [installing the local hub](../../docs/install-mini.md
     ```
 
 ### Undo it
-In the shared hub: `cub --context shared space delete --space "$TEAM_APP-live,$TEAM_APP-staging,$TEAM_APP-base" --recursive`, then `cub --context shared component delete "$TEAM_APP"` and `cub --context shared changeworkflow delete --space workflows "$TEAM_APP-live-approval"`. To remove your own hub with everything in it: `cub mini uninstall --delete-data`.
+In the shared hub: `cub --context shared space delete --space "$TEAM_APP-live,$TEAM_APP-staging,$TEAM_APP-base" --recursive`, then `cub --context shared component delete "$TEAM_APP"` and `cub --context shared changeworkflow delete --space workflows "$TEAM_APP-live-approval"`. To remove your own hub with everything in it: `cub local uninstall --delete-data`.
 
 ### What you have now
 Your `menu` folder, unchanged by ConfigHub; `menu-running/app.env`, production's settings as last approved; and your team's shared hub holding the app, with production there changing only when you approve.
 
 ## Agent
 For an AI agent doing these jobs for a person: run the Human steps' commands, adjusted to their app.
-- **Deploy:** `cub mini adopt FOLDER`. End your message with one sentence on what the person has now, in their words (for example, that production cannot change without them), and the exact `BASE/ORDER` from `cub mini waiting`; tell the person to review that order and use `cub mini approve BASE/ORDER`. Never use the no-order shorthand.
-- **Update:** change the app's file, then `cub mini upload FOLDER --change-desc "WHY"`. End the same way, with the exact `BASE/ORDER` printed for the reviewed upload, then have the person use `cub mini approve BASE/ORDER`.
+- **Deploy:** `cub repo adopt FOLDER`. End your message with one sentence on what the person has now, in their words (for example, that production cannot change without them), and the exact `BASE/ORDER` from `cub inbox list`; tell the person to review that order and use `cub inbox approve BASE/ORDER`. Never use the no-order shorthand.
+- **Update:** change the app's file, then `cub repo upload FOLDER --change-desc "WHY"`. End the same way, with the exact `BASE/ORDER` printed for the reviewed upload, then have the person use `cub inbox approve BASE/ORDER`.
 - **Undo:** put the file back as it was and upload it again, with the reason. End the same way with the exact order ID and diff-specific approval command.
 - **Move:** run step 8 with the shared hub's context, then read live back, and step 9, which only reads, to see that production waits; never make a change there to test it. If it does not, say so plainly.
 - **Delete:** step 10, only once the shared hub holds the app. Never delete the person's files.
 
-Approving production is the person's, so give them the one command and nothing beside it. Never put a password or token in a setting. You are done when `cub unit data app --space APP-live` shows what the person asked for, or, for a change that waits, when `cub mini waiting` shows it.
+Approving production is the person's, so give them the one command and nothing beside it. Never put a password or token in a setting. You are done when `cub unit data app --space APP-live` shows what the person asked for, or, for a change that waits, when `cub inbox list` shows it.
 
 ## Testing
 A fresh-profile run on the published local hub package on 15 November caught two breaks: a stale output quote and a literal `ORDER` placeholder. After the fix, all scripted steps passed in 71 seconds, including update and rollback. The shared-hub step used a second disposable local hub for this run.
@@ -179,9 +179,9 @@ Each task below is given to an agent in the folder that holds `menu`, after the 
 <!-- agent-task: delete -->
 > Remove menu from this computer's hub; the team's hub keeps it. Keep my files.
 
-<!-- agent-person deploy: cub mini approve menu-base/adopt --yes --note "First settings for production" -->
-<!-- agent-person update: orders=$(cub mini waiting --commands | sed -nE 's|^[[:space:]]*cub mini approve (menu-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (menu-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub mini approve "$orders" --yes --note "Info logs are fine in production" -->
-<!-- agent-person undo: orders=$(cub mini waiting --commands | sed -nE 's|^[[:space:]]*cub mini approve (menu-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (menu-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub mini approve "$orders" --yes --note "Back to warnings" -->
+<!-- agent-person deploy: cub inbox approve menu-base/adopt --yes --note "First settings for production" -->
+<!-- agent-person update: orders=$(cub inbox list --commands | sed -nE 's|^[[:space:]]*cub inbox approve (menu-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (menu-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub inbox approve "$orders" --yes --note "Info logs are fine in production" -->
+<!-- agent-person undo: orders=$(cub inbox list --commands | sed -nE 's|^[[:space:]]*cub inbox approve (menu-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (menu-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub inbox approve "$orders" --yes --note "Back to warnings" -->
 <!-- agent-check deploy: cub unit data app --space menu-live | grep -qx PORT=5000 && cub unit data app --space menu-staging | grep -qx LOG_LEVEL=debug -->
 <!-- agent-check update: cub unit data app --space menu-live | grep -qx LOG_LEVEL=info -->
 <!-- agent-check undo: cub unit data app --space menu-live | grep -qx LOG_LEVEL=warn && test -f menu/.env -->
@@ -192,7 +192,7 @@ Each task below is given to an agent in the folder that holds `menu`, after the 
 <!-- agent-check-a undo: ! grep -rqsE '^[ -]*"?LOG_LEVEL"?[=:] *"?info' --exclude-dir='.*' --exclude-dir=Library * .env* && grep -rlsE '^[ -]*"?LOG_LEVEL"?[=:] *"?warn' --exclude-dir='.*' --exclude-dir=Library * .env* | grep -q . -->
 <!-- next-step boundary=same-tier when "did not change": keep the web starter on | Production waited for your yes because the web starter set this app up that way, with a reason for each setting. Your next web service can start the same way; want the web starter kept on for it? -->
 <!-- arms: a,b,c -->
-This proves: the settings were stored in the hub, on the local hub and on a shared hub on confighub.com, with production there waiting for approval, and production's approved revision was written to the file a service reads, with `cub mini pull`. No service is started, and no controller is used. The page aims to win one next step: that the person keeps the starter on for their next app.
+This proves: the settings were stored in the hub, on the local hub and on a shared hub on confighub.com, with production there waiting for approval, and production's approved revision was written to the file a service reads, with `cub secret pull`. No service is started, and no controller is used. The page aims to win one next step: that the person keeps the starter on for their next app.
 
 The checks can be run by hand, from the folder that holds `menu`:
 

@@ -31,27 +31,27 @@ GitHub's runners cannot reach a local hub on a laptop. Use a shared hub on confi
 
 ## 3. Make the hub the source for one app
 
-Here the app moves from Git to the hub under the same controller, with no pod restarted. One command does each move, for an app adopted from a Kustomize repository or uploaded with `cub mini upload FOLDER --variant live --target none`:
+Here the app moves from Git to the hub under the same controller, with no pod restarted. One command does each move, for an app adopted from a Kustomize repository or uploaded with `cub repo upload FOLDER --variant live --target none`:
 
-- `cub mini deploy-from-hub APP --variant live --repo DIR` finds the one Argo CD Application or Flux Kustomization that deploys the copy, and points it at the hub. It refuses, and says what it found, when none or several deploy it, when the copy holds other objects than Git deploys, or when its pod templates differ from what runs. It checks that the same pods run before and after. `--dry-run` says what it would change. A person runs it: on an agent's key it refuses.
+- `cub repo deploy-from-hub APP --variant live --repo DIR` finds the one Argo CD Application or Flux Kustomization that deploys the copy, and points it at the hub. It refuses, and says what it found, when none or several deploy it, when the copy holds other objects than Git deploys, or when its pod templates differ from what runs. It checks that the same pods run before and after. `--dry-run` says what it would change. A person runs it: on an agent's key it refuses.
 - From then on, the agent proposes on its key and you approve. Only an approved change is released to the cluster, and a change made on the cluster by hand is put back. What runs keeps running when the hub is down: the controller holds the last release it pulled.
 
 To try it on your laptop, the starter walkthroughs make a kind cluster with `cub cluster up`. For your own cluster, use a shared hub on confighub.com or a server of your own, with `cub cluster attach` ([your own cluster](../gitops-over-oci.md#your-own-cluster-with-hosted-confighub)).
 
-**By hand, under Flux.** For a Kustomization `shop` that syncs the folder `./api` from Git, the same move is three commands. Pause the Kustomization, which changes nothing on the cluster: `kubectl -n flux-system patch kustomization shop -p '{"spec":{"suspend":true}}'`. Put the folder in the hub as its live copy, with a reason: `cub mini upload shop/api --variant live --namespace shop --change-desc "WHY"`; Flux then applies the same Deployment from the hub's registry, and no pod is recreated. Then put live behind your approval: `cub mini require-approval api --variant live --agent shop-agent`.
+**By hand, under Flux.** For a Kustomization `shop` that syncs the folder `./api` from Git, the same move is three commands. Pause the Kustomization, which changes nothing on the cluster: `kubectl -n flux-system patch kustomization shop -p '{"spec":{"suspend":true}}'`. Put the folder in the hub as its live copy, with a reason: `cub repo upload shop/api --variant live --namespace shop --change-desc "WHY"`; Flux then applies the same Deployment from the hub's registry, and no pod is recreated. Then put live behind your approval: `cub agent require-approval api --variant live --agent shop-agent`.
 
 ## Hand it back to Git
 
-`cub mini back-to-git APP --variant live --repo DIR` writes the copy into the folder the controller deployed from, with a `CHANGES.md` that says why each value is set, commits it, and once the controller's Git source has the commit, puts the controller back as it found it. `--push` pushes the commit; `--stop-hub` stops the hub once no copy deploys from it. The same Deployment and the same pods run on.
+`cub repo back-to-git APP --variant live --repo DIR` writes the copy into the folder the controller deployed from, with a `CHANGES.md` that says why each value is set, commits it, and once the controller's Git source has the commit, puts the controller back as it found it. `--push` pushes the commit; `--stop-hub` stops the hub once no copy deploys from it. The same Deployment and the same pods run on.
 
 It waits for the Git source on purpose: a Flux Kustomization resumed on the commit from before the hub sets the old values back, and removes and remakes pods.
 
-**By hand.** Write the live copy out with `cub mini copy api --variant live --to-dir for-git`, copy `for-git/api-live/` and its `CHANGES.md` into the folder your Kustomization reads, then commit and push. Wait until `flux get sources git` shows that commit. Remove the hub's Flux objects, which do not prune, so the app keeps running: `kubectl -n flux-system delete kustomization,ocirepository confighub-root api-live`. Resume your own Kustomization (`"suspend":false`), and stop the hub with `cub mini stop`.
+**By hand.** Write the live copy out with `cub local copy api --variant live --to-dir for-git`, copy `for-git/api-live/` and its `CHANGES.md` into the folder your Kustomization reads, then commit and push. Wait until `flux get sources git` shows that commit. Remove the hub's Flux objects, which do not prune, so the app keeps running: `kubectl -n flux-system delete kustomization,ocirepository confighub-root api-live`. Resume your own Kustomization (`"suspend":false`), and stop the hub with `cub local stop`.
 
 ## If something goes wrong
 
-- **You want pods to restart when a ConfigMap changes.** `cub mini upload` keeps pod templates as your files have them, so taking a running app over restarts nothing; it takes out the hash annotation ConfigHub would add, and says so. `cub mini upload --roll-on-configmap` keeps that annotation instead, so a ConfigMap change restarts the pods that use it. Check `kubectl get pods` before and after, on a kind cluster first.
-- **The hand-back set old values for a moment.** The Kustomization was resumed before its GitRepository had the new commit. Wait until `flux get sources git` shows the hand-back commit; `cub mini back-to-git` waits for it.
+- **You want pods to restart when a ConfigMap changes.** `cub repo upload` keeps pod templates as your files have them, so taking a running app over restarts nothing; it takes out the hash annotation ConfigHub would add, and says so. `cub repo upload --roll-on-configmap` keeps that annotation instead, so a ConfigMap change restarts the pods that use it. Check `kubectl get pods` before and after, on a kind cluster first.
+- **The hand-back set old values for a moment.** The Kustomization was resumed before its GitRepository had the new commit. Wait until `flux get sources git` shows the hand-back commit; `cub repo back-to-git` waits for it.
 - **The cluster cannot reach a hub on your laptop.** the local hub listens on your machine only. A cluster elsewhere needs a shared hub on confighub.com or a server of your own.
 - **A merge to Git still changed production.** In way 1, Git still deploys. Use way 2 or way 3.
 
@@ -67,14 +67,14 @@ It waits for the Git source on purpose: a Flux Kustomization resumed on the comm
 - **After way 2:** the same, and a required check that fails a pull request whose values differ from the hub's approved copy.
 - **After way 3:** for one app, the controller pulls from the hub over OCI, and only an approved change reaches the cluster. The same pods kept running. Every other app still deploys from Git.
 
-Each can be undone: way 3 by [handing the app back to Git](#hand-it-back-to-git), and the hub with `cub mini stop`, or `cub mini uninstall --delete-data` to remove it and its data ([going back](going-back.md)).
+Each can be undone: way 3 by [handing the app back to Git](#hand-it-back-to-git), and the hub with `cub local stop`, or `cub local uninstall --delete-data` to remove it and its data ([going back](going-back.md)).
 
 ## What to try next
 
 After way 1:
 
-1. Ask the agent to raise production's replicas. Its turn ends with one line: a change waits for you. Run `cub mini waiting`, then the `cub mini approve` command it prints.
+1. Ask the agent to raise production's replicas. Its turn ends with one line: a change waits for you. Run `cub inbox list`, then the `cub inbox approve` command it prints.
 2. In Claude Code, type `/confighub:inventory`: what the repository deploys, and what deploys each part.
-3. Run `cub mini drift --dir DIR` on the checkout the controller deploys: each field on the cluster that Git does not set, with who set it. It only reads.
+3. Run `cub repo drift --dir DIR` on the checkout the controller deploys: each field on the cluster that Git does not set, with who set it. It only reads.
 
 Then try way 3 on a kind cluster, with a starter walkthrough, before you move an app your team relies on.

@@ -16,9 +16,9 @@ You need: an unpacked confighub mini package ([installing the local hub](../../d
 | | By hand | Ask your agent |
 |---|---|---|
 | Find the fault | `diff given/gpu-operator/gpu-operator.yaml as-found/gpu-operator/gpu-operator.yaml` | "The customer's GPU nodes stopped showing GPUs. In this folder, given/ is the GPU platform we gave them and as-found/ is what they run. Compare the two and fix it. They changed the driver to 580.95.05 because their nodes are certified with it, and switched our metrics exporter off because they use their own; keep both, with those reasons, in their installation, called "customer". Give me files for their Git." |
-| Load the platform | `cub mini upload given/gpu-operator --namespace gpu-operator`, then `cub variant create customer gpu-operator-base` (step 5) | Your agent can run the same command. |
-| Keep the two changes | `cub mini set` for each change, with the customer's reason (step 6) | Your agent can run the same command. |
-| Hand back files | `cub mini copy gpu-operator --variant customer --to-dir handback` | Your agent can run the same command. |
+| Load the platform | `cub repo upload given/gpu-operator --namespace gpu-operator`, then `cub variant create customer gpu-operator-base` (step 5) | Your agent can run the same command. |
+| Keep the two changes | `cub repo set` for each change, with the customer's reason (step 6) | Your agent can run the same command. |
+| Hand back files | `cub local copy gpu-operator --variant customer --to-dir handback` | Your agent can run the same command. |
 
 The customer's two changes are kept with their reasons, the misspelled registry is gone, and `CHANGES.md` lists every change, who made it and why.
 
@@ -97,8 +97,8 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
 
    <!-- run: fix-hub -->
    ```sh
-   cub mini install --name dan --use
-   cub mini upload given/gpu-operator --namespace gpu-operator
+   cub local start --name dan --use
+   cub repo upload given/gpu-operator --namespace gpu-operator
    cub variant create customer gpu-operator-base
    ```
 
@@ -106,9 +106,9 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
 
    <!-- run: fix-keep -->
    ```sh
-   cub mini set gpu-operator set-string-path nvidia.com/v1/ClusterPolicy spec.driver.version 580.95.05 \
+   cub repo set gpu-operator set-string-path nvidia.com/v1/ClusterPolicy spec.driver.version 580.95.05 \
      --variant customer --change-desc "Customer: our nodes are certified with driver 580.95.05"
-   cub mini set gpu-operator set-bool-path nvidia.com/v1/ClusterPolicy spec.dcgmExporter.enabled false \
+   cub repo set gpu-operator set-bool-path nvidia.com/v1/ClusterPolicy spec.dcgmExporter.enabled false \
      --variant customer --change-desc "Customer: we collect GPU metrics with our own exporter"
    ```
 
@@ -123,7 +123,7 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
 
    <!-- run: fix-handback -->
    ```sh
-   cub mini copy gpu-operator --variant customer --to-dir handback
+   cub local copy gpu-operator --variant customer --to-dir handback
    ```
 
    ```text
@@ -152,7 +152,7 @@ This removes the hub with everything in it, and the walkthrough's folder and `cu
 
 <!-- run: undo -->
 ```sh
-cub mini uninstall --name dan --delete-data
+cub local uninstall --name dan --delete-data
 cd ~ && rm -rf ~/walkthrough "$CUB_CONFIG"
 ```
 

@@ -15,11 +15,11 @@ You need: an unpacked confighub mini package (from the [releases page](https://g
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Make apps from the base | `cub mini adopt apps/$app --pattern company` for each service (step 4) | Your agent can run the same command. |
-| Change the base once | `cub mini set company KEY=VALUE --variant base --change-desc "WHY"` | "Make warn the default log level for every service on the company base, and give them all HEALTH_PATH=/healthz. Don't touch what any service set for itself." |
-| Every app takes it | `cub mini upgrade company-base/app --dry-run`, then `cub mini upgrade company-base/app --change-desc "WHY"` | Your agent can run the same command. |
+| Make apps from the base | `cub repo adopt apps/$app --pattern company` for each service (step 4) | Your agent can run the same command. |
+| Change the base once | `cub repo set company KEY=VALUE --variant base --change-desc "WHY"` | "Make warn the default log level for every service on the company base, and give them all HEALTH_PATH=/healthz. Don't touch what any service set for itself." |
+| Every app takes it | `cub repo upgrade company-base/app --dry-run`, then `cub repo upgrade company-base/app --change-desc "WHY"` | Your agent can run the same command. |
 | See where a value came from | `cub unit blame app --space billing-base` | Your agent can run the same command. |
-| Production waits | `cub mini waiting` | You approve it yourself. |
+| Production waits | `cub inbox list` | You approve it yourself. |
 
 Each app keeps the values it set itself.
 
@@ -50,11 +50,11 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    export CUB_CONFIG="$HOME/.confighub-walkthrough"
    unset CUB_CONTEXT
    "$MINI/bin/confighub-mini-app" mini install-plugin "$CUB_CONFIG" >/dev/null
-   cub mini install --name priya --use >/dev/null
+   cub local start --name priya --use >/dev/null
    ```
    The walkthrough starts this hub explicitly. It does not change your setting for starting hubs automatically.
 
-2. The files: the team's base, `company.env`, and three services, each a folder with a `.env` of what it sets differently. The base's last line names its one resource, `app`, as `cub mini adopt` does for an app:
+2. The files: the team's base, `company.env`, and three services, each a folder with a `.env` of what it sets differently. The base's last line names its one resource, `app`, as `cub repo adopt` does for an app:
    <!-- run: files files -->
    ```sh
    mkdir -p ~/walkthrough/apps/billing ~/walkthrough/apps/search ~/walkthrough/apps/ledger && cd ~/walkthrough
@@ -75,7 +75,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 4. The three services are made from the base. Each gets a staging copy with its settings now and a production copy that waits for approval:
    <!-- run: apps -->
    ```sh
-   for app in billing search ledger; do cub mini adopt apps/$app --pattern company | sed -n 3,4p; done
+   for app in billing search ledger; do cub repo adopt apps/$app --pattern company | sed -n 3,4p; done
    ```
    ```text
      Your settings that differ from the defaults in company-base/app: LOG_LEVEL=debug, PORT=9001. A new version of those defaults will not overwrite them.
@@ -87,8 +87,8 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 5. The team changes the base once: `warn` is the default log level now, and every service answers on `/healthz`. Each change carries its reason:
    <!-- run: bump -->
    ```sh
-   cub mini set company LOG_LEVEL=warn --variant base --change-desc "Company base 2: warn is the default log level now" | tail -1
-   cub mini set company HEALTH_PATH=/healthz --variant base --change-desc "Company base 2: every service answers on /healthz" | tail -1
+   cub repo set company LOG_LEVEL=warn --variant base --change-desc "Company base 2: warn is the default log level now" | tail -1
+   cub repo set company HEALTH_PATH=/healthz --variant base --change-desc "Company base 2: every service answers on /healthz" | tail -1
    ```
    ```text
    Saved in company-base, with the reason: Company base 2: warn is the default log level now. A later version of what company-base is made from will not overwrite this value.
@@ -98,8 +98,8 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 6. Every app takes it. The dry run says what would happen and changes nothing; the second command does it, in one request for all the apps:
    <!-- run: bump-upgrade -->
    ```sh
-   cub mini upgrade company-base/app --dry-run
-   cub mini upgrade company-base/app --change-desc "Company base 2: warn by default, and a health path"
+   cub repo upgrade company-base/app --dry-run
+   cub repo upgrade company-base/app --change-desc "Company base 2: warn by default, and a health path"
    ```
    ```text
    3 apps would take company-base/app's version 4.
@@ -132,9 +132,9 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 9. Staging takes the bump by one promotion; production waits for Priya:
    <!-- run: staging -->
    ```sh
-   cub mini promote billing-staging --change-desc "Staging takes company base 2" | tail -1
+   cub repo promote billing-staging --change-desc "Staging takes company base 2" | tail -1
    cub unit data --space billing-staging app | grep HEALTH_PATH
-   cub mini waiting | sed -n 1p
+   cub inbox list | sed -n 1p
    ```
    ```text
    Done. Each copy kept its own values.
@@ -144,11 +144,11 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 
 ### Undo it
 
-`cub mini uninstall --name priya --delete-data` removes the hub and everything in it; then delete `~/walkthrough` and `~/.confighub-walkthrough`.
+`cub local uninstall --name priya --delete-data` removes the hub and everything in it; then delete `~/walkthrough` and `~/.confighub-walkthrough`.
 
 ### What you have now
 
-One base and three apps made from it. One change to the base reached every app, and each app's own values stayed its own, with `cub unit blame` saying which value came from where. Production still waits for Priya's approval, one change order per app; `cub mini waiting` lists each change order as it was made, not everything a promotion now would carry.
+One base and three apps made from it. One change to the base reached every app, and each app's own values stayed its own, with `cub unit blame` saying which value came from where. Production still waits for Priya's approval, one change order per app; `cub inbox list` lists each change order as it was made, not everything a promotion now would carry.
 
 The full story runs ten apps on the team's a shared hub on confighub.com, where the same commands run with `--context` naming the shared hub. [From your laptop to a shared hub](../../docs/from-plugin-to-confighub.md) covers moving there. To share a hardened app's non-secret defaults and reasons across repos without any hosted account, run `confighub mini starter-export --out company-starter.yaml` to write a 1-file MIT starter YAML you can commit straight to Git.
 
@@ -157,8 +157,8 @@ The full story runs ten apps on the team's a shared hub on confighub.com, where 
 For an AI agent working for the platform team.
 
 - The request: "Make warn the default log level for every service on the company base, and give them all HEALTH_PATH=/healthz. Don't touch what any service set for itself."
-- Change the base once, each value with its reason: `cub mini set company KEY=VALUE --variant base --change-desc "WHY"`. Then `cub mini upgrade company-base/app --dry-run`, read it, and `cub mini upgrade company-base/app --change-desc "WHY"`.
-- Never edit an app's own values to match, approve production, or promote production. Staging can take it with `cub mini promote APP-staging`; production is the person's: tell them `cub mini waiting` lists what waits.
+- Change the base once, each value with its reason: `cub repo set company KEY=VALUE --variant base --change-desc "WHY"`. Then `cub repo upgrade company-base/app --dry-run`, read it, and `cub repo upgrade company-base/app --change-desc "WHY"`.
+- Never edit an app's own values to match, approve production, or promote production. Staging can take it with `cub repo promote APP-staging`; production is the person's: tell them `cub inbox list` lists what waits.
 - Done when each app's base (`cub unit data --space APP-base app`) has `HEALTH_PATH=/healthz`, and billing still has `LOG_LEVEL=debug`.
 
 ## Testing

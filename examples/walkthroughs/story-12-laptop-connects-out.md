@@ -15,9 +15,9 @@ You need: an unpacked confighub mini package ([installing the local hub](../../d
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Start a hub on the laptop | `cub mini install --name laptop` | Your agent can run the same command. |
-| Keep a value with its reason | `cub mini set $APP TIMEOUT_SECONDS=120 --variant live --change-desc "Production waits longer for the model"` | Your agent can run the same command. |
-| Copy it up to the team's hub | `CUB_CONTEXT=team cub mini copy --from-context "$LAPTOP" "$APP"` | "My app is in the hub on my laptop (its context is in $LAPTOP, the app's name in $APP). Copy it, with its reasons, up to the team's hub, which I am signed in to as team. Don't open anything on my laptop to the network." |
+| Start a hub on the laptop | `cub local start --name laptop` | Your agent can run the same command. |
+| Keep a value with its reason | `cub repo set $APP TIMEOUT_SECONDS=120 --variant live --change-desc "Production waits longer for the model"` | Your agent can run the same command. |
+| Copy it up to the team's hub | `CUB_CONTEXT=team cub local copy --from-context "$LAPTOP" "$APP"` | "My app is in the hub on my laptop (its context is in $LAPTOP, the app's name in $APP). Copy it, with its reasons, up to the team's hub, which I am signed in to as team. Don't open anything on my laptop to the network." |
 | Read it on the team's hub | `cub --context team unit data settings --space "$APP-live"` | Your agent can run the same command. |
 
 The laptop's hub listens on the laptop only, and the team's shared hub holds your work with its reason.
@@ -53,7 +53,7 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
 
    <!-- run: laptop -->
    ```sh
-   cub mini install --name laptop
+   cub local start --name laptop
    export LAPTOP=$(cat ~/.confighub/servers/laptop/owner-context) CUB_CONTEXT=$(cat ~/.confighub/servers/laptop/owner-context)
    ```
 
@@ -76,8 +76,8 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
    export PREFIX="${WALKTHROUGH_PREFIX:-$USER-}"; export APP="${PREFIX}devlab"
    mkdir -p ~/walkthrough/$APP && cd ~/walkthrough
    printf 'MODEL=large-2026-09\nTIMEOUT_SECONDS=30\nLOG_LEVEL=info\n' > $APP/settings.env
-   cub mini upload $APP --variant live
-   cub mini set $APP TIMEOUT_SECONDS=120 --variant live --change-desc "Production waits longer for the model"
+   cub repo upload $APP --variant live
+   cub repo set $APP TIMEOUT_SECONDS=120 --variant live --change-desc "Production waits longer for the model"
    ```
 
 5. Sign in to the team's shared hub, as one more context, `team`. The second command opens your browser:
@@ -92,7 +92,7 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
 
    <!-- run: team-copy any-order -->
    ```sh
-   CUB_CONTEXT=team cub mini copy --from-context "$LAPTOP" "$APP"
+   CUB_CONTEXT=team cub local copy --from-context "$LAPTOP" "$APP"
    ```
 
    ```text
@@ -125,7 +125,7 @@ This deletes the app from the team's shared hub, removes the laptop's hub with i
 ```sh
 cub --context team space delete --recursive --where "Slug LIKE '$APP-%'"
 cub --context team component delete "$APP"
-cub mini uninstall --name laptop --delete-data
+cub local uninstall --name laptop --delete-data
 unset CUB_CONTEXT; cub context delete team; cd ~ && rm -rf ~/walkthrough
 ```
 
@@ -138,7 +138,7 @@ Your own `cub` as it was. While it ran, the laptop's hub accepted connections fr
 For an AI agent doing this for a person.
 
 - **The request:** "Copy my app, with its reasons, up to the team's hub (the cub context team). Don't open anything on my laptop to the network."
-- **What to run:** with the Claude plugin, `/confighub:to-hub` copies the Claude plugin's record into a hub. By hand, the Human steps 6 and 7: `CUB_CONTEXT=team cub mini copy --from-context <the laptop's context> APP`, then read it back with `cub --context team unit data`. If the person is not signed in to `team`, give them `cub --context team auth login` to run themselves.
+- **What to run:** with the Claude plugin, `/confighub:to-hub` copies the Claude plugin's record into a hub. By hand, the Human steps 6 and 7: `CUB_CONTEXT=team cub local copy --from-context <the laptop's context> APP`, then read it back with `cub --context team unit data`. If the person is not signed in to `team`, give them `cub --context team auth login` to run themselves.
 - **Never:** start a hub that listens beyond `127.0.0.1`, or expose the laptop's hub with a tunnel; change the person's current `cub` context; tell the person production on the team's shared hub is behind approval when it is not.
 - **Done when:** the team's shared hub returns `TIMEOUT_SECONDS=120` for the app's live copy, and the person has been told it is not yet behind approval there.
 

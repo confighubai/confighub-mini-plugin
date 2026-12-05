@@ -20,7 +20,7 @@ Use this skill when inspecting, planning, or updating a multi-cluster Kubernetes
    ```
 3. Check why any tracked fleet setting has its current value before editing:
    ```sh
-   cub mini changes --why KEY
+   cub agent changes --why KEY
    ```
 
 ## 2. Preview changes offline with `cub sveltos plan`

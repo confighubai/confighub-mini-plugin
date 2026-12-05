@@ -58,7 +58,7 @@ When you create or attach an app on macOS, ConfigHub prepares a local hub, a pre
    Try a warmer greeting in preview.
    ```
    The agent starts an isolated local preview process and prints its `http://127.0.0.1:...` URL while keeping your `.env` files, `staging`, and `live` unchanged.
-3. **Promote when ready:** Ask `Make that the shared greeting and put it in staging. Show me what the first app serves there.` When you want production to take it, run the printed `cub mini approve` command in your own terminal.
+3. **Promote when ready:** Ask `Make that the shared greeting and put it in staging. Show me what the first app serves there.` When you want production to take it, run the printed `cub inbox approve` command in your own terminal.
 4. **Start a second app from the first:** Open a normal `codex` session (not the first app's scoped `run-codex` launcher) in a **new Git folder** and ask:
    ```text
    Build a second app using the first app’s ConfigHub setup. Let it inherit the greeting. Run the second app with its staging settings and show me its response.

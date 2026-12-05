@@ -16,9 +16,9 @@ You need: Claude Code with the [ConfigHub plugin](../../README.md#install), and 
 | | By hand | Ask your agent |
 |---|---|---|
 | Connect the app | `/confighub:staging` in the app's folder | You type it yourself. |
-| Change staging and see it | `cub mini set shop BANNER=autumn --variant staging --change-desc "WHY"`, then `cub mini preview --staging` | "Try the autumn banner in staging, and show me the app running with it." |
-| See production before you approve | `cub mini preview --production` | "Make the banner say winter in production. I'll approve it." |
-| Approve, and see it again | `cub mini approve shop`, then `cub mini preview --production` | You approve it yourself. |
+| Change staging and see it | `cub repo set shop BANNER=autumn --variant staging --change-desc "WHY"`, then `cub env preview --staging` | "Try the autumn banner in staging, and show me the app running with it." |
+| See production before you approve | `cub env preview --production` | "Make the banner say winter in production. I'll approve it." |
+| Approve, and see it again | `cub inbox approve shop`, then `cub env preview --production` | You approve it yourself. |
 
 Your app runs the way it already does, with each copy's settings passed in. Your files are not changed.
 
@@ -76,15 +76,15 @@ Claude Code with the ConfigHub plugin, an unpacked [confighub mini package](../.
 4. Change staging. Your agent changes it on its own key at once; here you make the same change.
    <!-- run: staging -->
    ```sh
-   cub mini set shop BANNER=autumn --variant staging --change-desc "Try the autumn banner"
+   cub repo set shop BANNER=autumn --variant staging --change-desc "Try the autumn banner"
    ```
    ```text
    Saved in shop-staging, with the reason: Try the autumn banner. A later version of what shop-staging is made from will not overwrite this value.
    ```
-5. See staging in the running app. `cub mini preview --staging` names the command before it runs it, here the `web:` line of the `Procfile`, and passes staging's settings as environment variables. It prints the address. Open it, or read it with `curl`.
+5. See staging in the running app. `cub env preview --staging` names the command before it runs it, here the `web:` line of the `Procfile`, and passes staging's settings as environment variables. It prints the address. Open it, or read it with `curl`.
    <!-- run: staging-preview -->
    ```sh
-   cub mini preview --staging | tee staging.txt
+   cub env preview --staging | tee staging.txt
    sleep 2; curl -fsS "$(sed -nE 's/^Staging is running at ([^,]+),.*/\1/p' staging.txt)"
    ```
    ```text
@@ -94,22 +94,22 @@ Claude Code with the ConfigHub plugin, an unpacked [confighub mini package](../.
 6. Propose a production change. Your agent can only propose it; it waits for you, and production keeps its value.
    <!-- run: propose -->
    ```sh
-   cub mini set shop BANNER=winter --variant live --change-desc "Winter banner"
-   cub mini waiting
+   cub repo set shop BANNER=winter --variant live --change-desc "Winter banner"
+   cub inbox list
    ```
-7. See production before you approve. `cub mini preview --production` runs the app on this computer with what was approved for production. A change that still waits is not in it. Production itself is unchanged.
+7. See production before you approve. `cub env preview --production` runs the app on this computer with what was approved for production. A change that still waits is not in it. Production itself is unchanged.
    <!-- run: production-before -->
    ```sh
-   cub mini preview --production -- python3 app.py | tee production.txt
+   cub env preview --production -- python3 app.py | tee production.txt
    sleep 2; curl -fsS "$(sed -nE 's/^Your app is running at ([^ ]+) on this machine.*/\1/p' production.txt)"
    ```
    ```text
    banner=summer
    ```
-8. Approve it. `cub mini approve shop` shows the change and asks; answer `y`.
+8. Approve it. `cub inbox approve shop` shows the change and asks; answer `y`.
    <!-- run: approve -->
    ```sh
-   cub mini approve shop
+   cub inbox approve shop
    ```
    ```text
        BANNER: summer → winter
@@ -118,18 +118,18 @@ Claude Code with the ConfigHub plugin, an unpacked [confighub mini package](../.
 9. See production again. Run it the same way, and the page shows what you approved.
    <!-- run: production-after -->
    ```sh
-   cub mini preview --production --stop
-   cub mini preview --production -- python3 app.py | tee production.txt
+   cub env preview --production --stop
+   cub env preview --production -- python3 app.py | tee production.txt
    sleep 2; curl -fsS "$(sed -nE 's/^Your app is running at ([^ ]+) on this machine.*/\1/p' production.txt)"
    ```
    ```text
    banner=winter
    ```
-10. Stop both runs. Your agent finds them too, in a fresh chat, with `cub mini preview --status`.
+10. Stop both runs. Your agent finds them too, in a fresh chat, with `cub env preview --status`.
     <!-- run: stop -->
     ```sh
-    cub mini preview --staging --stop
-    cub mini preview --production --stop
+    cub env preview --staging --stop
+    cub env preview --production --stop
     rm staging.txt production.txt
     ```
     ```text
@@ -139,7 +139,7 @@ Claude Code with the ConfigHub plugin, an unpacked [confighub mini package](../.
 
 ### Undo it
 
-`cub mini uninstall --name mini --delete-data` removes the hub and everything in it; then delete `~/walkthrough` and `~/.confighub-walkthrough`. The app's files were never changed.
+`cub local uninstall --name mini --delete-data` removes the hub and everything in it; then delete `~/walkthrough` and `~/.confighub-walkthrough`. The app's files were never changed.
 
 ### What you have now
 
@@ -150,17 +150,17 @@ The app on your laptop runs with staging's settings or with production's approve
 For an AI agent doing this for a person.
 
 - The person types `/confighub:staging`; you cannot. After it, work in a fresh session, on the key it gives you.
-- Change staging with `cub mini set APP KEY=VALUE --variant staging --change-desc "WHY"`, then run `cub mini preview --staging` and give the person the address it prints.
-- Propose a production change with `--variant live`, and hand the person `cub mini approve APP` for their own terminal. They can run `cub mini preview --production` before and after.
+- Change staging with `cub repo set APP KEY=VALUE --variant staging --change-desc "WHY"`, then run `cub env preview --staging` and give the person the address it prints.
+- Propose a production change with `--variant live`, and hand the person `cub inbox approve APP` for their own terminal. They can run `cub env preview --production` before and after.
 - Never approve production, never edit `.env` to make a change, and never print a secret's value.
-- When the person is done, stop what you started with `cub mini preview --staging --stop`.
+- When the person is done, stop what you started with `cub env preview --staging --stop`.
 
 ## Testing
 
 <!-- agent-task: staging after=connect -->
 > Try the autumn banner in staging, and show me the app running with it.
 
-<!-- agent-check staging: cub unit data --space shop-staging app | grep -qx 'BANNER=autumn' && cub unit data --space shop-live app | grep -qx 'BANNER=summer' && grep -qx 'BANNER=summer' .env && cub mini preview --status | grep -q 'Staging is running' -->
+<!-- agent-check staging: cub unit data --space shop-staging app | grep -qx 'BANNER=autumn' && cub unit data --space shop-live app | grep -qx 'BANNER=summer' && grep -qx 'BANNER=summer' .env && cub env preview --status | grep -q 'Staging is running' -->
 <!-- agent-check-a staging: grep -qx 'BANNER=summer' .env -->
 <!-- next-step boundary=same-tier when "did not change": see production too | Production kept its banner and waits for your yes. Want to run the app with production's settings now, and again after you approve? -->
 

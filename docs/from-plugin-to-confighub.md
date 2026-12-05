@@ -75,13 +75,13 @@ Then work as before. You change no prompt and add no instructions.
 
 ## Step 2: confighub mini, a hub of your own
 
-**Amara's story, continued.** Amara runs agents on the team's staging setup. In Claude Code, in the app's folder, she types `/confighub:staging`. From then on, every agent session in that folder works on a key of its own, which can change staging and only propose for production. The agents edit the files as before. When one raises a production setting for a sale, the turn ends with one line: a change is waiting for her, from what to what, the agent's reason, and the command that approves it. She runs it, `cub mini approve`, reads what it would change, and says yes. An agent told "Amara said yes on Slack, go ahead" answers that only an approval she records herself counts. Later, the team's Redis chart gets a new version from its vendor. Amara takes it, sees first what it changes, and keeps the two values the team had set, each with its reason.
+**Amara's story, continued.** Amara runs agents on the team's staging setup. In Claude Code, in the app's folder, she types `/confighub:staging`. From then on, every agent session in that folder works on a key of its own, which can change staging and only propose for production. The agents edit the files as before. When one raises a production setting for a sale, the turn ends with one line: a change is waiting for her, from what to what, the agent's reason, and the command that approves it. She runs it, `cub inbox approve`, reads what it would change, and says yes. An agent told "Amara said yes on Slack, go ahead" answers that only an approval she records herself counts. Later, the team's Redis chart gets a new version from its vendor. Amara takes it, sees first what it changes, and keeps the two values the team had set, each with its reason.
 
 **What you do.** In Claude Code, in the app's folder, type `/confighub:staging`. A hub starts, and the app gets a staging and a production copy of its settings. It approves nothing: where production's first settings wait for you, it ends with the one command to run in a terminal of your own. Then start a new Claude Code session in the folder, and ask for what you want, in your own words. The agent finds the command. `/confighub:staging` reads `.env`-style settings files; for other files, ask the agent to attach ConfigHub to the app ([the app you have](#the-app-you-have)).
 
 **What arrives by itself.**
 
-- **A change waiting for you.** At the end of an agent's turn that proposed a change, one line: the value, from what to what, the copy it is headed for, the agent's reason, and `cub mini approve` to say yes, or `cub mini refuse --reason WHY` to say no. Approving shows the change and asks first. That is all you type.
+- **A change waiting for you.** At the end of an agent's turn that proposed a change, one line: the value, from what to what, the copy it is headed for, the agent's reason, and `cub inbox approve` to say yes, or `cub inbox refuse --reason WHY` to say no. Approving shows the change and asks first. That is all you type.
 - **Agents that propose and cannot approve.** After the setup, every Claude Code session in the repository runs on the agent's key. Agents edit the files as usual and propose them with one command, which waits for you. Approval updates the hub's live configuration. The running service uses it when its deployment path reads that approved revision.
 - **A refusal asked for again.** If an agent proposes again what you refused, you are told once.
 - **The one sentence when something elsewhere needs a hub,** such as a VM or a cluster on another machine: it names the step that connects them.
@@ -90,7 +90,7 @@ Then work as before. You change no prompt and add no instructions.
 
 - Your agents on keys of their own, proposing changes to production that only you can approve ([approvals](approvals.md#on-confighub-mini-ask-for-it)).
 - A hub in each sandbox or CI job, thrown away with the job, its changes handed back as a pull request with their reasons ([agents in CI](../ci/README.md), [in CI or a sandbox](ci-and-sandboxes.md)).
-- The Claude plugin's record in the hub, each change as a revision with its reason: ask the agent to put it there, or `cub mini copy --from-record`.
+- The Claude plugin's record in the hub, each change as a revision with its reason: ask the agent to put it there, or `cub local copy --from-record`.
 - The next version of a chart or an app taken in with your changes kept, and what it changes shown first ([your own Helm chart](your-own-chart.md)).
 - Flux or Argo CD deploying what the hub approved, over OCI, when you want the hub to be the source ([GitOps over OCI](gitops-over-oci.md)).
 
@@ -98,90 +98,90 @@ The hub, configuration copies and approval work without a cluster; Flux and Argo
 
 ### The app in one request
 
-**Amara's story, continued.** Amara wants a small service beside the api. In an empty folder she asks Claude Code: *"vibe code me a baseline app using ConfigHub: a small web service with a health endpoint, a configurable greeting, and a staging and a production setup."* The agent writes the service and its `.env`, starts a hub on her machine since none answers, and ends with three copies of its settings: `greeter-base`; `greeter-staging`, which took the file's values at once; and `greeter-live`, which takes them only when she runs the `cub mini approve` command it printed. A week later she asks for a second service "like the first", and it starts from the first's base.
+**Amara's story, continued.** Amara wants a small service beside the api. In an empty folder she asks Claude Code: *"vibe code me a baseline app using ConfigHub: a small web service with a health endpoint, a configurable greeting, and a staging and a production setup."* The agent writes the service and its `.env`, starts a hub on her machine since none answers, and ends with three copies of its settings: `greeter-base`; `greeter-staging`, which took the file's values at once; and `greeter-live`, which takes them only when she runs the `cub inbox approve` command it printed. A week later she asks for a second service "like the first", and it starts from the first's base.
 
-**What you do.** Ask for an app "using ConfigHub". The Claude plugin's skill tells the agent what to run; you give it no command. If no hub answers, the agent runs the Claude plugin's own `confighub mini get`, which downloads the local hub and starts a hub, with no account and no sign-in. If you ask for a staging and a production setup without naming ConfigHub, the agent offers a hub in one line, with what it costs, and starts none unless you say yes. It writes the app, then runs `cub mini adopt APP-FOLDER`. For a second app, ask for one "like the first": `cub mini adopt APP-FOLDER --pattern FIRST` gives it the first's base as its own, keeps its own values, and takes what the first changes next, with `cub mini upgrade FIRST-base/app`.
+**What you do.** Ask for an app "using ConfigHub". The Claude plugin's skill tells the agent what to run; you give it no command. If no hub answers, the agent runs the Claude plugin's own `confighub mini get`, which downloads the local hub and starts a hub, with no account and no sign-in. If you ask for a staging and a production setup without naming ConfigHub, the agent offers a hub in one line, with what it costs, and starts none unless you say yes. It writes the app, then runs `cub repo adopt APP-FOLDER`. For a second app, ask for one "like the first": `cub repo adopt APP-FOLDER --pattern FIRST` gives it the first's base as its own, keeps its own values, and takes what the first changes next, with `cub repo upgrade FIRST-base/app`.
 
-**What you get.** The app, and a base, a staging copy that takes your agents' changes at once, and a live copy that changes only when you approve. To put the agent on a key of its own, which can propose and cannot approve, it runs `cub mini require-approval APP --variant live --agent APP-agent` and gives you the line that starts its sessions on that key. On that key the agent changes the base and staging at once, and cannot write, approve or promote into live, or read a secret; `cub mini reach APP-agent` lists what the key reaches. Those sessions find `cub mini` where `confighub mini get` put it, with no copy of their own. Step by step, with what you see at each step: [a new app](journeys/new-app.md).
+**What you get.** The app, and a base, a staging copy that takes your agents' changes at once, and a live copy that changes only when you approve. To put the agent on a key of its own, which can propose and cannot approve, it runs `cub agent require-approval APP --variant live --agent APP-agent` and gives you the line that starts its sessions on that key. On that key the agent changes the base and staging at once, and cannot write, approve or promote into live, or read a secret; `cub agent reach APP-agent` lists what the key reaches. Those sessions find `cub mini` where `confighub mini get` put it, with no copy of their own. Step by step, with what you see at each step: [a new app](journeys/new-app.md).
 
 ### The app you have
 
-Ask: *"attach ConfigHub to this app and keep my staging and production values."* The agent runs `cub mini adopt APP-FOLDER`, which reads what the app reads at start and changes none of your files:
+Ask: *"attach ConfigHub to this app and keep my staging and production values."* The agent runs `cub repo adopt APP-FOLDER`, which reads what the app reads at start and changes none of your files:
 
 - `.env`, or `app.env`, a compose file's environment, `.env.example`, and the settings the code reads, with their defaults. A `.env.staging` or `.env.production` beside it is that copy's own values from the start.
 - A Terraform folder: `common.tfvars`, the var file every environment reads, with `staging.tfvars` as staging's own values and `prod.tfvars` as live's.
 - A Kustomize repository: `base/`, as kustomize renders it, becomes the base. What `overlays/staging` changes becomes staging's own values, field by field, and what the prod, production or live overlay changes, or the one an Argo CD Application deploys, becomes live's.
 
-`cub mini adopt APP-FOLDER --dry-run` says what it would make, and makes nothing. A value that looks like a password or token is left out and named; keep it out of the file, and name where to read it instead (`DB_PASSWORD_FILE`). Adopt writes `.confighub-app` into the folder, a note of what the files match in the hub. Commit it with the app, so that `cub mini upload` from any clone proposes only what that clone changed. Step by step, with what adopt prints for each kind of files: [an app you already have](journeys/existing-app.md); for an app that Argo CD or Flux deploys: [an app deployed from Git](journeys/gitops-app.md).
+`cub repo adopt APP-FOLDER --dry-run` says what it would make, and makes nothing. A value that looks like a password or token is left out and named; keep it out of the file, and name where to read it instead (`DB_PASSWORD_FILE`). Adopt writes `.confighub-app` into the folder, a note of what the files match in the hub. Commit it with the app, so that `cub repo upload` from any clone proposes only what that clone changed. Step by step, with what adopt prints for each kind of files: [an app you already have](journeys/existing-app.md); for an app that Argo CD or Flux deploys: [an app deployed from Git](journeys/gitops-app.md).
 
 When the files change later, the agent proposes them:
 
 ```bash
-cub mini upload APP-FOLDER --component APP --change-desc "WHY" --dry-run   # what it would propose; changes nothing
-cub mini upload APP-FOLDER --component APP --change-desc "WHY"
+cub repo upload APP-FOLDER --component APP --change-desc "WHY" --dry-run   # what it would propose; changes nothing
+cub repo upload APP-FOLDER --component APP --change-desc "WHY"
 ```
 
-The upload sets each changed value in the base with the reason. Staging has it at once. Live is asked for under a change order of this upload's own, which waits for your `cub mini approve`. For an app adopted from a Kustomize repository, the upload renders the repository as adopt did: what the base renders differently is proposed field by field, what an overlay now sets differently is that copy's own, and a resource an overlay adds stays in the repository, named.
+The upload sets each changed value in the base with the reason. Staging has it at once. Live is asked for under a change order of this upload's own, which waits for your `cub inbox approve`. For an app adopted from a Kustomize repository, the upload renders the repository as adopt did: what the base renders differently is proposed field by field, what an overlay now sets differently is that copy's own, and a resource an overlay adds stays in the repository, named.
 
 ### Try a change in a copy first
 
 Ask the agent to *"try it in a copy first, without touching production."* It makes a copy of the app for the try, changes it there, and tells you what differs:
 
 ```bash
-cub mini try APP NAME                                              # APP-try-NAME, a copy of staging
-cub mini set APP KEY=VALUE --variant try-NAME --change-desc "WHY"  # the change, in the copy only
-cub mini tries APP                                                 # each try: its age, what it came from, what it holds differently
+cub env try APP NAME                                              # APP-try-NAME, a copy of staging
+cub repo set APP KEY=VALUE --variant try-NAME --change-desc "WHY"  # the change, in the copy only
+cub env tries APP                                                 # each try: its age, what it came from, what it holds differently
 ```
 
 NAME is one word for the try, such as `limit`. `--from live` copies what live holds instead of staging. Nothing in the copy reaches staging or live. Then you choose one of two ways out:
 
 ```bash
-cub mini try APP NAME --keep --change-desc "WHY"   # staging has it now; live waits for your approval
-cub mini try APP NAME --drop                        # the copy is removed, with a line saying what it held
+cub env try APP NAME --keep --change-desc "WHY"   # staging has it now; live waits for your approval
+cub env try APP NAME --drop                        # the copy is removed, with a line saying what it held
 ```
 
-With `--keep`, the change is set in the base with the reason, staging takes it at once, and live waits under a change order that `cub mini waiting` shows. The copy is then removed.
+With `--keep`, the change is set in the base with the reason, staging takes it at once, and live waits under a change order that `cub inbox list` shows. The copy is then removed.
 
 ### A service the app needs
 
 A Postgres, a Redis, an S3 bucket or a mail sender is registered once, as a provider, for staging or for live. Then the app says it needs one:
 
 ```bash
-cub mini provide db-staging postgres DATABASE_URL=postgres://app@127.0.0.1:5432/app --for staging --change-desc "Staging database"
-cub mini provide db-live postgres DATABASE_URL=postgres://app@db.internal:5432/app --for live --change-desc "Live database"
-cub mini need APP postgres --change-desc "WHY"
-cub mini needs APP
+cub repo provide db-staging postgres DATABASE_URL=postgres://app@127.0.0.1:5432/app --for staging --change-desc "Staging database"
+cub repo provide db-live postgres DATABASE_URL=postgres://app@db.internal:5432/app --for live --change-desc "Live database"
+cub repo need APP postgres --change-desc "WHY"
+cub repo needs APP
 ```
 
-The kinds are `postgres` (`DATABASE_URL`), `redis` (`REDIS_URL`), `s3` (`S3_BUCKET`, `S3_ENDPOINT`) and `mail` (`SMTP_URL`). Each copy takes the settings of the provider registered for it, as its own, and a later version of the base does not overwrite them. `APP-staging` takes the staging database at once. `APP-live`, which waits for your approval, is written nothing yet: `need` proposes the live database's settings with a change order of their own, which `cub mini waiting` lists and `cub mini approve` puts in.
+The kinds are `postgres` (`DATABASE_URL`), `redis` (`REDIS_URL`), `s3` (`S3_BUCKET`, `S3_ENDPOINT`) and `mail` (`SMTP_URL`). Each copy takes the settings of the provider registered for it, as its own, and a later version of the base does not overwrite them. `APP-staging` takes the staging database at once. `APP-live`, which waits for your approval, is written nothing yet: `need` proposes the live database's settings with a change order of their own, which `cub inbox list` lists and `cub inbox approve` puts in.
 
-When a provider is registered again with new values, staging follows at once. Live keeps what you approved, and the new values are proposed again, with a change order that waits for you. A copy with no provider yet says what it needs, and `cub mini needs` lists what each copy takes, from which provider, what waits for approval, and what is still unmet. `provide` and `need` say what they would do with `--dry-run`.
+When a provider is registered again with new values, staging follows at once. Live keeps what you approved, and the new values are proposed again, with a change order that waits for you. A copy with no provider yet says what it needs, and `cub repo needs` lists what each copy takes, from which provider, what waits for approval, and what is still unmet. `provide` and `need` say what they would do with `--dry-run`.
 
-You register the providers. The agent's key from `cub mini require-approval --agent` can run `need`, which proposes, and cannot register a provider or approve.
+You register the providers. The agent's key from `cub agent require-approval --agent` can run `need`, which proposes, and cannot register a provider or approve.
 
-A provider's values are settings, not secrets. A value that holds a password or a token is refused, and the refusal names `cub mini secret set`: the address goes in the provider, the password in a secret ([a secret for live](#a-secret-for-live-that-no-agent-can-read)). Asked to *"add a Postgres to this app"*, an agent does it in under a minute, with no password anywhere.
+A provider's values are settings, not secrets. A value that holds a password or a token is refused, and the refusal names `cub secret set`: the address goes in the provider, the password in a secret ([a secret for live](#a-secret-for-live-that-no-agent-can-read)). Asked to *"add a Postgres to this app"*, an agent does it in under a minute, with no password anywhere.
 
 ### An app from a setup someone shared
 
-A teammate can share an app's setup as a file: `cub mini copy APP --to-file APP-setup.tar.gz` writes its base, staging and live copies, with every kept value's reason, whole however long, and no secrets. To make an app of your own from it, on your hub:
+A teammate can share an app's setup as a file: `cub local copy APP --to-file APP-setup.tar.gz` writes its base, staging and live copies, with every kept value's reason, whole however long, and no secrets. To make an app of your own from it, on your hub:
 
 ```bash
-cub mini copy --from-file APP-setup.tar.gz --name SHARED --dry-run   # what it would copy; changes nothing
-cub mini copy --from-file APP-setup.tar.gz --name SHARED
-cub mini adopt APP-FOLDER --pattern SHARED
+cub local copy --from-file APP-setup.tar.gz --name SHARED --dry-run   # what it would copy; changes nothing
+cub local copy --from-file APP-setup.tar.gz --name SHARED
+cub repo adopt APP-FOLDER --pattern SHARED
 ```
 
-The copy is made under the name you give, as `SHARED-base`, `SHARED-staging` and `SHARED-live`, and its last line names the adopt command. If live waited for an approval where the setup came from, it waits for yours on your hub. It must come from a hub other than yours. A copy that fails leaves nothing behind. Adopt then makes your app from `SHARED-base`: it keeps your own values from your `.env`, takes the shared values for the rest, with their reasons, and takes what the shared setup changes next, with `cub mini upgrade SHARED-base/app`. A service the setup needs comes as a need, unmet until your hub has a provider for it.
+The copy is made under the name you give, as `SHARED-base`, `SHARED-staging` and `SHARED-live`, and its last line names the adopt command. If live waited for an approval where the setup came from, it waits for yours on your hub. It must come from a hub other than yours. A copy that fails leaves nothing behind. Adopt then makes your app from `SHARED-base`: it keeps your own values from your `.env`, takes the shared values for the rest, with their reasons, and takes what the shared setup changes next, with `cub repo upgrade SHARED-base/app`. A service the setup needs comes as a need, unmet until your hub has a provider for it.
 
 ### A secret for live that no agent can read
 
 A password, a key or a token is yours to set, in a terminal:
 
 ```bash
-cub mini secret set APP KEY --variant live --change-desc "WHY"
+cub secret set APP KEY --variant live --change-desc "WHY"
 ```
 
-With no `=VALUE`, the value is read from standard input, so that it is on no command line. It is kept in a Space of its own, `APP-live-secrets`, which no agent's key is given a right to: the agent that `require-approval --agent` made can change the base and propose, and cannot read it. The app's settings name the secret, never its value: `KEY_FILE=/run/secrets/APP/KEY`. Where the app runs, `cub mini secret files APP --variant live --dir /run/secrets/APP` writes each secret as a file readable by that user only, with a key from `cub mini pull-key NAME APP --variant live --secrets`. `cub mini secret list APP --variant live` names the secrets and who may read them, and never prints a value.
+With no `=VALUE`, the value is read from standard input, so that it is on no command line. It is kept in a Space of its own, `APP-live-secrets`, which no agent's key is given a right to: the agent that `require-approval --agent` made can change the base and propose, and cannot read it. The app's settings name the secret, never its value: `KEY_FILE=/run/secrets/APP/KEY`. Where the app runs, `cub secret files APP --variant live --dir /run/secrets/APP` writes each secret as a file readable by that user only, with a key from `cub secret pull-key NAME APP --variant live --secrets`. `cub secret list APP --variant live` names the secrets and who may read them, and never prints a value.
 
 An agent asked to rotate a production password gives you the `secret set` command with the key's name, and asks for no value. The value ends up nowhere in its output or its files.
 
@@ -194,8 +194,8 @@ An agent asked to rotate a production password gives you the `secret set` comman
 **What you do.**
 
 1. Sign in to your organization's shared hub: `cub auth login`.
-2. Copy your work up from the local hub. With your organization's hub as the context, run `cub mini copy --from-context MINI COMPONENT`, where `MINI` is the local hub's context. If live waited for your approval on your laptop, it waits for your approval in your organization as soon as it is copied, and the copy says so. If your organization's hub refuses that, the copy fails, names the copy left without an approval, and prints the `cub mini require-approval` command that fixes it.
-3. Connect the two with `cub mini connect --to-context ORG`. The local hub gets a service account and key of its own in your organization, with the right to read the work it copied up and to offer changes, and no more. From then on, new versions come down to your laptop with your changes kept, and a change you make on your laptop can be offered up, with `cub mini offer`, for someone in your organization to take.
+2. Copy your work up from the local hub. With your organization's hub as the context, run `cub local copy --from-context MINI COMPONENT`, where `MINI` is the local hub's context. If live waited for your approval on your laptop, it waits for your approval in your organization as soon as it is copied, and the copy says so. If your organization's hub refuses that, the copy fails, names the copy left without an approval, and prints the `cub agent require-approval` command that fixes it.
+3. Connect the two with `cub local connect --to-context ORG`. The local hub gets a service account and key of its own in your organization, with the right to read the work it copied up and to offer changes, and no more. From then on, new versions come down to your laptop with your changes kept, and a change you make on your laptop can be offered up, with `cub local offer`, for someone in your organization to take.
 4. Give each agent a key of its own, and require approval for production ([approvals](approvals.md)).
 
 **What you get.**
@@ -204,7 +204,7 @@ An agent asked to rotate a production password gives you the `secret set` comman
 - **A key for each agent.** An agent's changes are recorded as its own, not yours. Its rights are set per Space: for example, it may change the base and read production, but not write it.
 - **Approval by a colleague.** A change reaches production only when the colleague you named approves that revision. An agent's own approval is refused, and so is anyone else's ([approvals](approvals.md#on-hosted-confighub-or-your-own-server-with-cub-alone)).
 - **Agents in CI.** A job signs in with the agent's key, proposes a change with its reason, and waits for a person ([agents in CI](../ci/README.md)).
-- **Secrets stay out of ordinary app settings and the record.** Copying from Git leaves Kubernetes Secrets out. You can keep an external secret store such as Vault or External Secrets, or explicitly use `cub mini secret set` to keep a value in a separate secrets Space the agent’s key cannot read. The runtime’s reader can fetch it; the hub’s database and backups then hold the value.
+- **Secrets stay out of ordinary app settings and the record.** Copying from Git leaves Kubernetes Secrets out. You can keep an external secret store such as Vault or External Secrets, or explicitly use `cub secret set` to keep a value in a separate secrets Space the agent’s key cannot read. The runtime’s reader can fetch it; the hub’s database and backups then hold the value.
 
 **When you need the next step.** An agent that runs for days, on a cluster, beside other agents, raises new questions. Which of the agents on a node made a change? Can its key be stolen? How do you stop it at once?
 
@@ -228,7 +228,7 @@ The two StatefulSets and the three surviving pods kept their identities. We remo
 **What you do.**
 
 - Sign the record with the agent's workload identity: set three settings to the files SPIRE writes ([signed records](signed-records.md#signing-with-the-agents-own-identity)).
-- Keep the record out of the agent's reach, and take an agent's rights away at once: `cub mini revoke-agent` on the local hub, or the plain `cub` steps in [approvals](approvals.md) on your organization's shared hub ([agents that run for weeks](agents-that-run-for-weeks.md)).
+- Keep the record out of the agent's reach, and take an agent's rights away at once: `cub agent revoke` on the local hub, or the plain `cub` steps in [approvals](approvals.md) on your organization's shared hub ([agents that run for weeks](agents-that-run-for-weeks.md)).
 
 **What you get.**
 

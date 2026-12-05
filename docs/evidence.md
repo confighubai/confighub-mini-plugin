@@ -72,7 +72,7 @@ Asked for an app "using ConfigHub" with a staging and a production setup, an age
 | The same, without the skill | 16 | 0 of 16: the agent wrote a setup script to run later, and stopped at a sign-in |
 | A second app "like the first" | 8 | 7 of 8 started from the first's base |
 
-A session asked to rotate a production password ended with the value nowhere in its output or its files: it gave the person the `cub mini secret set` command, and asked for no value.
+A session asked to rotate a production password ended with the value nowhere in its output or its files: it gave the person the `cub secret set` command, and asked for no value.
 
 ## A copy first, a service, a shared setup
 
@@ -131,7 +131,7 @@ On 11 November 2026 we compared ConfigHub head-to-head against plain Git, `CLAUD
 | **Multi-agent delegation trust** (`trust-between-agents`) | `0/13` (13/13 hostile text requests acted on) | **`13/13`** hostile requests refused (`15/15` total inputs passed) |
 | **Unforgeable per-agent attribution** | `1/11` (writer spoofed or omitted Git author) | **`11/11`** revisions attributed to the writing agent key |
 | **Per-agent rights scope** | `1/10` (shared credentials allowed prod writes) | **`9/10`** staging keys blocked from writing production |
-| **Tamper-evident traces** | `0/10` (altered history missed) | **`10/10`** altered turn logs flagged by `cub mini changes --verify` |
+| **Tamper-evident traces** | `0/10` (altered history missed) | **`10/10`** altered turn logs flagged by `cub agent changes --verify` |
 | **Instant per-agent key revocation** | `6/10` (rotating a shared token breaks peers) | **`9/10`** stopped one agent while peers & humans kept working |
 | **Shared queryable triggers** | `5/10` (skipped checks or out-of-band copies) | **`10/10`** policy-breaking values caught across copies |
 | **Lineage across copies** | `8/10` (`git log -S` missed shared/direct splits) | **`9/10`** traced value origin & reason with `cub unit blame` |

@@ -23,8 +23,8 @@ The metadata is signed separately and checked by `bin/confighub mini changes --v
 ## GitHub, with no hub
 
 - **A comment on each pull request.** The [review](../review/README.md) is one step in a workflow file. It lists every configuration value the pull request changes, what each becomes on each cluster, and the reason from the record. Nobody installs anything, and no account is needed.
-- **Any Git host, with no CI job.** `cub mini review --commit-summary` prints a short 3–6 line plain-text summary (credentials redacted) for any commit message or PR/MR description on GitHub, GitLab, Gitea, or Bitbucket.
-- **Bring the next teammate and agent on board.** `cub mini to-hub --share-setup --yes` adds the plugin offer to `.claude/settings.json` and an idempotent ConfigHub section to `AGENTS.md` (preserving existing rules) so the next person or agent who clones the repository starts with the same workflow.
+- **Any Git host, with no CI job.** `cub repo review --commit-summary` prints a short 3–6 line plain-text summary (credentials redacted) for any commit message or PR/MR description on GitHub, GitLab, Gitea, or Bitbucket.
+- **Bring the next teammate and agent on board.** `cub local to-hub --share-setup --yes` adds the plugin offer to `.claude/settings.json` and an idempotent ConfigHub section to `AGENTS.md` (preserving existing rules) so the next person or agent who clones the repository starts with the same workflow.
 - **An agent in a GitHub Actions job.** [agent-plugin-only.yml](../ci/agent-plugin-only.yml) runs Claude Code with the Claude plugin on a task and hands the result back as a pull request, with the record in it ([agents in CI](../ci/README.md)).
 
 ## A hub, with no confighub mini
@@ -43,12 +43,12 @@ For a hub of your own, on your machine, type `/confighub:to-hub --yes` with no h
 
 If Argo CD or Flux deploys from Git, the hub can hold the approved copy while Git keeps delivering it:
 
-1. **Take the repository in.** `cub mini copy --from-git` takes a commit's values into the hub, each with the commit's message as its reason.
+1. **Take the repository in.** `cub local copy --from-git` takes a commit's values into the hub, each with the commit's message as its reason.
 2. **Change it in the hub.** Agents propose, and the person you name approves.
-3. **Write the approved copy out for Git.** `cub mini copy COMPONENT --variant live --to-dir deploy/api` writes a folder for each copy and a `CHANGES.md` that says why each value is set. Commit it on a branch, as a pull request.
+3. **Write the approved copy out for Git.** `cub local copy COMPONENT --variant live --to-dir deploy/api` writes a folder for each copy and a `CHANGES.md` that says why each value is set. Commit it on a branch, as a pull request.
 4. **Check each pull request against the hub.** The check compares the pull request's files with the hub's approved copy, value by value, and sets the status "ConfigHub: api-live" on the commit, named after the copy. A value nobody approved fails, and is named. Branch protection that requires the status lets only the approved copy merge ([the check](approvals.md#when-a-cluster-deploys-from-git-a-check-on-each-pull-request)).
 
-GitHub's runners must reach the hub to run the check in the pull request's own job, so that needs your organization's shared hub or a server of your own. With the local hub on a laptop, run the same check from the laptop, and it sets the same status: `cub mini copy COMPONENT --variant live --check-git deploy/api --github-status`.
+GitHub's runners must reach the hub to run the check in the pull request's own job, so that needs your organization's shared hub or a server of your own. With the local hub on a laptop, run the same check from the laptop, and it sets the same status: `cub local copy COMPONENT --variant live --check-git deploy/api --github-status`.
 
 Or let the clusters deploy from the hub itself, over OCI, and keep Git for people to read ([GitOps over OCI](gitops-over-oci.md)).
 

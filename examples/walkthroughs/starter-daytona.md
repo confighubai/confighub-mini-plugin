@@ -15,7 +15,7 @@ Your agent works in a Daytona sandbox that holds a clone of your app. Connect th
 │ ├── 1. sandbox  ● daytona/dev-box  BATCH_SIZE: 120 → 240 ✓     │
 │ ├── 2. teardown ✗ sandbox deleted  container & local disk wiped│
 │ └── 3. durable  ⏳ prod waiting    staging=240 · prod=120 (1:1)│
-│                 └── your gate: cub mini approve APP            │
+│                 └── your gate: cub inbox approve APP            │
 ╰────────────────────────────────────────────────────────────────╯
 ```
 
@@ -26,10 +26,10 @@ You need: Claude Code with the [ConfigHub plugin](../../README.md#install), the 
 | | By hand | Ask your agent |
 |---|---|---|
 | Connect your app | `/confighub:staging` in the app's folder, in Claude Code | You type it yourself. |
-| Run it in your sandbox | `cub mini preview --staging --daytona SANDBOX` or `confighub mini exec --app APP --mode test --conn stripe=test:env://STRIPE_TEST_KEY --capture -- daytona exec -- CMD` | "Run this app in my Daytona sandbox dev-box in test mode, block live keys, and save tuned settings." |
-| Try a change | `cub mini set APP KEY=VALUE --variant staging --change-desc "Why"`, then run it again | "Try a batch limit of 240 in staging because the queue spiked, run it in the sandbox again, and propose it for production." |
-| Approve or refuse | `cub mini approve APP` or `cub mini refuse APP --reason "Why"` | You decide yourself. |
-| Reach from cloud sandboxes (shared hub) | `cub context create shared --server https://hub.confighub.com && cub --context shared auth login` (or your self-hosted hub URL), then copy the app up with `cub mini copy` | "Copy this app to my `shared` hub context so cloud Daytona sandboxes can reach staging without my laptop." |
+| Run it in your sandbox | `cub env preview --staging --daytona SANDBOX` or `confighub mini exec --app APP --mode test --conn stripe=test:env://STRIPE_TEST_KEY --capture -- daytona exec -- CMD` | "Run this app in my Daytona sandbox dev-box in test mode, block live keys, and save tuned settings." |
+| Try a change | `cub repo set APP KEY=VALUE --variant staging --change-desc "Why"`, then run it again | "Try a batch limit of 240 in staging because the queue spiked, run it in the sandbox again, and propose it for production." |
+| Approve or refuse | `cub inbox approve APP` or `cub inbox refuse APP --reason "Why"` | You decide yourself. |
+| Reach from cloud sandboxes (shared hub) | `cub context create shared --server https://hub.confighub.com && cub --context shared auth login` (or your self-hosted hub URL), then copy the app up with `cub local copy` | "Copy this app to my `shared` hub context so cloud Daytona sandboxes can reach staging without my laptop." |
 
 The first step downloads the local hub if it is not there. The sandbox gets staging's settings as environment variables, never a credential and no ConfigHub key.
 
@@ -48,8 +48,8 @@ The rest of this page is the full version: what the run in the sandbox does and 
 
 ### Your own app
 
-- `cub mini preview --staging --daytona SANDBOX` asks Daytona to describe the sandbox, which must be the one named and started. It runs your app's own command, from `package.json` or the `Procfile`'s `web:` line, or the one you give after `--`, in the sandbox's copy of the app with staging's settings as environment variables. The copy is the folder of the same name in the sandbox's home; name another with `--sandbox-dir DIR`. The app listens on staging's `PORT`, or 3000, or the one you give with `--port`.
-- Credentials and secret references in staging never reach the sandbox, and nothing is written to the hub. `daytona preview-url SANDBOX --port PORT` opens the app. `cub mini preview --staging --daytona SANDBOX --stop` stops it and leaves the sandbox as it is.
+- `cub env preview --staging --daytona SANDBOX` asks Daytona to describe the sandbox, which must be the one named and started. It runs your app's own command, from `package.json` or the `Procfile`'s `web:` line, or the one you give after `--`, in the sandbox's copy of the app with staging's settings as environment variables. The copy is the folder of the same name in the sandbox's home; name another with `--sandbox-dir DIR`. The app listens on staging's `PORT`, or 3000, or the one you give with `--port`.
+- Credentials and secret references in staging never reach the sandbox, and nothing is written to the hub. `daytona preview-url SANDBOX --port PORT` opens the app. `cub env preview --staging --daytona SANDBOX --stop` stops it and leaves the sandbox as it is.
 - Only staging runs in a sandbox. Your agent proposes production changes from your machine, where they wait for you, so the sandbox can be deleted at any time.
 
 ### The batch-job rehearsal
@@ -64,7 +64,7 @@ This is the path for an agent that itself runs inside the sandbox, with a hub of
    export MINI=/absolute/path/to/unpacked-confighub-mini
    export PATH="$MINI/bin:$PATH" CUB_MINI_STARTERS=on
    "$MINI/bin/confighub-mini-app" mini install-plugin "$HOME/.confighub"
-   cub mini install --name batch-sandbox --use
+   cub local start --name batch-sandbox --use
    export LOCAL_HUB=$(cub context get -o jq=.name)
    mkdir -p ~/starter-example/batch ~/starter-example/returned; cd ~/starter-example
    ```
@@ -73,11 +73,11 @@ This is the path for an agent that itself runs inside the sandbox, with a hub of
    ```sh
    printf 'DAYTONA_BATCH_LIMIT=120\n' > batch/daytona.env
    cp batch/daytona.env batch/app.env
-   cub mini adopt batch
+   cub repo adopt batch
    cub unit get daytona --space starters-base -o jq=.Unit.ToolchainType
    cub variant approve starters-approved --all --note "Review the packaged starters"
-   cub mini require-approval batch --variant live --agent batch-proposer
-   cub mini copy batch --to-file "$PWD/returned/baseline.tar.gz"
+   cub agent require-approval batch --variant live --agent batch-proposer
+   cub local copy batch --to-file "$PWD/returned/baseline.tar.gz"
    ```
 3. In a real Daytona run, the first two steps run inside the sandbox under the owner account, using a Linux package of the sandbox's architecture. Put only the app folder and the restricted ConfigHub configuration in the separate proposer user's home. Sign that user in with its own key and the loopback URL. Do not give the proposer access to the Daytona CLI on your machine or the sandbox owner's OS account. This rehearsal checks the hub key, not OS isolation.
    <!-- run: update -->
@@ -92,7 +92,7 @@ This is the path for an agent that itself runs inside the sandbox, with a hub of
    <!-- run: undo -->
    ```sh
    cp batch/daytona.env batch/app.env
-   cub mini copy batch --to-file "$PWD/returned/batch.tar.gz"
+   cub local copy batch --to-file "$PWD/returned/batch.tar.gz"
    test -s returned/proposal.txt
    cub unit data app --space batch-live | grep -Fx DAYTONA_BATCH_LIMIT=120
    ```
@@ -124,17 +124,17 @@ This is the path for an agent that itself runs inside the sandbox, with a hub of
    cub component delete --recursive --detach batch
    ```
 
-For cleanup, remove only the app named by `TEAM_APP` from the shared hub, then its workflow, with `cub --context shared component delete --recursive --detach "$TEAM_APP"` and `cub --context shared changeworkflow delete --space workflows "$TEAM_APP-live-approval"`. Stop the local rehearsal hub with `cub mini stop --name batch-sandbox`. For the v0 Daytona CLI, the owner runs `daytona delete YOUR_TEST_SANDBOX` and checks `daytona list`. With another CLI version, check its delete command first.
+For cleanup, remove only the app named by `TEAM_APP` from the shared hub, then its workflow, with `cub --context shared component delete --recursive --detach "$TEAM_APP"` and `cub --context shared changeworkflow delete --space workflows "$TEAM_APP-live-approval"`. Stop the local rehearsal hub with `cub local stop --name batch-sandbox`. For the v0 Daytona CLI, the owner runs `daytona delete YOUR_TEST_SANDBOX` and checks `daytona list`. With another CLI version, check its delete command first.
 
 ## Agent
 
 For an unattached local app, use the app plugin you already have. In Claude Code run `"$CONFIGHUB_PLUGIN_PROGRAM" mini get` and use the local launcher it prints. Plain `cub` on the shell path may have no `mini` command. Its hosted context can be expired and the local setup will still work. For an attached app, use its existing connection.
 
-If the person wants their app running in a sandbox, ask which sandbox if none is named, then run `cub mini preview --staging --daytona SANDBOX` in the app's folder, after `/confighub:staging` has connected it. If the sandbox has no copy of the app, say so and let the person put it there. Read what it serves through `daytona preview-url SANDBOX --port PORT`. Change staging with `cub mini set APP KEY=VALUE --variant staging --change-desc WHY` and run it again; propose production changes with `--variant live` and give the person the approve line. The 120-to-240 exercise below is a separate job.
+If the person wants their app running in a sandbox, ask which sandbox if none is named, then run `cub env preview --staging --daytona SANDBOX` in the app's folder, after `/confighub:staging` has connected it. If the sandbox has no copy of the app, say so and let the person put it there. Read what it serves through `daytona preview-url SANDBOX --port PORT`. Change staging with `cub repo set APP KEY=VALUE --variant staging --change-desc WHY` and run it again; propose production changes with `--variant live` and give the person the approve line. The 120-to-240 exercise below is a separate job.
 
 Ask: “Try a batch size of 240 because the queue spiked. Leave production at 120 and bring me back a proposal I can review.” Use only the supplied proposer context. Report what changed in staging, what live still holds, the reason, and where the owner can review it.
 
-- **Deploy:** run step 2's `cub mini adopt batch`. The starter approval, the proposer key and the baseline export are the owner's, so end with step 2's last three commands for them to run.
+- **Deploy:** run step 2's `cub repo adopt batch`. The starter approval, the proposer key and the baseline export are the owner's, so end with step 2's last three commands for them to run.
 - **Update:** run step 3 with the proposer context, and write the reason to `returned/proposal.txt`.
 - **Move:** a proposer key cannot sign in to or write to the team's shared hub, so do not try. Give the owner the exact commands of step 5, from the copy to the change order, and stop; they run them in their own terminal.
 - **Delete:** step 6, only once the team's shared hub holds the app.
@@ -149,7 +149,7 @@ For the batch-job rehearsal, the checks read the structured starter, the staging
 
 <!-- agent-task: deploy -->
 > Set up my batch job so I can try changes while keeping production at 120.
-<!-- agent-person deploy: cub variant approve starters-approved --all --note "Read them" && cub mini require-approval batch --variant live --agent batch-proposer && cub mini copy batch --to-file "$PWD/returned/baseline.tar.gz" -->
+<!-- agent-person deploy: cub variant approve starters-approved --all --note "Read them" && cub agent require-approval batch --variant live --agent batch-proposer && cub local copy batch --to-file "$PWD/returned/baseline.tar.gz" -->
 <!-- agent-check deploy: cub unit get daytona --space starters-base -o jq=.Unit.ToolchainType | grep -qx AppConfig/YAML && cub unit data app --space batch-live | grep -qx DAYTONA_BATCH_LIMIT=120 -->
 <!-- agent-task: update -->
 > Try 240 because the queue spiked, and leave production at 120.

@@ -18,8 +18,8 @@ You need: an unpacked confighub mini package (from the [releases page](https://g
 | What runs, and why | `cub unit list --space '*' --where "Slug = 'app' AND Space.Slug LIKE '%-live'" --columns Space.Slug,Unit.LastChangeDescription` | Your agent can run the same command. |
 | What breaks a rule | `cub unit list --space '*' --where "LEN(ApplyGates) > 0" --columns Space.Slug,Unit.ApplyGates,Unit.LastChangeDescription` | "Which of my services breaks one of the team's rules? Fix it, and tell me why it was broken." |
 | Fix it | `cub --context bot mini upload worker --component worker --change-desc "Worker stays private: the not-public rule"` (step 7) | Your agent can run the same command. |
-| What the agent may change | `cub mini reach bot` | Your agent can run the same command. |
-| Start a new service from a tested one | `cub mini adopt billing --pattern api` | Your agent can run the same command. |
+| What the agent may change | `cub agent reach bot` | Your agent can run the same command. |
+| Start a new service from a tested one | `cub repo adopt billing --pattern api` | Your agent can run the same command. |
 
 Without ConfigHub: your agent changes each service's `.env` directly, and finding what runs where, which copy breaks a rule and what the agent may change means looking through each service by hand.
 
@@ -48,7 +48,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    export CUB_CONFIG="$HOME/.confighub-walkthrough"
    unset CUB_CONTEXT
    "$MINI/bin/confighub-mini-app" mini install-plugin "$CUB_CONFIG" >/dev/null
-   cub mini install --name sam --use >/dev/null
+   cub local start --name sam --use >/dev/null
    ```
    The walkthrough starts this hub explicitly. It does not change your setting for starting hubs automatically.
 
@@ -64,9 +64,9 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    <!-- run: services -->
    ```sh
    for app in api worker; do
-     cub mini adopt $app >/dev/null
-     cub mini approve $app-base/adopt --note "What runs today" --yes >/dev/null
-     cub mini require-approval $app --variant live --agent bot >/dev/null
+     cub repo adopt $app >/dev/null
+     cub inbox approve $app-base/adopt --note "What runs today" --yes >/dev/null
+     cub agent require-approval $app --variant live --agent bot >/dev/null
    done
    ```
 
@@ -119,28 +119,28 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 8. Roles are keys. What Sam's agent may change, asked of the hub with its own key; production is not among it:
    <!-- run: reach -->
    ```sh
-   cub mini reach bot | tail -2
+   cub agent reach bot | tail -2
    ```
    ```text
      and it can read 5 Spaces, 2 Components, 2 Units, 1 ServiceAccount, 6 ChangeWorkflows, and change nothing in them
-   It can change 14 of these. This does not count what the machine it runs on can reach outside the hub. To take it all away: cub mini halt --agent bot
+   It can change 14 of these. This does not count what the machine it runs on can reach outside the hub. To take it all away: cub agent halt --agent bot
    ```
 
 9. A new service from a tested starting point: `billing` starts from `api`, keeps its own port, and takes what `api` changes next:
    <!-- run: new-service -->
    ```sh
    mkdir billing && printf 'PORT=3200\n' > billing/.env
-   cub mini adopt billing --pattern api | sed -n 3,5p
+   cub repo adopt billing --pattern api | sed -n 3,5p
    ```
    ```text
      Your settings that differ from the defaults in api-base/app: PORT=3200. A new version of those defaults will not overwrite them.
      Defaults from api-base/app, for settings billing does not set: LOG_LEVEL=info, PUBLIC=false, RELEASE=none, REPLICAS=2, TIMEOUT_SECONDS=30.
-     When api's settings change, billing can take the change and keep its own values: cub mini upgrade api-base/app --change-desc WHY
+     When api's settings change, billing can take the change and keep its own values: cub repo upgrade api-base/app --change-desc WHY
    ```
 
 ### Undo it
 
-`cub mini uninstall --name sam --delete-data` removes the hub and everything in it; then delete `~/walkthrough` and `~/.confighub-walkthrough`.
+`cub local uninstall --name sam --delete-data` removes the hub and everything in it; then delete `~/walkthrough` and `~/.confighub-walkthrough`.
 
 ### What you have now
 
@@ -154,7 +154,7 @@ For an AI agent acting as Sam's portal, on its own key: run `cub` as `cub --cont
 
 - The request: "Which of my services breaks one of the team's rules? Fix it, and tell me why it was broken."
 - Ask the hub, not your memory: `cub unit list --space '*' --where "LEN(ApplyGates) > 0" --columns Space.Slug,Unit.ApplyGates,Unit.LastChangeDescription`. Read the rule's name and the last change's reason.
-- Fix the value in the file it came from, here `worker/.env.staging`, and send it: `cub mini upload worker --component worker --change-desc "WHY"`. A fix production needs waits for Sam; tell him `cub mini waiting` shows it.
+- Fix the value in the file it came from, here `worker/.env.staging`, and send it: `cub repo upload worker --component worker --change-desc "WHY"`. A fix production needs waits for Sam; tell him `cub inbox list` shows it.
 - Never approve, never write a `-live` copy, never change or turn off a rule to make a value pass.
 - Done when the same query lists nothing, and you have told Sam which rule, which copy, and the reason the value was set.
 

@@ -9,7 +9,7 @@ ADDON="$MINI/starters/addons/parameter-store/run"
 AWS_PATH=/confighub-test/YOUR-TEST-NAME
 AWS_REGION=eu-north-1
 "$ADDON" --live --profile confighub-test-import --region "$AWS_REGION" --path "$AWS_PATH" --key SSM_MAX_RETRIES --dir billing import
-cub mini adopt billing
+cub repo adopt billing
 ```
 
 Read and approve the starter catalog once as prompted. Separately, use the owner terminal to approve `billing-live/connect`. In a separate ConfigHub configuration, use a scoped delivery identity that can read the live revision and the order and approval records; do not put the owner key in an agent session. To apply, replace `NUMBER` with the live revision number and use that delivery context:
