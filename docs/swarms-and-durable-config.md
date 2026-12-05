@@ -41,14 +41,28 @@ ConfigHub is model- and runtime-agnostic. Plain Gemini / Antigravity, Claude Cod
 | **1 laptop + disposable sandboxes** | Local agent spawning Daytona, Unikraft, Docker, or `nono` sandboxes that vanish on exit | **Zero Hub** (`cub env exec --capture`) → **Local Hub** or **Cloud Hub** | `cub env exec --mode test --capture` keeps live credentials out of the sandbox and saves the winning config diff + rationale before teardown. |
 | **2+ machines, cloud sandboxes, or CI fleets** | Remote Daytona workspaces, GitHub Actions matrix agents, `c3agent` pods, `google/ax` Substrate actors, Temporal workers | **Cloud Hub** (`confighub.com` or self-hosted Helm + OIDC) | Local disk (`~/.confighub`) and loopback `127.0.0.1` Local Hub stop at one machine. Cloud Hub gives every remote worker its own scoped key, shared desired state, human prod approvals (`cub inbox approve`), and immutable OCI Config Bundles. |
 
-## What works transparently at Zero Hub (`v0.99.46+`, macOS & Linux)
+## What works transparently at Zero Hub (`v0.99.47+`, macOS & Linux)
 
-With only the MIT plugin hooks installed (zero servers, zero prompt changes):
+One ~4.8 MB MIT plugin (`confighubai/confighub-mini-plugin`) drops natively into **all three leading AI consoles** — **Claude Code** (`hooks/hooks.json`), **Codex CLI** (`hooks/codex-hooks.json`), and **Google Antigravity** (`hooks.json`, `confighub mini hook --agy`) — with zero servers and zero prompt changes:
 
-- **Cross-worktree file memory (`--git-common-dir`):** when Worker A edits `.env` or `k8s/app.yaml` in worktree 1 (uncommitted), Worker B reading that file in worktree 2 automatically receives Worker A's edit and quoted reason.
+- **Cross-worktree & cross-console file memory (`--git-common-dir`):** when Worker A (e.g., an Antigravity or Claude Code worker) edits `.env` or `k8s/app.yaml` in worktree 1 (uncommitted), Worker B reading that file in worktree 2 automatically receives Worker A's edit and quoted reason — even if the two workers run on different consoles on the same machine.
 - **Watermarked mid-session peer updates:** `giveHistory` tracks the latest-seen timestamp per file per session, staying silent on repeat reads unless a peer worker wrote a newer config change.
-- **Pre-edit undo protection, field locks & global halt:** `askBeforeUndo` holds silent reverts of peer workers' reasoned edits once in Claude Code's `PreToolUse` (including across sibling worktrees); `cub agent lock KEY` locks fields across all workers; `cub agent halt` / `touch ~/.confighub/halt` stops every hooked worker immediately.
+- **Pre-edit undo protection, field locks & global halt:** `askBeforeUndo` holds silent reverts of peer workers' reasoned edits once in `PreToolUse` (across Claude Code and Google Antigravity, including across sibling worktrees); `cub agent lock KEY` locks fields across all workers; `cub agent halt` / `touch ~/.confighub/halt` stops every hooked Claude Code, Codex, and Antigravity worker immediately.
 - **Git-carried reasons (opt-in):** `CUB_MINI_RECORD_IN_REPO=1` commits signed `.cub-mini/changes/<session>.record` entries so reasons travel across branches and machines even before adopting a hub.
+
+### Drop-in install across AI consoles
+
+- **Claude Code:**
+  ```bash
+  claude plugin marketplace add confighubai/confighub-mini-plugin
+  claude plugin install confighub@confighub
+  ```
+- **Google Antigravity (`agy`):** place `plugins/confighub` from the release tarball (or symlink your local checkout) into `~/.gemini/config/plugins/confighub`:
+  ```bash
+  mkdir -p ~/.gemini/config/plugins
+  ln -s /path/to/confighub-mini-plugin/plugins/confighub ~/.gemini/config/plugins/confighub
+  ```
+- **Codex CLI:** enabled automatically via `plugins/confighub/plugin.json` (`com.openai.hooks`).
 
 ## When to step up from Zero Hub → Local Hub → Cloud Hub
 
