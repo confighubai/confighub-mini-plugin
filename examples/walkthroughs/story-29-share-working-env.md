@@ -95,7 +95,7 @@ When helping Alice share a staging environment or helping Bob boot a cloned repo
 
 - **Never** paste raw `.env` files or upstream API keys into chat, PRs, or Slack.
 - **Always** keep `--mode test` (refusing `sk_live_*`, `rk_live_*`, `pk_live_*`, and `prod` keys) and prefer Tier 3 `--proxy` for external friends or agents so the real upstream key never leaves the owner's relay.
-- **Keep `/auth.md` pull-only:** only fetch `/auth.md` when the user asks to connect to a Remote Hub or relay; never nag for a `confighub.com` account during local use.
+- **Keep `/auth.md` pull-only:** only fetch `/auth.md` when the user asks to connect to a Cloud Hub or relay; never nag for a `confighub.com` account during local use.
 - **Leave approval and revocation to the owner:** Alice approves the key fingerprint and owns `X-Owner-Token`.
 
 ## Testing

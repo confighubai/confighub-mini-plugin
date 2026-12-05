@@ -2,7 +2,7 @@
 id: story-33-c3agent-durable-config
 starts_with: plugin
 story: "33. Run c3agent workstreams with Zero-Hub memory and hard ConfigHub prod gates"
-needs: [ConfigHub plugin (Zero Hub v0.99.47+), c3agent workstream pod or local checkout]
+needs: [ConfigHub plugin (Zero Hub v0.99.48+), c3agent workstream pod or local checkout]
 budget_seconds: 180
 -->
 # Run `c3agent` Workstreams with Zero-Hub Memory & Hard ConfigHub Prod Gates
@@ -11,11 +11,11 @@ budget_seconds: 180
 
 ## Quick start
 
-You need: the MIT ConfigHub plugin (**Zero Hub `v0.99.47+`**) and either a `c3agent` `agent-runtime` image or a local workstream checkout.
+You need: the MIT ConfigHub plugin (**Zero Hub `v0.99.48+`**) and either a `c3agent` `agent-runtime` image or a local workstream checkout.
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Bake Zero-Hub Linux binary | Download & SHA-256 verify `confighub-linux-<arch>.gz` into `/opt/confighub/plugins/confighub` (step 1) | "Add the SHA-256-verified ConfigHub Zero-Hub Linux plugin (`v0.99.47`) to `agent-runtime/Dockerfile` with zero server binaries." |
+| Bake Zero-Hub Linux binary | Download & SHA-256 verify `confighub-linux-<arch>.gz` into `/opt/confighub/plugins/confighub` (step 1) | "Add the SHA-256-verified ConfigHub Zero-Hub Linux plugin (`v0.99.48`) to `agent-runtime/Dockerfile` with zero server binaries." |
 | Wire team-mode workstream hooks | Pass `--plugin-dir /opt/confighub/plugins/confighub` + `CUB_MINI_MODE=team` + `CUB_MINI_RECORD_IN_REPO=1` (step 2) | "Configure the `c3agent` Claude runner so every workstream loads ConfigHub hooks in `team` mode and isolates journals inside `<workDir>/.confighub/agent-changes`." |
 | Surface hook notices in Slack | Forward `system` hook notices in `formatStreamEvent` (step 3) | "Forward ConfigHub hook warnings and silent-undo holds into the Slack workstream thread." |
 | Gate production with scoped keys | Bind `c3agent-read` / `c3agent-nonprod` keys; human runs `cub inbox approve` (step 4) | "Verify `c3agent-nonprod` can update staging but is refused on production until a human runs `cub inbox approve`." |
@@ -32,7 +32,7 @@ Without ConfigHub: a follow-up `c3agent` workstream in the next Slack thread can
 ### What you need
 
 - A `c3agent` checkout (or any Linux container image running Claude Code / Codex CLI / Google Antigravity)
-- The MIT Zero-Hub plugin (`v0.99.47+`, ~4.8 MB gzipped, macOS & Linux)
+- The MIT Zero-Hub plugin (`v0.99.48+`, ~4.8 MB gzipped, macOS & Linux)
 - Optional (for Stage 3 production gating): a Cloud or VPC ConfigHub instance (`hub.confighub.com` or self-hosted Helm) with scoped role profiles (`c3agent-read`, `c3agent-nonprod`)
 
 ### Steps
@@ -42,7 +42,7 @@ Without ConfigHub: a follow-up `c3agent` workstream in the next Slack thread can
    ```sh
    mkdir -p ~/c3agent-demo/plugin/bin && cd ~/c3agent-demo
    cat > Dockerfile.snippet <<'EOF'
-   ARG CONFIGHUB_PLUGIN_VERSION=v0.99.47
+   ARG CONFIGHUB_PLUGIN_VERSION=v0.99.48
    RUN set -eux; \
      arch="$(dpkg --print-architecture)"; \
      case "$arch" in amd64|arm64) ;; *) echo "unsupported arch: $arch" >&2; exit 1 ;; esac; \
@@ -102,7 +102,7 @@ When operating inside a `c3agent` workstream with ConfigHub enabled:
 ## Testing
 
 <!-- agent-task: c3agent-durable-config -->
-> Prepare a SHA-256-verified Dockerfile snippet baking the MIT Zero-Hub Linux plugin (v0.99.47) into a c3agent agent-runtime image with CUB_MINI_MODE=team and verify .env config tracking in ~/c3agent-demo.
+> Prepare a SHA-256-verified Dockerfile snippet baking the MIT Zero-Hub Linux plugin (v0.99.48) into a c3agent agent-runtime image with CUB_MINI_MODE=team and verify .env config tracking in ~/c3agent-demo.
 <!-- agent-check c3agent-durable-config: test -f ~/c3agent-demo/Dockerfile.snippet && grep -q "sha256sum -c" ~/c3agent-demo/Dockerfile.snippet && test -f ~/c3agent-demo/workstream/.env -->
 <!-- next-step boundary=same-tier: wire Google AX sandboxes with Zero Hub + Gateway fencing | Your c3agent workstreams now carry transparent durable config and hard human production gates. Want to run the same pattern inside Google AX sandboxes in Story 34? -->
 

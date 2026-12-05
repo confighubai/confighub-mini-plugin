@@ -1,6 +1,6 @@
 # Add only what you need, step by step
 
-Start in **Zero Hub** mode with the offline plugin. Step up to a **Local Hub** on your laptop or a **Remote Hub** (`confighub.com` or self-hosted Helm) only when you hit one of the moments below.
+Start in **Zero Hub** mode with the offline plugin. Step up to a **Local Hub** on your laptop or a **Cloud Hub** (`confighub.com` or self-hosted Helm) only when you hit one of the moments below.
 
 | Stage | When this happens | What you use | What you get |
 |---|---|---|---|
@@ -14,7 +14,7 @@ Start in **Zero Hub** mode with the offline plugin. Step up to a **Local Hub** o
 | **Local Hub** | You start a second app | `cub local start-from APP`, `cub repo starter`, or `cub repo adopt --pattern APP` ([starters](starters.md)) | New apps inherit proven defaults and reasons while keeping their own overrides |
 | **Local Hub** | Your agent works in a Daytona sandbox | `/confighub:staging`, then `cub env preview --staging --daytona SANDBOX` | Your app runs in the sandbox with staging's settings, with no credential or ConfigHub key there ([Daytona](../examples/walkthroughs/starter-daytona.md)) |
 | **Local / Remote** | Agents run in CI or sandboxes | Ephemeral hub per run | Isolated hub per job that outputs changes for human review ([hub per agent run](../examples/walkthroughs/story-03-a-hub-per-agent-run.md), [CI](ci-and-sandboxes.md)) |
-| **Remote Hub** | Teammates or long-running agents join | `/confighub:to-hub` (`cub local to-hub` to `confighub.com` or self-hosted Helm) | Per-agent keys, instant revocation, named human approvers, signed records, fleet queries ([from laptop to Remote Hub](from-plugin-to-confighub.md), [unattended agents](agents-that-run-for-weeks.md)) |
-| **Remote Hub** | Clusters pull via Argo CD or Flux | GitOps over OCI | Clusters pull exact approved releases ([GitOps over OCI](gitops-over-oci.md), [cluster drift vs. Git](../examples/walkthroughs/story-09-git-hub-and-running.md)) |
+| **Cloud Hub** | Teammates or long-running agents join | `/confighub:to-hub` (`cub local to-hub` to `confighub.com` or self-hosted Helm) | Per-agent keys, instant revocation, named human approvers, signed records, fleet queries ([from laptop to Cloud Hub](from-plugin-to-confighub.md), [unattended agents](agents-that-run-for-weeks.md)) |
+| **Cloud Hub** | Clusters pull via Argo CD or Flux | GitOps over OCI | Clusters pull exact approved releases ([GitOps over OCI](gitops-over-oci.md), [cluster drift vs. Git](../examples/walkthroughs/story-09-git-hub-and-running.md)) |
 
 *(All `cub mini ...` commands remain supported as a silent compatibility alias.)*
