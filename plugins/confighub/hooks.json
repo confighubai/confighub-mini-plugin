@@ -1,0 +1,59 @@
+{
+  "confighub-durable-config": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "./bin/confighub mini hook --agy || printf '{}\\n'",
+        "timeout": 10
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "./bin/confighub mini hook --agy || printf '{}\\n'",
+        "timeout": 15
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -e \"${CUB_MINI_HALT_FILE:-$HOME/.confighub/halt}\" ] && printf '{\"decision\":\"allow\"}\\n' || printf '{\"decision\":\"deny\",\"reason\":\"Stopped by the person: ~/.confighub/halt exists. Stop this work. The person removes that file to let agents run again.\"}\\n'",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "write_file|write_to_file|edit_file|replace_file_content|multi_replace_file_content|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./bin/confighub mini hook --agy || printf '{\"decision\":\"allow\"}\\n'",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "read_file|view_file|write_file|write_to_file|edit_file|replace_file_content|multi_replace_file_content|run_command|grep_search",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./bin/confighub mini hook --agy || printf '{}\\n'",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "./bin/confighub mini hook --agy || printf '{}\\n'",
+        "timeout": 10
+      }
+    ]
+  }
+}
