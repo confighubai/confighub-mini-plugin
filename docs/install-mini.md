@@ -8,7 +8,7 @@ Local Hub server installation is provided by the official **[`confighub/cub-serv
 
 | Component | Source | License |
 |---|---|---|
-| **Zero-Hub Claude/Codex plugin** (`v0.99.45`) | [`confighubai/confighub-mini-plugin/releases`](https://github.com/confighubai/confighub-mini-plugin/releases) (~4.8 MB gzipped, macOS & Linux, zero server) | MIT |
+| **Zero-Hub Claude/Codex plugin** (`v0.99.46`) | [`confighubai/confighub-mini-plugin/releases`](https://github.com/confighubai/confighub-mini-plugin/releases) (~4.8 MB gzipped, macOS & Linux, zero server) | MIT |
 | **Official Local Hub installer** (`cub-server v0.5.1+`) | `cub plugin install confighub/cub-server` ([`confighub/cub-server`](https://github.com/confighub/cub-server); Apple Silicon macOS, ~125 MB total, loopback `127.0.0.1`) | Plugin: MIT · ConfigHub server: [Evaluation License](https://github.com/confighub/cub-server/blob/main/EVALUATION-LICENSE.txt) |
 | **Full `cub` CLI** | `v0.11` or later ([`docs.confighub.com`](https://docs.confighub.com)) | MIT |
 
