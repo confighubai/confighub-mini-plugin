@@ -1,6 +1,6 @@
 # The ConfigHub plugin, for Claude Code and Codex
 
-The plugin keeps a record of what an AI agent changes in your configuration, and why—starting in **Zero Hub** mode (offline, no server, no account), stepping up to a **Local Hub** on your laptop when you want previews and production approvals, and graduating to a **Remote Hub** (`confighub.com` or self-hosted Helm) when your team joins. When an agent opens a file that earlier sessions changed, the plugin tells it what changed and why before it makes changes of its own.
+The plugin keeps a record of what an AI agent changes in your configuration, and why—starting in **Zero Hub** mode (offline, no server, no account), stepping up to a **Local Hub** on your laptop when you want previews and production approvals, and graduating to a **Cloud Hub** (`confighub.com` or self-hosted Helm) when your team joins. When an agent opens a file that earlier sessions changed, the plugin tells it what changed and why before it makes changes of its own.
 
 ## What it records (Zero Hub)
 
@@ -13,14 +13,14 @@ It never keeps a command's output, a copy of a file, or anything that looks like
 
 ## Slash commands in Claude Code
 
-In a Claude Code session, 6 focused slash commands cover every stage (**Zero Hub → Local Hub → Remote Hub**):
+In a Claude Code session, 6 focused slash commands cover every stage (**Zero Hub → Local Hub → Cloud Hub**):
 
-- `/confighub:help` prints a 1-screen, repo-aware menu of what ConfigHub can do in the current folder across Zero Hub, Local Hub, and Remote Hub (change memory, previews, staging/prod gates, memory-only env sharing, redacted diff/starter exports, and OCI Config Bundles).
+- `/confighub:help` prints a 1-screen, repo-aware menu of what ConfigHub can do in the current folder across Zero Hub, Local Hub, and Cloud Hub (change memory, previews, staging/prod gates, memory-only env sharing, redacted diff/starter exports, and OCI Config Bundles).
 - `/confighub:why replicas` shows every recorded change to one value, and why. From a terminal, `cub agent why NAME --vercel production` also reads a linked Vercel project's setting and compares local env files (requires an installed, signed-in Vercel CLI).
 - `/confighub:changes` shows what the agent changed in its latest session, and why.
 - `/confighub:inventory` shows what the repository deploys: each Kustomize overlay, Helm release and Argo CD Application, and what deploys it; the values that differ between environments; and the values agents changed. It reads only the repository's files.
 - `/confighub:staging` (**Zero → Local Hub**), typed in an app's folder, gives the app a staging and a production copy of its settings in a Local Hub on this machine: staging takes your agent's changes at once, production only what you approve. The first time, it fetches the Local Hub and starts it automatically. Your agent's next sessions in the folder get a key of their own that can only propose changes to production. What the plugin recorded for the folder goes into the hub in the same step. An app already on Vercel or Fly needs no settings file: in a folder linked with `vercel link`, or holding its `fly.toml`, production starts from the settings the project or app holds there (read-only), and approving a production change puts it live there. For an app on your machine, ask your agent to run the app with staging's settings, or run `cub env preview --staging` (`cub env preview --production` runs it with what you approved) without modifying your files.
-- `/confighub:to-hub` (**Zero/Local → Remote Hub**) copies what agents changed here, and why, into the ConfigHub your `cub` is signed in to: your organization's Remote Hub, or your own. It names the hub and lists what it would write; `/confighub:to-hub --yes` writes it. With no hub at all, `--yes` first starts a Local Hub on this machine, as `/confighub:staging` does.
+- `/confighub:to-hub` (**Zero/Local → Cloud Hub**) copies what agents changed here, and why, into the ConfigHub your `cub` is signed in to: your organization's Cloud Hub, or your own. It names the hub and lists what it would write; `/confighub:to-hub --yes` writes it. With no hub at all, `--yes` first starts a Local Hub on this machine, as `/confighub:staging` does.
 
 ## Terminal commands (the 7 canonical `cub <noun> <verb>` groups)
 
@@ -29,10 +29,10 @@ Every workflow is available in your terminal under 7 noun groups (*`cub mini ...
 - **`cub env`** (*Zero Hub + Hub preview*): `cub env share` / `cub env join` (in-memory staging env sharing with zero `.env` on disk), `cub env exec --mode test --connections .confighub/connections.yaml --capture -- CMD` and `eval "$(cub env shell --capture-on-exit)"` (resolves `env://`, `1password://`, or `vault://` test secrets into child memory only, blocks `sk_live_*` / `prod` refs before boot, and captures non-secret diffs into `cub inbox list --card`), `cub env preview`, `cub env try`.
 - **`cub bundle`** (*Zero Hub*): `init`, `validate`, `build`, `inspect`, `podspec` for New 12-Factor structured YAML and deterministic OCI Config Bundles (Kubernetes 1.36+ `volumes[].image`, past etcd's 1 MiB `ConfigMap` cap).
 - **`cub agent`** (*Zero Hub + Hub keys*): `cub agent why KEY`, `cub agent changes [--export-md diff.md | --export-html diff.html]`, `cub agent lock KEY --reason WHY` (`--unlock KEY`, `--list`), `cub agent undo [--dry-run]`, `cub agent card`, `cub agent halt`, `cub agent permissions` (audit/narrow Claude Code allowlists), `cub agent checks [off|log|warn|repeats|ask]` (MCP call watch level), `cub agent require-approval`, `cub agent reach`, `cub agent revoke`, `cub agent auth --server URL` (*Provisional*), `cub agent setup`.
-- **`cub repo`** (*Zero → Local/Remote*): `inventory`, `review`, `adopt`, `deliver`, `rollback`, `upload`, `set`, `status`, `drift`, `upgrade`, `starter` (propose/apply shared starters), `starter-export --out starter.yaml`, `deploy-from-hub`, `back-to-git`.
-- **`cub secret`** (*Local / Remote Hub*): `set`, `list`, `files`, `pull`, `pull-key`.
-- **`cub inbox`** (*Local / Remote Hub*): `cub inbox list [--card]`, `cub inbox approve BASE/ORDER`, `cub inbox refuse BASE/ORDER --reason WHY`, `cub inbox review`.
-- **`cub local`** (*Local ↔ Remote*): `start`, `stop`, `status`, `uninstall [--delete-data]`, `connect`, `offer`, `copy`, `to-hub`, `start-from APP` (start a new app inheriting shared defaults from an existing app in the hub).
+- **`cub repo`** (*Zero → Local/Cloud*): `inventory`, `review`, `adopt`, `deliver`, `rollback`, `upload`, `set`, `status`, `drift`, `upgrade`, `starter` (propose/apply shared starters), `starter-export --out starter.yaml`, `deploy-from-hub`, `back-to-git`.
+- **`cub secret`** (*Local / Cloud Hub*): `set`, `list`, `files`, `pull`, `pull-key`.
+- **`cub inbox`** (*Local / Cloud Hub*): `cub inbox list [--card]`, `cub inbox approve BASE/ORDER`, `cub inbox refuse BASE/ORDER --reason WHY`, `cub inbox review`.
+- **`cub local`** (*Local ↔ Cloud*): `start`, `stop`, `status`, `uninstall [--delete-data]`, `connect`, `offer`, `copy`, `to-hub`, `start-from APP` (start a new app inheriting shared defaults from an existing app in the hub).
 
 ## Asking for an app with ConfigHub
 

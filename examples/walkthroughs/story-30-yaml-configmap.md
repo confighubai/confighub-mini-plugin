@@ -2,16 +2,16 @@
 id: story-30-yaml-configmap
 starts_with: both
 story: "30. Beyond .env: structured YAML (AppConfig/YAML) linked into a Kubernetes ConfigMap"
-needs: [ConfigHub plugin (Zero Hub) or Local/Remote Hub, a Go or Node service reading /etc/app/app.yaml]
+needs: [ConfigHub plugin (Zero Hub) or Local/Cloud Hub, a Go or Node service reading /etc/app/app.yaml]
 budget_seconds: 180
 -->
 # Beyond `.env`: structured YAML (`AppConfig/YAML`) linked into a Kubernetes `ConfigMap`
 
-Flat `KEY=VALUE` environment variables break down as soon as a service has nested rules—like an on-call alert router mapping severities, business hours, escalation timeouts, and Slack channels. In this walkthrough, a Go service reads structured YAML (`AppConfig/YAML`) from `/etc/oncall-router/oncall-router.yaml`, linked by ConfigHub (**Local Hub** or **Remote Hub**) into a read-only Kubernetes `ConfigMap`, with a clear choice between rolling updates (`replicas > 1`) and opt-in hot reload (`replicas = 1`).
+Flat `KEY=VALUE` environment variables break down as soon as a service has nested rules—like an on-call alert router mapping severities, business hours, escalation timeouts, and Slack channels. In this walkthrough, a Go service reads structured YAML (`AppConfig/YAML`) from `/etc/oncall-router/oncall-router.yaml`, linked by ConfigHub (**Local Hub** or **Cloud Hub**) into a read-only Kubernetes `ConfigMap`, with a clear choice between rolling updates (`replicas > 1`) and opt-in hot reload (`replicas = 1`).
 
 ## Quick start
 
-You need: the ConfigHub plugin (**Zero Hub**) plus a **Local Hub** (`cub local start`) or **Remote Hub** for `AppConfig/YAML` → `ConfigMap` links. Uses [`starters/yaml-configmap.yaml`](../../starters/yaml-configmap.yaml). *(`cub repo upload` remains a silent compatibility alias for `cub repo upload`.)*
+You need: the ConfigHub plugin (**Zero Hub**) plus a **Local Hub** (`cub local start`) or **Cloud Hub** for `AppConfig/YAML` → `ConfigMap` links. Uses [`starters/yaml-configmap.yaml`](../../starters/yaml-configmap.yaml). *(`cub repo upload` remains a silent compatibility alias for `cub repo upload`.)*
 
 | | By hand | Ask your agent |
 |---|---|---|
@@ -31,7 +31,7 @@ Without ConfigHub: nested settings get stuffed into fragile env vars, or a `Conf
 
 ### What you need
 
-A service reading `/etc/oncall-router/oncall-router.yaml`, the ConfigHub plugin (**Zero Hub**), and a **Local Hub** (`cub local start`) or **Remote Hub** (`cub` CLI).
+A service reading `/etc/oncall-router/oncall-router.yaml`, the ConfigHub plugin (**Zero Hub**), and a **Local Hub** (`cub local start`) or **Cloud Hub** (`cub` CLI).
 
 ### Steps
 

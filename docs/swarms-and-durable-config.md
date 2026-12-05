@@ -41,7 +41,7 @@ ConfigHub is model- and runtime-agnostic. Plain Gemini / Antigravity, Claude Cod
 | **1 laptop + disposable sandboxes** | Local agent spawning Daytona, Unikraft, Docker, or `nono` sandboxes that vanish on exit | **Zero Hub** (`cub env exec --capture`) → **Local Hub** or **Cloud Hub** | `cub env exec --mode test --capture` keeps live credentials out of the sandbox and saves the winning config diff + rationale before teardown. |
 | **2+ machines, cloud sandboxes, or CI fleets** | Remote Daytona workspaces, GitHub Actions matrix agents, `c3agent` pods, `google/ax` Substrate actors, Temporal workers | **Cloud Hub** (`confighub.com` or self-hosted Helm + OIDC) | Local disk (`~/.confighub`) and loopback `127.0.0.1` Local Hub stop at one machine. Cloud Hub gives every remote worker its own scoped key, shared desired state, human prod approvals (`cub inbox approve`), and immutable OCI Config Bundles. |
 
-## What works transparently at Zero Hub (`v0.99.47+`, macOS & Linux)
+## What works transparently at Zero Hub (`v0.99.48+`, macOS & Linux)
 
 One ~4.8 MB MIT plugin (`confighubai/confighub-mini-plugin`) drops natively into **all three leading AI consoles** — **Claude Code** (`hooks/hooks.json`), **Codex CLI** (`hooks/codex-hooks.json`), and **Google Antigravity** (`hooks.json`, `confighub mini hook --agy`) — with zero servers and zero prompt changes:
 

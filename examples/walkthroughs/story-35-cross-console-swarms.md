@@ -2,16 +2,16 @@
 id: story-35-cross-console-swarms
 starts_with: plugin
 story: "35. One MIT plugin across Claude Code, Codex & Google Antigravity swarms"
-needs: [ConfigHub plugin (Zero Hub v0.99.47+), git]
+needs: [ConfigHub plugin (Zero Hub v0.99.48+), git]
 budget_seconds: 180
 -->
 # One MIT Plugin Across Claude Code, Codex & Google Antigravity Swarms
 
-Modern engineering teams rarely run a single AI console: one developer runs a **Google Antigravity (`agy`)** swarm across sibling git worktrees, a teammate runs **Claude Code** subagents, and CI runs **Codex CLI**. Starting in **`v0.99.47`**, one ~4.8 MB MIT plugin (`confighubai/confighub-mini-plugin`) drops natively into **all three consoles** (`hooks/hooks.json` for Claude Code, `hooks/codex-hooks.json` for Codex, and root `hooks.json` via `confighub mini hook --agy` for Google Antigravity). Every worker shares one durable config journal across sibling git worktrees via `--git-common-dir`, blocks silent cross-console reverts before writing, and obeys one global kill-switch (`cub agent halt`).
+Modern engineering teams rarely run a single AI console: one developer runs a **Google Antigravity (`agy`)** swarm across sibling git worktrees, a teammate runs **Claude Code** subagents, and CI runs **Codex CLI**. Starting in **`v0.99.48`**, one ~4.8 MB MIT plugin (`confighubai/confighub-mini-plugin`) drops natively into **all three consoles** (`hooks/hooks.json` for Claude Code, `hooks/codex-hooks.json` for Codex, and root `hooks.json` via `confighub mini hook --agy` for Google Antigravity). Every worker shares one durable config journal across sibling git worktrees via `--git-common-dir`, blocks silent cross-console reverts before writing, and obeys one global kill-switch (`cub agent halt`).
 
 ## Quick start
 
-You need: the MIT ConfigHub plugin (**Zero Hub `v0.99.47+`**) and `git` — zero server, zero Docker, zero account.
+You need: the MIT ConfigHub plugin (**Zero Hub `v0.99.48+`**) and `git` — zero server, zero Docker, zero account.
 
 | | By hand | Ask your agent |
 |---|---|---|
@@ -31,7 +31,7 @@ Without ConfigHub: parallel swarm workers in sibling git worktrees — especiall
 
 ### What you need
 
-- `git` and the MIT ConfigHub plugin (`v0.99.47+`)
+- `git` and the MIT ConfigHub plugin (`v0.99.48+`)
 - Works offline on macOS and Linux (Zero Hub — zero server, zero account). Step up to **Local Hub** (`cub server local up`, Apple Silicon Mac) or **Cloud Hub** (`hub.confighub.com`) whenever the swarm needs 3-way config merges, previews, or multi-machine production approval gates.
 
 ### Steps
@@ -113,6 +113,6 @@ When participating in a single-machine or cross-console swarm with ConfigHub hoo
 <!-- agent-check cross-console-swarms: test -d ~/cross-console-swarm/worker-b && test -d ~/cross-console-swarm/.changes -->
 <!-- next-step boundary=plugin-to-mini: graduate your swarm to Local Hub or Cloud Hub | Your Claude Code, Codex, and Google Antigravity workers now share durable config memory and one kill-switch offline. Ready to add 3-way config merges and cryptographic human production approvals with Local Hub (cub server local up) or Cloud Hub? -->
 
-This proves: one MIT plugin (`v0.99.47`) drops natively into Claude Code, Codex CLI, and Google Antigravity, shares config reasons across sibling git worktrees via `--git-common-dir`, blocks silent cross-worker reverts, and halts all consoles with one command.
+This proves: one MIT plugin (`v0.99.48`) drops natively into Claude Code, Codex CLI, and Google Antigravity, shares config reasons across sibling git worktrees via `--git-common-dir`, blocks silent cross-worker reverts, and halts all consoles with one command.
 
 </details>
