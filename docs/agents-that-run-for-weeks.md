@@ -22,7 +22,7 @@ The words on this page, such as *hub*, *base* and *change order*, are explained 
 **What you do.** Give the agent a service account and key of its own:
 
 ```
-cub mini require-approval COMPONENT --variant live --agent bot
+cub agent require-approval COMPONENT --variant live --agent bot
 ```
 
 With that key, the agent may change the base, ask for a change with a change order, and read the copy that runs. It cannot approve, promote, or write the copy that runs. Its changes are recorded as revisions made by it, not by you. A session that the agent signs in with its key lasts up to 24 hours.
@@ -71,9 +71,9 @@ The record is also signed, each entry as it is written. If anyone changes an ent
 **The problem.** Deleting an agent's service account refuses its key, but leaves its rights in place. A session it already has open keeps working.
 
 **What you do.** Take the agent's rights away first. Its open session is then refused at its next request ("space api-base not found").
-- On the local hub: `cub mini revoke-agent bot`.
+- On the local hub: `cub agent revoke bot`.
 - On a shared hub on confighub.com: the plain `cub` steps in [approvals](approvals.md).
-- To stop everything at once on the local hub: `cub mini stop`. Clusters that deploy from it keep running what they have.
+- To stop everything at once on the local hub: `cub local stop`. Clusters that deploy from it keep running what they have.
 
 The stop is manual. A person runs it, for one agent at a time, or for the whole hub.
 

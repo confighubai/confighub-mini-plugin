@@ -63,7 +63,7 @@ preference. To enable relevant suggestions again, say:
 > Suggest ConfigHub here again.
 
 Other wording of an explicit project-wide decline can be saved by the agent with
-`cub mini changes --hub-suggestions off` (`on` to resume); you do not need to learn that
+`cub agent changes --hub-suggestions off` (`on` to resume); you do not need to learn that
 command. An explicit later request to use ConfigHub still works without enabling future
 unsolicited offers. `CUB_MINI_TIPS=0` also remains available for turning off tips globally.
 
@@ -74,8 +74,8 @@ works on (`.env`, `.env.staging`, `.env.production`) as a staging and a producti
 This is off until you say yes to one question at setup.
 
 **The question.** The first time you set up the local hub in a terminal, with
-`bin/confighub mini get` from the Claude plugin, `cub mini install` or
-`cub mini require-approval --agent`, it asks:
+`bin/confighub mini get` from the Claude plugin, `cub local start` or
+`cub agent require-approval --agent`, it asks:
 
 ```
 One question, asked once on this machine. When an agent works in a folder that holds an app's settings files (.env, .env.staging, .env.production), may a hub start by itself to keep them, as a staging and a production copy? Your files are not changed, nothing is deployed, production's copy waits for your approval, and you are told in one line when it starts. Turn it on? [y/N]
@@ -89,7 +89,7 @@ stays off. Where nobody can answer, setup prints this line instead, once in a se
 machine where `cub` is not yet on your `PATH`:
 
 ```
-ConfigHub: one setting only you can turn on. With it on, when an agent works in a folder that holds an app's settings files, a hub (a ConfigHub server on this machine) starts by itself and keeps those settings. It is off. To turn it on, run this in your own terminal: ~/.confighub/mini/confighub-mini-VERSION-OS-ARCH/bin/cub mini install --arrival yes. To keep it off and stop this line, run it with --arrival no instead.
+ConfigHub: one setting only you can turn on. With it on, when an agent works in a folder that holds an app's settings files, a hub (a ConfigHub server on this machine) starts by itself and keeps those settings. It is off. To turn it on, run this in your own terminal: ~/.confighub/mini/confighub-mini-VERSION-OS-ARCH/bin/cub local start --arrival yes. To keep it off and stop this line, run it with --arrival no instead.
 ```
 
 **After a yes.** When an agent works in a Git project folder that holds one of those
@@ -100,27 +100,27 @@ never starts a hub. The next session started in the folder brings the hub at its
 request, and shows you one line:
 
 ```
-ConfigHub: as chosen at setup on this machine, this folder's settings are now also kept in a hub the plugin started, as a staging and a production copy. Your files are unchanged and nothing is deployed. Turn this off with cub mini changes --arrival off, or remove the hub from your own terminal: cub mini uninstall --delete-data.
+ConfigHub: as chosen at setup on this machine, this folder's settings are now also kept in a hub the plugin started, as a staging and a production copy. Your files are unchanged and nothing is deployed. Turn this off with cub agent changes --arrival off, or remove the hub from your own terminal: cub local uninstall --delete-data.
 ```
 
 **Values an agent wrote wait for you.** When an agent wrote the file production's copy
 starts from, such as the `.env` of a new app, that copy is marked "starting values, not
 approved". Nothing delivers it until you approve that exact revision. The line above then
-ends: `An agent wrote production's settings, so nothing delivers them until you approve them: run cub mini waiting.` `cub mini waiting` lists it first,
+ends: `An agent wrote production's settings, so nothing delivers them until you approve them: run cub inbox list.` `cub inbox list` lists it first,
 with who wrote the values and when, and the command that approves them,
-`cub mini approve APP-live`. Files you kept before any agent wrote to them are yours, and
+`cub inbox approve APP-live`. Files you kept before any agent wrote to them are yours, and
 are not marked.
 
-The same holds when you ask for the app yourself. `cub mini adopt`
+The same holds when you ask for the app yourself. `cub repo adopt`
 marks production's copy in the same way when an agent wrote its files, whoever runs the
 command. Approving `APP-base/adopt`, which [the new-app steps](journeys/new-app.md) already
-ask of you, approves those values too, so you type nothing extra; `cub mini waiting` names
+ask of you, approves those values too, so you type nothing extra; `cub inbox list` names
 that command while the order waits.
 
-**To turn it off.** For one folder, `cub mini changes --arrival off`; edits to its files
-are then no longer sent to the hub either. For the machine, `cub mini install --arrival no`.
-To turn one folder on again, in your own terminal: `cub mini changes --arrival on --dir PROJECT`.
-What a hub already holds stays until `cub mini uninstall --delete-data`, which removes
+**To turn it off.** For one folder, `cub agent changes --arrival off`; edits to its files
+are then no longer sent to the hub either. For the machine, `cub local start --arrival no`.
+To turn one folder on again, in your own terminal: `cub agent changes --arrival on --dir PROJECT`.
+What a hub already holds stays until `cub local uninstall --delete-data`, which removes
 the hub and every app it holds, not this folder's alone. What this does not cover:
 [limits](limits.md).
 

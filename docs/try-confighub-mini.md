@@ -25,7 +25,7 @@ If you have used the Claude plugin in a repository, its record of what agents ch
 1. Go to the repository, and see what would be written, without writing it:
 
    ```bash
-   cub mini copy --from-record --dry-run
+   cub local copy --from-record --dry-run
    ```
 
    In the repository from the [five-minute try](try-the-plugin.md#try-it-in-five-minutes), it printed:
@@ -41,7 +41,7 @@ If you have used the Claude plugin in a repository, its record of what agents ch
 2. Write it:
 
    ```bash
-   cub mini copy --from-record
+   cub local copy --from-record
    ```
 
    Each file becomes a Component. Its base is the file as it was before the first recorded change, and each recorded change is a revision of its local copy. Running it again writes only what was recorded since.
@@ -51,7 +51,7 @@ If you have used the Claude plugin in a repository, its record of what agents ch
 This removes the hub and its data:
 
 ```bash
-cub mini uninstall --delete-data
+cub local uninstall --delete-data
 ```
 
 ## What to send back

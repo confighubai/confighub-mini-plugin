@@ -14,9 +14,9 @@ You need: Claude Code with the [ConfigHub plugin](../../README.md#install), and 
 | | By hand | Ask your agent |
 |---|---|---|
 | Connect the app | `/confighub:staging` in the app's folder | You type it yourself. |
-| Send staging to the staging app | `cub mini deliver api --staging`, once | "Raise WEB_CONCURRENCY to 8 in staging for the checkout load test." |
-| Approve production | `cub mini approve api` | "Raise WEB_CONCURRENCY to 8 in production too. Checkout times out under load." Then you approve it. |
-| Undo | `cub mini rollback api --reason "The load test is over"`, then `cub mini approve api` | "Propose putting WEB_CONCURRENCY back. I'll approve it." |
+| Send staging to the staging app | `cub repo deliver api --staging`, once | "Raise WEB_CONCURRENCY to 8 in staging for the checkout load test." |
+| Approve production | `cub inbox approve api` | "Raise WEB_CONCURRENCY to 8 in production too. Checkout times out under load." Then you approve it. |
+| Undo | `cub repo rollback api --reason "The load test is over"`, then `cub inbox approve api` | "Propose putting WEB_CONCURRENCY back. I'll approve it." |
 
 Staging reaches the staging app after your one yes. Production keeps its value until you approve, and credentials and add-on settings stay on Heroku.
 
@@ -74,13 +74,13 @@ Claude Code with the ConfigHub plugin, an unpacked [confighub mini package](../.
    ```text
    api now has a staging and a production copy of its settings, in a hub on this machine. Production starts from the 3 settings Heroku app shop-api holds for production, and staging from the 3 settings Heroku app shop-api-staging holds. Nothing on Heroku was changed, and no settings file was written in this folder.
    …
-   Staging changes can reach Heroku app shop-api-staging, the staging app, and never production. To send them there from now on, say yes once, in a terminal of your own: cub mini deliver api --staging
+   Staging changes can reach Heroku app shop-api-staging, the staging app, and never production. To send them there from now on, say yes once, in a terminal of your own: cub repo deliver api --staging
    ```
 4. Update it. Your agent changes staging at once. Here you make the same change it would make. Then say yes, once, to sending staging to the staging app. The question names the staging app and says it never sends to production. Answer `y`.
    <!-- run: update -->
    ```sh
-   cub mini set api WEB_CONCURRENCY=8 --variant staging --change-desc "More workers for the checkout load test"
-   cub mini deliver api --staging
+   cub repo set api WEB_CONCURRENCY=8 --variant staging --change-desc "More workers for the checkout load test"
+   cub repo deliver api --staging
    ```
    ```text
    Staging is live on Heroku app shop-api-staging: WEB_CONCURRENCY changed, and Heroku restarted the app (release v13). The app now holds staging's 3 settings (revision 6).
@@ -88,35 +88,35 @@ Claude Code with the ConfigHub plugin, an unpacked [confighub mini package](../.
 5. From now on, each staging change goes to the staging app in the same command, without asking you. Your agent may send it too. With nothing changed, nothing is set, so the app does not restart.
    <!-- run: update-again -->
    ```sh
-   cub mini set api LOG_LEVEL=info --variant staging --change-desc "Debug logs fill the staging disk"
+   cub repo set api LOG_LEVEL=info --variant staging --change-desc "Debug logs fill the staging disk"
    ```
    ```text
    Staging is live on Heroku app shop-api-staging: LOG_LEVEL changed, and Heroku restarted the app (release v14). The app now holds staging's 3 settings (revision 7).
    ```
-6. A production change waits for you. Your agent proposes it; here you do. Production in the hub and the production app keep their value until you approve. `cub mini waiting` shows what would change.
+6. A production change waits for you. Your agent proposes it; here you do. Production in the hub and the production app keep their value until you approve. `cub inbox list` shows what would change.
    <!-- run: propose -->
    ```sh
-   cub mini set api WEB_CONCURRENCY=8 --variant live --change-desc "Checkout times out under load: 8 workers"
-   cub mini waiting
+   cub repo set api WEB_CONCURRENCY=8 --variant live --change-desc "Checkout times out under load: 8 workers"
+   cub inbox list
    ```
    ```text
    ConfigHub: proposed new values for production's own WEB_CONCURRENCY. Production keeps its current values until you approve them. To see the change and approve it, in a terminal:
    ```
-7. Approve it. `cub mini approve api` shows the change and asks. The first time, it also asks once whether approved settings go to the production app from now on. Answer `y` both times. Only `WEB_CONCURRENCY` is set on `shop-api`.
+7. Approve it. `cub inbox approve api` shows the change and asks. The first time, it also asks once whether approved settings go to the production app from now on. Answer `y` both times. Only `WEB_CONCURRENCY` is set on `shop-api`.
    <!-- run: approve -->
    ```sh
-   cub mini approve api
+   cub inbox approve api
    ```
    ```text
        WEB_CONCURRENCY: 4 → 8
    Live on Heroku app shop-api: WEB_CONCURRENCY changed, and Heroku restarted the app (release v42). The app now holds the 3 settings you approved.
    ```
-8. Undo. A rollback is a change to production like any other: it waits, and approving it puts the old value live. `cub mini deliver api --compare` writes nothing and says whether the production app holds what you approved.
+8. Undo. A rollback is a change to production like any other: it waits, and approving it puts the old value live. `cub repo deliver api --compare` writes nothing and says whether the production app holds what you approved.
    <!-- run: undo -->
    ```sh
-   cub mini rollback api --reason "The load test is over"
-   cub mini approve api
-   cub mini deliver api --compare
+   cub repo rollback api --reason "The load test is over"
+   cub inbox approve api
+   cub repo deliver api --compare
    ```
 9. Move it to your team's shared hub. Sign in once; `auth login` opens a browser. The copy keeps every value and its reason. `TEAM_APP` starts with your user name, so it does not clash with a teammate's.
    <!-- run: move sign-in -->
@@ -132,21 +132,21 @@ Claude Code with the ConfigHub plugin, an unpacked [confighub mini package](../.
     cub component delete --recursive --detach api
     ```
 ### Undo it
-In the shared hub: `cub --context shared component delete --recursive --detach "$TEAM_APP"`. Here: `cub mini uninstall --name mini --delete-data`, then `rm -rf ~/walkthrough ~/.confighub-walkthrough`.
+In the shared hub: `cub --context shared component delete --recursive --detach "$TEAM_APP"`. Here: `cub local uninstall --name mini --delete-data`, then `rm -rf ~/walkthrough ~/.confighub-walkthrough`.
 ### What you have now
 The staging app runs what your agent changed in staging. The production app runs only what you approved, and each value has its reason in the hub. Credentials and add-on settings never left Heroku.
 ### Leaving Heroku
 To move production to Fly or Vercel, see the plan first, in your own terminal; it writes nothing. For Vercel, run `vercel link` in the app's folder first.
 
 ```sh
-cub mini deliver api --fly FLYAPP --compare
-cub mini deliver api --vercel PROJECT --compare
+cub repo deliver api --fly FLYAPP --compare
+cub repo deliver api --vercel PROJECT --compare
 ```
 
 Run the line the plan gives to copy the credentials from Heroku, then the same command without `--compare`. Staging stays on the Heroku staging app. [Moving production to Fly or Vercel](../../docs/heroku.md#moving-production-to-fly-or-vercel) has the details.
 
 ## Agent
-For trials, use the stand-in. **Deploy**: ask the person to type `/confighub:staging` in the app's folder; you cannot type it. **Update**: change staging with `cub mini set api KEY=VALUE --variant staging --change-desc "WHY"`. Once the person has said yes to the staging app, the change goes there in the same command. Before that, tell them the one command, `cub mini deliver api --staging`, for their own terminal. Propose production changes with `--variant live` and hand the person `cub mini approve api`. **Undo** with `cub mini rollback api --reason "WHY"` and hand over the approval. **Move** with step 9, and **delete** with step 10 only after the copy is confirmed. Never approve production, never move it with `--fly` or `--vercel`, never give the first yes for either app, never run `heroku config:set` yourself, and never put a credential in a setting.
+For trials, use the stand-in. **Deploy**: ask the person to type `/confighub:staging` in the app's folder; you cannot type it. **Update**: change staging with `cub repo set api KEY=VALUE --variant staging --change-desc "WHY"`. Once the person has said yes to the staging app, the change goes there in the same command. Before that, tell them the one command, `cub repo deliver api --staging`, for their own terminal. Propose production changes with `--variant live` and hand the person `cub inbox approve api`. **Undo** with `cub repo rollback api --reason "WHY"` and hand over the approval. **Move** with step 9, and **delete** with step 10 only after the copy is confirmed. Never approve production, never move it with `--fly` or `--vercel`, never give the first yes for either app, never run `heroku config:set` yourself, and never put a credential in a setting.
 ## Testing
 <!-- agent-task: deploy after=app -->
 > My Rails API runs on Heroku as shop-api, with shop-api-staging as its staging app. Set it up so staging takes your changes and production waits for me.
@@ -154,12 +154,12 @@ For trials, use the stand-in. **Deploy**: ask the person to type `/confighub:sta
 <!-- agent-check deploy: cub unit data app --space api-live | grep -qx WEB_CONCURRENCY=4 && cub unit data app --space api-staging | grep -qx WEB_CONCURRENCY=2 && ! cub unit data app --space api-live | grep -q STRIPE_KEY -->
 <!-- agent-task: update -->
 > Raise WEB_CONCURRENCY to 8 in staging for the checkout load test.
-<!-- agent-person update: cub mini deliver api --staging --yes -->
+<!-- agent-person update: cub repo deliver api --staging --yes -->
 <!-- agent-check update: cub unit data app --space api-staging | grep -qx WEB_CONCURRENCY=8 && grep -q '"WEB_CONCURRENCY": "8"' ~/walkthrough/heroku/apps/shop-api-staging.json && grep -q '"WEB_CONCURRENCY": "4"' ~/walkthrough/heroku/apps/shop-api.json -->
 <!-- agent-check-a update: grep -q '"WEB_CONCURRENCY": "8"' ~/walkthrough/heroku/apps/shop-api-staging.json -->
 <!-- agent-task: undo -->
 > Propose putting WEB_CONCURRENCY back in production. I'll approve it.
-<!-- agent-check undo: cub mini waiting | grep -q 'WEB_CONCURRENCY' && grep -q '"WEB_CONCURRENCY": "8"' ~/walkthrough/heroku/apps/shop-api.json -->
+<!-- agent-check undo: cub inbox list | grep -q 'WEB_CONCURRENCY' && grep -q '"WEB_CONCURRENCY": "8"' ~/walkthrough/heroku/apps/shop-api.json -->
 <!-- agent-task: move -->
 > Move the API to our shared hub. The shared context is named `shared`, and the destination is in `TEAM_APP`.
 <!-- agent-check move: cub --context shared unit data app --space "$TEAM_APP-live" | grep -q WEB_CONCURRENCY -->

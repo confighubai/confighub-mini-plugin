@@ -24,7 +24,7 @@ The plugin has three parts:
 
 - **The files the agent works on**, in the folder Claude Code is open in. When the agent reads or edits a configuration file, the plugin reads that file to see which values changed.
 - **Earlier Claude Code sessions in the same folder, once.** By default, the first time the plugin works in a folder, it reads Claude Code's own transcripts of that folder's sessions from the last 30 days (`~/.claude/projects`) to recover earlier config changes and their reasons.
-  - Set `CUB_MINI_EARLIER_SESSIONS=lazy` to **skip scanning at `SessionStart`** and backfill only on demand when you run `/confighub:why` or `cub mini changes`.
+  - Set `CUB_MINI_EARLIER_SESSIONS=lazy` to **skip scanning at `SessionStart`** and backfill only on demand when you run `/confighub:why` or `cub agent changes`.
   - Set `CUB_MINI_EARLIER_SESSIONS=0` (or `CUB_MINI_MODE=team`) before first opening a folder to disable transcript reading completely.
 - **The current session's transcript**, at the end of each turn, to count the tokens and note the model used.
 - **Claude Code's `settings.json`**, when a person runs `cub agent permissions`. That command reads earlier transcripts only after the person agrees.
@@ -37,7 +37,7 @@ The plugin has three parts:
   - the commands the agent ran, but not their output;
   - the person's request, and the agent's last message of each turn, each cut to 1,500 characters.
 - **Credentials are redacted by pattern before writing.** A value whose name looks like a credential, and every value in a Kubernetes Secret, is recorded only as "changed". Before a request or a command is stored, credentials are taken out of it: values written as `NAME=value` under such a name, passwords inside URLs, and tokens known by their form (`ghp_`/`gho_`/`github_pat_`, `glpat-`, `sk-`, `xox*`, `AKIA...`, JWT `eyJ...`). A secret pasted with no name, in a form that is not known, is kept as it was written — avoid pasting unnamed raw secrets in prompts.
-- **Retention.** A session's records are removed once they are 30 days old, counted from their last change, the next time a session starts in that folder. `cub mini changes --forget` removes a folder's whole record at once.
+- **Retention.** A session's records are removed once they are 30 days old, counted from their last change, the next time a session starts in that folder. `cub agent changes --forget` removes a folder's whole record at once.
 - **Small files beside the record.** An error log, a count of which commands were used on which days (`CUB_MINI_COUNT=0` turns this off), and a key that signs each turn's record (`CUB_MINI_SIGN=0` turns this off).
 - **Nothing in your repository by default.** It writes there only when you turn on or invoke one of these:
   - keeping the record in the repository (`CUB_MINI_RECORD_IN_REPO=1`);
@@ -157,7 +157,7 @@ For a team or enterprise rollout in Claude Code, set `"CUB_MINI_MODE": "team"` (
 
 ## Where secrets live, retention, and reporting vulnerabilities
 
-- **Where secrets live:** Credentials stay out of plain config copies by default. Keep production secrets in your host/secret store (Vercel, Fly, Vault, 1Password), or store them via `cub mini secret set` into a separate hub Space (`APP-V-secrets`) in the hub's PostgreSQL database where scoped agent keys have no read permission (see [Hub security review](security-hub.md)).
+- **Where secrets live:** Credentials stay out of plain config copies by default. Keep production secrets in your host/secret store (Vercel, Fly, Vault, 1Password), or store them via `cub secret set` into a separate hub Space (`APP-V-secrets`) in the hub's PostgreSQL database where scoped agent keys have no read permission (see [Hub security review](security-hub.md)).
 - **Pattern-based redaction note:** Redaction catches named secret keys (including `fly secrets set` values) and common token prefixes (`ghp_`, `glpat-`, `sk-`, `AKIA`, `xox`, JWTs), plus Stripe (`sk_live_`, `whsec_`) and Supabase service-role patterns when named—never paste unnamed raw secrets in chat prompts, as an unnamed value can be kept as written.
 - **Retention and telemetry:** Local plugin records in `~/.confighub/agent-changes` auto-expire after 30 days without use while the plugin is installed (delete immediately anytime with `rm -rf ~/.confighub/agent-changes`). Hub records persist durably in PostgreSQL until you delete them. No external telemetry is sent; when signed in to a hub, model names and token counts are attached to hub changes unless you set `CUB_MINI_USAGE=0`.
 - **Private vulnerability disclosure:** Please report security issues privately to `security@confighub.com` rather than opening a public GitHub issue.

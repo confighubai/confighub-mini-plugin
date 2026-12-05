@@ -15,10 +15,10 @@ You need: an unpacked confighub mini package ([installing the local hub](../../d
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Load the platform | `cub mini upload given/gpu-operator --namespace gpu-operator`, then `cub variant create customer gpu-operator-base --change-desc "The customer's installation"` | "We run NVIDIA's GPU Operator 25.10.1, in given/ in this folder; its next version, 26.3.3, is in next/. Our installation is called "customer", and we pinned the GPU driver to 580.105.08 because "A driver change drains every GPU node. We change it only in a maintenance window." Take the next version, but keep our driver." |
-| Keep the driver | `cub mini set` on the driver, with the reason (step 5) | Your agent can run the same command. |
-| See the next version | `cub mini upload next/gpu-operator --component gpu-operator --namespace gpu-operator` | Your agent can run the same command. |
-| Take it | `cub mini promote gpu-operator-customer --change-desc "GPU Operator 26.3.3"` | Your agent can run the same command. |
+| Load the platform | `cub repo upload given/gpu-operator --namespace gpu-operator`, then `cub variant create customer gpu-operator-base --change-desc "The customer's installation"` | "We run NVIDIA's GPU Operator 25.10.1, in given/ in this folder; its next version, 26.3.3, is in next/. Our installation is called "customer", and we pinned the GPU driver to 580.105.08 because "A driver change drains every GPU node. We change it only in a maintenance window." Take the next version, but keep our driver." |
+| Keep the driver | `cub repo set` on the driver, with the reason (step 5) | Your agent can run the same command. |
+| See the next version | `cub repo upload next/gpu-operator --component gpu-operator --namespace gpu-operator` | Your agent can run the same command. |
+| Take it | `cub repo promote gpu-operator-customer --change-desc "GPU Operator 26.3.3"` | Your agent can run the same command. |
 
 The operator is at 26.3.3, and the driver is still 580.105.08, with the reason written beside it.
 
@@ -74,8 +74,8 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
 
    <!-- run: take-hub -->
    ```sh
-   cub mini install --name gpu --use
-   cub mini upload given/gpu-operator --namespace gpu-operator
+   cub local start --name gpu --use
+   cub repo upload given/gpu-operator --namespace gpu-operator
    ```
 
 5. Make the customer's installation, a *variant* (a copy made from the base) named `gpu-operator-customer`, and keep its driver with the reason. The value does not change, but from now on a later version will not overwrite it:
@@ -83,7 +83,7 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
    <!-- run: take-keep -->
    ```sh
    cub variant create customer gpu-operator-base --change-desc "The customer's installation"
-   cub mini set gpu-operator set-string-path nvidia.com/v1/ClusterPolicy spec.driver.version 580.105.08 \
+   cub repo set gpu-operator set-string-path nvidia.com/v1/ClusterPolicy spec.driver.version 580.105.08 \
      --change-desc "A driver change drains every GPU node. We change it only in a maintenance window."
    ```
 
@@ -98,7 +98,7 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
 
    <!-- run: take-next -->
    ```sh
-   cub mini upload next/gpu-operator --component gpu-operator --namespace gpu-operator
+   cub repo upload next/gpu-operator --component gpu-operator --namespace gpu-operator
    ```
 
    ```text
@@ -111,14 +111,14 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
    you keep Driver version yours: "580.105.08" (offered: "580.126.20")
    …
    Nothing running has changed. To take this:
-   cub mini promote gpu-operator-customer
+   cub repo promote gpu-operator-customer
    ```
 
 7. Take it, with a note of what it is:
 
    <!-- run: take -->
    ```sh
-   cub mini promote gpu-operator-customer --change-desc "GPU Operator 26.3.3"
+   cub repo promote gpu-operator-customer --change-desc "GPU Operator 26.3.3"
    ```
 
    ```text
@@ -147,7 +147,7 @@ This removes the hub with everything in it, and the walkthrough's folder and `cu
 
 <!-- run: undo -->
 ```sh
-cub mini uninstall --name gpu --delete-data
+cub local uninstall --name gpu --delete-data
 cd ~ && rm -rf ~/walkthrough "$CUB_CONFIG"
 ```
 
@@ -160,7 +160,7 @@ Nothing left behind. While it ran, the customer had the platform's new version, 
 For an AI agent doing this for a person.
 
 - **The request:** "We pinned the GPU driver to 580.105.08 because a driver change drains every GPU node. Take the GPU Operator's next version, 26.3.3, but keep our driver."
-- **What to run:** the Human steps 3 to 7, in order, from a copy of `$MINI/examples/gpu-platform`: render, `cub mini install`, upload `given/`, `cub variant create customer gpu-operator-base`, `cub mini set ... spec.driver.version 580.105.08 --change-desc "<the person's reason>"`, upload `next/` with `--component gpu-operator`, show the person the preview, then `cub mini promote gpu-operator-customer`. Tell the person what changed, that the driver was kept, and the offered driver they did not take.
+- **What to run:** the Human steps 3 to 7, in order, from a copy of `$MINI/examples/gpu-platform`: render, `cub local start`, upload `given/`, `cub variant create customer gpu-operator-base`, `cub repo set ... spec.driver.version 580.105.08 --change-desc "<the person's reason>"`, upload `next/` with `--component gpu-operator`, show the person the preview, then `cub repo promote gpu-operator-customer`. Tell the person what changed, that the driver was kept, and the offered driver they did not take.
 - **Never:** edit the rendered files to put the old driver back by hand; set the driver without the person's reason; take the version before showing the preview.
 - **Done when:** step 8 reads `v26.3.3` and `version: "580.105.08"` with the reason beside it.
 

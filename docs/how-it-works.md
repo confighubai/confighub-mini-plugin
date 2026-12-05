@@ -26,7 +26,7 @@ The Codex rows hold for Codex 0.163.0 on macOS, with a local MCP server. They ha
 
 The next agent receives history for supported operations; it is not guaranteed to preserve the value. A server-side production gate additionally requires a deployment path that consumes the approved configuration and an agent without bypass credentials ([approvals](approvals.md)).
 
-Some checks in `cub mini` look for a person at a terminal: `cub mini approve` asks before it approves, and a production secret is set only from a terminal. And `cub mini set` and `rollback` never write production; they propose. These stop an agent's ordinary shell, and none is a guarantee: an agent working on your own sign-in can pass `--yes`, fake a terminal, or write with plain `cub`. What holds is the agent working on a key of its own, which the hub refuses for production.
+Some checks in `cub mini` look for a person at a terminal: `cub inbox approve` asks before it approves, and a production secret is set only from a terminal. And `cub repo set` and `rollback` never write production; they propose. These stop an agent's ordinary shell, and none is a guarantee: an agent working on your own sign-in can pass `--yes`, fake a terminal, or write with plain `cub`. What holds is the agent working on a key of its own, which the hub refuses for production.
 
 ## What the agent is told, and when
 
@@ -169,7 +169,7 @@ Deployment/api/spec.replicas, in k8s/api.yaml: 2 in the file now
         weighed or set aside: "One replica would go down with its node."
 ```
 
-Only the agent's own words are kept, quoted, never summarized, with credentials taken out, and only for a value whose key they name. They are not given to a later agent. With a hub, they go into the revision's description, and `cub mini receipts` shows them. `CUB_MINI_DECISIONS=0` turns this off. In Codex, only the agent's closing message is read.
+Only the agent's own words are kept, quoted, never summarized, with credentials taken out, and only for a value whose key they name. They are not given to a later agent. With a hub, they go into the revision's description, and `cub repo receipts` shows them. `CUB_MINI_DECISIONS=0` turns this off. In Codex, only the agent's closing message is read.
 
 `/confighub:why` also lists changes the agent made directly on a cluster to the same resource.
 
@@ -261,12 +261,12 @@ Each kind of tip is shown at most once a week for a project, and a line about on
 - **In a hub.** When a change is kept in a hub, the turn's model use goes with it, beside the revision the turn made. Then, in a terminal:
 
   ```
-  cub mini receipts APP-COPY UNIT --revision N     one change: a Cost line beside who made it, why, and who approved it
-  cub mini receipts APP --cost                     one app: tokens by agent and by week, largest first
-  cub mini receipts --cost --agent NAME            one agent: tokens by what became of its work
+  cub repo receipts APP-COPY UNIT --revision N     one change: a Cost line beside who made it, why, and who approved it
+  cub repo receipts APP --cost                     one app: tokens by agent and by week, largest first
+  cub repo receipts --cost --agent NAME            one agent: tokens by what became of its work
   ```
 
-  The last one ends with a line such as `Refused or still waiting: 11,490 of 19,690 tokens (58%), in 2 of 4 turns.` A turn that changed several values is counted once. Each takes `--json`. `--prices FILE` adds an "About $" column from a JSON file of prices you keep; none are built in and nothing is fetched. The cost reaches the hub when you next copy the record there, with `cub mini to-hub` or `cub mini copy --from-record`: an agent's key may not attach it by itself.
+  The last one ends with a line such as `Refused or still waiting: 11,490 of 19,690 tokens (58%), in 2 of 4 turns.` A turn that changed several values is counted once. Each takes `--json`. `--prices FILE` adds an "About $" column from a JSON file of prices you keep; none are built in and nothing is fetched. The cost reaches the hub when you next copy the record there, with `cub local to-hub` or `cub local copy --from-record`: an agent's key may not attach it by itself.
 
 **How it counts.** Claude Code writes a line for each part of an answer. Each call is counted once. The record's numbers for a session match the ones Claude Code itself reports.
 

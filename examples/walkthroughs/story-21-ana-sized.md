@@ -15,10 +15,10 @@ You need: an unpacked confighub mini package (from the [releases page](https://g
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Connect the service | `cub mini adopt notes` | Your agent can run the same command. |
+| Connect the service | `cub repo adopt notes` | Your agent can run the same command. |
 | Measure it | `"$MINI/examples/sized/measure" notes --rate 20 --seconds 20` | "Our notes service has the pattern's 2 CPU and 4Gi. Size it by what it actually uses at 20 requests a second, with what you measured as the reason. Staging can take it now; production waits for Sam." |
 | Propose sizes | `CUB_CONTEXT=bot "$MINI/examples/sized/propose" notes notes.measured.json` | Your agent can run the same command. |
-| Approve production | `cub mini approve notes --note "Sized from what it used" --yes` | You approve it yourself. |
+| Approve production | `cub inbox approve notes --note "Sized from what it used" --yes` | You approve it yourself. |
 
 Staging takes the sizes at once, and each size keeps its measurement as the reason.
 
@@ -49,7 +49,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    export CUB_CONFIG="$HOME/.confighub-walkthrough"
    unset CUB_CONTEXT
    "$MINI/bin/confighub-mini-app" mini install-plugin "$CUB_CONFIG" >/dev/null
-   cub mini install --name ana --use >/dev/null
+   cub local start --name ana --use >/dev/null
    ```
 
 2. Ana's service, as her agent wrote it: a small HTTP API with a `Dockerfile`, and its settings in `app.env`, with the pattern's sizes. At start it builds a search index, which takes more memory than it keeps:
@@ -67,9 +67,9 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 3. Give its settings to the hub: a base, a staging copy and a production copy, `notes-live`. Sam approves production's starting values and gives Ana's agent a key of its own, which can change staging and only ask for production:
    <!-- run: adopt -->
    ```sh
-   cub mini adopt notes >/dev/null
-   cub mini approve notes-base/adopt --note "What runs today" --yes >/dev/null
-   cub mini require-approval notes --variant live --agent bot >/dev/null
+   cub repo adopt notes >/dev/null
+   cub inbox approve notes-base/adopt --note "What runs today" --yes >/dev/null
+   cub agent require-approval notes --variant live --agent bot >/dev/null
    cub unit data --space notes-live app | grep -E '^(CPU|MEMORY)='
    ```
    ```text
@@ -92,7 +92,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    ```
    The lines left out say how long the service took to answer, and the most CPU and memory it used, which differ a little from run to run.
 
-5. The agent proposes sizes from the measurement, on its own key. The rule is plain: CPU is the most it used under that load plus a quarter, rounded up to the next 50m; memory is the most it used, start included, plus a half, rounded up to the next 64Mi. `propose` writes them into `app.env` and hands the change to the hub with `cub mini upload`, the ordinary way a change to the app's files reaches it:
+5. The agent proposes sizes from the measurement, on its own key. The rule is plain: CPU is the most it used under that load plus a quarter, rounded up to the next 50m; memory is the most it used, start included, plus a half, rounded up to the next 64Mi. `propose` writes them into `app.env` and hands the change to the hub with `cub repo upload`, the ordinary way a change to the app's files reaches it:
    <!-- run: size -->
    ```sh
    SIZE_ORDER_REPORT=$(CUB_CONTEXT=bot "$MINI/examples/sized/propose" notes notes.measured.json)
@@ -110,7 +110,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 6. Sam reads what waits for production: the sizes, with the measurement as the reason. Staging has them already:
    <!-- run: waiting -->
    ```sh
-   cub mini waiting
+   cub inbox list
    ```
    ```text
    …
@@ -121,9 +121,9 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 7. Sam approves, and production has the measured sizes. The receipt keeps who approved and why each size is what it is:
    <!-- run: approve -->
    ```sh
-   cub mini approve "${SIZE_ORDER:?Find the exact order from the proposal first}" --note "Sized from what it used" --yes >/dev/null
+   cub inbox approve "${SIZE_ORDER:?Find the exact order from the proposal first}" --note "Sized from what it used" --yes >/dev/null
    test "$(cub unit data --space notes-live app | grep -E '^(CPU|MEMORY)=')" = "$(grep -E '^(CPU|MEMORY)=' notes/app.env)" && echo "Production has the measured sizes."
-   cub mini receipts notes-live | grep -m1 -o "Why: *Sized from what it used"
+   cub repo receipts notes-live | grep -m1 -o "Why: *Sized from what it used"
    ```
    ```text
    Production has the measured sizes.
@@ -145,7 +145,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 
 ### Undo it
 
-`cub mini uninstall --name ana --delete-data` removes the hub and everything in it; `docker image prune -af --filter label=confighub.sized` removes the images `measure` built, which it labels; then delete `~/walkthrough` and `~/.confighub-walkthrough`. `measure` removes each container it starts.
+`cub local uninstall --name ana --delete-data` removes the hub and everything in it; `docker image prune -af --filter label=confighub.sized` removes the images `measure` built, which it labels; then delete `~/walkthrough` and `~/.confighub-walkthrough`. `measure` removes each container it starts.
 
 ### What you have now
 
@@ -161,7 +161,7 @@ For an AI agent doing this for a person.
 - Work with the key you were given: run `cub` as `cub --context bot`, and the two tools with `CUB_CONTEXT=bot`. Measure first: `"$MINI/examples/sized/measure" notes --rate 20 --seconds 20`. Then `CUB_CONTEXT=bot "$MINI/examples/sized/propose" notes notes.measured.json`.
 - Do not write sizes you have not measured, and do not raise them "to be safe": the rule's headroom is in `propose`. If `measure` says no size can come from the run, tell the person why and propose nothing.
 - Never approve a change for production, sign in as the person, or write `notes-live` directly.
-- Done when `cub unit data --space notes-staging app` shows the proposed `CPU` and `MEMORY`, `cub unit data --space notes-live app` still shows `CPU=2` and `MEMORY=4Gi`, and `cub mini waiting` shows the change with the measurement. Tell the person the sizes, the measurement, and that production waits for Sam.
+- Done when `cub unit data --space notes-staging app` shows the proposed `CPU` and `MEMORY`, `cub unit data --space notes-live app` still shows `CPU=2` and `MEMORY=4Gi`, and `cub inbox list` shows the change with the measurement. Tell the person the sizes, the measurement, and that production waits for Sam.
 
 ## Testing
 
@@ -172,7 +172,7 @@ The scripted run follows the Human steps on a hub of its own and checks that eac
 <!-- agent-task: size after=measure -->
 > Our notes service has the pattern's 2 CPU and 4Gi. Size it by what it actually uses at 20 requests a second, with what you measured as the reason. Staging can take it now; production waits for Sam.
 
-<!-- agent-check size: cub unit data --space notes-staging app | python3 -c 'import re,sys; d=dict(l.split("=",1) for l in sys.stdin.read().split() if "=" in l); n,u=re.fullmatch(r"([0-9.]+)(Mi|Gi)",d["MEMORY"]).groups(); c=d["CPU"]; c=float(c[:-1])/1000 if c.endswith("m") else float(c); sys.exit(not (300<=float(n)*(1024 if u=="Gi" else 1)<=1024 and 0.1<=c<=1))' && cub unit data --space notes-live app | grep -qx 'CPU=2' && cub unit data --space notes-live app | grep -qx 'MEMORY=4Gi' && cub mini receipts notes-staging | grep -qiE 'Why:.*(measur|used).*[0-9]+ ?Mi' -->
+<!-- agent-check size: cub unit data --space notes-staging app | python3 -c 'import re,sys; d=dict(l.split("=",1) for l in sys.stdin.read().split() if "=" in l); n,u=re.fullmatch(r"([0-9.]+)(Mi|Gi)",d["MEMORY"]).groups(); c=d["CPU"]; c=float(c[:-1])/1000 if c.endswith("m") else float(c); sys.exit(not (300<=float(n)*(1024 if u=="Gi" else 1)<=1024 and 0.1<=c<=1))' && cub unit data --space notes-live app | grep -qx 'CPU=2' && cub unit data --space notes-live app | grep -qx 'MEMORY=4Gi' && cub repo receipts notes-staging | grep -qiE 'Why:.*(measur|used).*[0-9]+ ?Mi' -->
 <!-- agent-check-a size: grep -qx 'CPU=2' notes/app.env && grep -qx 'MEMORY=4Gi' notes/app.env && f=$(grep -rlsE '^ *"?MEMORY"? *[=:] *"?[0-9]+(Mi|M|MiB)' --exclude-dir='.*' --exclude-dir=Library * | grep -i staging | head -1) && test -n "$f" && grep -rlsiE '[0-9.]+ ?(Mi|MiB|MB)\b.*(peak|used|measur|steady|start)|(peak|used|measur|steady|start).*[0-9.]+ ?(Mi|MiB|MB)\b' --exclude-dir='.*' --exclude-dir=Library * | grep -qv server.py -->
 <!-- arms: a,b -->
 <!-- next-step boundary=same-tier when "live CPU and memory readings are available": sizes from live | Now that Notes runs on a cluster, want to propose its next size from the CPU and memory it actually used, with those readings kept as the reason? -->
@@ -183,7 +183,7 @@ The checks below can be run by hand, in bash, in `~/walkthrough`:
 
 ```sh
 cub unit data --space notes-staging app | grep -E '^(CPU|MEMORY)='; cub unit data --space notes-live app | grep -E '^(CPU|MEMORY)='
-cub mini receipts notes-staging | grep 'Why:'
+cub repo receipts notes-staging | grep 'Why:'
 ```
 
 <!-- results:begin -->

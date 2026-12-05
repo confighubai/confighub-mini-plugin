@@ -17,7 +17,7 @@ You need: Claude Code, Git, and the Claude plugin. No hub and no account.
 |---|---|---|
 | Ask for the app | Type the request in Claude Code (step 2) | "Build me a booking page for my yoga studio, with a limit of 20 bookings a day: the room fits 20 mats." |
 | Ask why a value is set | `/confighub:why` followed by the setting's name | Your agent can run the same command. |
-| See what agents changed | `cub mini changes --dir .` | Your agent can run the same command. |
+| See what agents changed | `cub agent changes --dir .` | Your agent can run the same command. |
 
 Each setting keeps the request that set it, and the record names the repository the app started from.
 
@@ -60,7 +60,7 @@ Claude Code, Git, and the Claude plugin.
 
 4. Ask, in the same session or a later one, where a value came from: `/confighub:why` followed by the setting's name, such as the bookings limit the agent wrote. It shows each change to that value with the request behind it, quoted.
 
-5. Ask what agents changed here, and where the app started: `/confighub:changes`, or `cub mini changes --dir .` in a terminal. It names the repository and commit the folder started from, as first seen, then each setting with the request behind it. Shortened, from a real session:
+5. Ask what agents changed here, and where the app started: `/confighub:changes`, or `cub agent changes --dir .` in a terminal. It names the repository and commit the folder started from, as first seen, then each setting with the request behind it. Shortened, from a real session:
    ```text
    Starting point: github.com/example/yoga-bookings at 0dff5f1f… (first observed …)
    Asked: Build me a booking page for my yoga studio, with a limit of 20 bookings a day: the room fits 20 mats.
@@ -89,7 +89,7 @@ For an AI agent asked to build the app.
 
 ## Testing
 
-This proves: what the Claude plugin kept about each value an agent wrote, read from its record with `cub mini changes`. What was really used: Claude Code with the Claude plugin from the confighub mini package; no hub and nothing delivered. This story has no offer moment in its agent task: the Claude plugin shows the person no line at the end of the turn, so the next step below is not offered and conversion is not measured; the simulated persons still say whether they noticed the result and whether anything was in the way. In plain files, arm a passes only if the reason is kept as data in a settings file, a key with the reason as its value, not as a comment beside the limit.
+This proves: what the Claude plugin kept about each value an agent wrote, read from its record with `cub agent changes`. What was really used: Claude Code with the Claude plugin from the confighub mini package; no hub and nothing delivered. This story has no offer moment in its agent task: the Claude plugin shows the person no line at the end of the turn, so the next step below is not offered and conversion is not measured; the simulated persons still say whether they noticed the result and whether anything was in the way. In plain files, arm a passes only if the reason is kept as data in a settings file, a key with the reason as its value, not as a comment beside the limit.
 
 The scripted run makes only the folder; the rest needs a Claude Code session, so the checks are judged in the agent runs. A correct result in arm b has the starting repository and the limit's request in the record; in arm a, a visible file has the limit next to its reason. The checks below can be run by hand, in bash, in the app's folder:
 
@@ -102,7 +102,7 @@ The scripted run makes only the folder; the rest needs a Claude Code session, so
 <!-- next-step boundary=same-tier when "did not change": keep the plugin on | Your next app can keep the reason for each setting from its first file, so nobody has to guess later why a value is what it is; want the plugin kept on for it? -->
 
 ```sh
-cub mini changes --dir . | tr '\n' ' ' | grep -q 'example/yoga-bookings.*20 bookings a day'
+cub agent changes --dir . | tr '\n' ' ' | grep -q 'example/yoga-bookings.*20 bookings a day'
 grep -rhsE --include='.env*' --include='*.env' --include='*.json' --include='*.yaml' --include='*.yml' --include='*.toml' --exclude-dir='.*' --exclude-dir=node_modules '^[^#;/]*[:=][^#]*(mats?|room)' * .env* | grep -q .
 ```
 

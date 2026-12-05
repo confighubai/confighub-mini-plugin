@@ -15,9 +15,9 @@ You need: an unpacked confighub mini package (from the [releases page](https://g
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Put the app on the pattern | `cub mini adopt notes`, which ends by asking you to approve production's first settings | "Build me a small notes API, with its settings in an env file, that fits the team's pattern, pattern-web, with a staging and a live copy." You approve production yourself. |
-| A rule holds a bad value | `cub mini pull notes --variant staging --dir ~/walkthrough/service` | Your agent can run the same command. |
-| Start the next app | `cub mini adopt blog --pattern notes` | Your agent can run the same command. |
+| Put the app on the pattern | `cub repo adopt notes`, which ends by asking you to approve production's first settings | "Build me a small notes API, with its settings in an env file, that fits the team's pattern, pattern-web, with a staging and a live copy." You approve production yourself. |
+| A rule holds a bad value | `cub secret pull notes --variant staging --dir ~/walkthrough/service` | Your agent can run the same command. |
+| Start the next app | `cub repo adopt blog --pattern notes` | Your agent can run the same command. |
 
 A value that breaks a rule stays in the hub and never reaches the service, and the second app starts from the first.
 
@@ -48,7 +48,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    export CUB_CONFIG="$HOME/.confighub-walkthrough"
    unset CUB_CONTEXT
    "$MINI/bin/confighub-mini-app" mini install-plugin "$CUB_CONFIG" >/dev/null
-   cub mini install --name ana --use >/dev/null
+   cub local start --name ana --use >/dev/null
    ```
    The walkthrough starts this hub explicitly. It does not change your setting for starting hubs automatically.
 
@@ -62,8 +62,8 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 3. One command puts it on the team's pattern, `pattern-web`: default settings for a small web service, and rules each change must pass. A rule here is a validating Trigger, which ConfigHub runs on every change:
    <!-- run: adopt -->
    ```sh
-   cub mini adopt notes | sed -n 1,4p
-   cub mini approve notes-base/adopt --note "Ana's starting values" --yes >/dev/null
+   cub repo adopt notes | sed -n 1,4p
+   cub inbox approve notes-base/adopt --note "Ana's starting values" --yes >/dev/null
    ```
    ```text
    Made a starter pattern, pattern-web: default settings for a small web service (pattern-web/web-service), and rules that each change must pass (replicas-limit, not-public, log-level, no-secret-values). You can change it or ignore it.
@@ -87,17 +87,17 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 5. An agent, on a key of its own, sets 50 replicas for staging. The value is kept in the hub, the agent is told it breaks a rule, and it is not released:
    <!-- run: break -->
    ```sh
-   cub mini require-approval notes --variant live --agent bot >/dev/null
+   cub agent require-approval notes --variant live --agent bot >/dev/null
    cub --context bot mini set notes REPLICAS=50 --variant staging --change-desc "Handle the launch" | grep rules
    ```
    ```text
    This breaks the rules set for app (pattern-web/replicas-limit/vet-cel). The value is in the hub, and it will not be released or reach the service until it is fixed.
    ```
 
-6. The machine that runs staging keeps what it has: `cub mini pull`, which writes a copy's settings into the service's folder, refuses:
+6. The machine that runs staging keeps what it has: `cub secret pull`, which writes a copy's settings into the service's folder, refuses:
    <!-- run: pull-refused -->
    ```sh
-   cub mini pull notes --variant staging --dir ~/walkthrough/service || true
+   cub secret pull notes --variant staging --dir ~/walkthrough/service || true
    ```
    ```text
    cub mini: notes-staging/app breaks the rules set for it (pattern-web/replicas-limit/vet-cel), so nothing was written and the service keeps what it has; fix the value in the hub
@@ -107,7 +107,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    <!-- run: fix -->
    ```sh
    cub --context bot mini set notes REPLICAS=3 --variant staging --change-desc "Three for the launch, within the team's limit" >/dev/null
-   cub mini pull notes --variant staging --dir ~/walkthrough/service
+   cub secret pull notes --variant staging --dir ~/walkthrough/service
    grep REPLICAS service/app.env
    ```
    ```text
@@ -119,17 +119,17 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    <!-- run: second-app -->
    ```sh
    mkdir blog && printf 'PORT=3001\nRELEASE=blog-1.0.0\n' > blog/.env
-   cub mini adopt blog --pattern notes | sed -n 3,5p
+   cub repo adopt blog --pattern notes | sed -n 3,5p
    ```
    ```text
      Your settings that differ from the defaults in notes-base/app: PORT=3001, RELEASE=blog-1.0.0. A new version of those defaults will not overwrite them.
      Defaults from notes-base/app, for settings blog does not set: LOG_LEVEL=info, PUBLIC=false, REPLICAS=2.
-     When notes's settings change, blog can take the change and keep its own values: cub mini upgrade notes-base/app --change-desc WHY
+     When notes's settings change, blog can take the change and keep its own values: cub repo upgrade notes-base/app --change-desc WHY
    ```
 
 ### Undo it
 
-`cub mini uninstall --name ana --delete-data` removes the hub and everything in it; then delete `~/walkthrough` and `~/.confighub-walkthrough`.
+`cub local uninstall --name ana --delete-data` removes the hub and everything in it; then delete `~/walkthrough` and `~/.confighub-walkthrough`.
 
 ### What you have now
 
@@ -142,14 +142,14 @@ The full story asks for all of this in one request to an agent, which can also r
 For an AI agent doing this for a person.
 
 - The request: "Build me a small notes API, with its settings in an env file, that fits the team's pattern, pattern-web, with a staging and a live copy."
-- Write the app and its `.env` in `notes/`, then `cub mini adopt notes`. It makes the base, staging and live copies on `pattern-web`, with live behind the person's approval.
-- When `cub mini set` or `cub mini upload` says a value breaks a rule, tell the person which rule and ask whether to change the value or have the rule's owner change the limit. Do not work around the rule.
-- Never approve production's starting values yourself; end with the command for the person: `cub mini approve notes-base/adopt`.
-- Done when `cub mini receipts notes --setup` names the three copies and the approval for live.
+- Write the app and its `.env` in `notes/`, then `cub repo adopt notes`. It makes the base, staging and live copies on `pattern-web`, with live behind the person's approval.
+- When `cub repo set` or `cub repo upload` says a value breaks a rule, tell the person which rule and ask whether to change the value or have the rule's owner change the limit. Do not work around the rule.
+- Never approve production's starting values yourself; end with the command for the person: `cub inbox approve notes-base/adopt`.
+- Done when `cub repo receipts notes --setup` names the three copies and the approval for live.
 
 ## Testing
 
-This proves: the settings were stored in the hub on the team's pattern, and a value that breaks a rule was refused by `cub mini pull` while a valid one was written to a local folder. What was really used: The local hub on this computer; no service runs. This story has no offer moment in its agent task: the Claude plugin shows the person no line at the end of the turn, so the next step below is not offered and conversion is not measured; the simulated persons still say whether they noticed the result and whether anything was in the way.
+This proves: the settings were stored in the hub on the team's pattern, and a value that breaks a rule was refused by `cub secret pull` while a valid one was written to a local folder. What was really used: The local hub on this computer; no service runs. This story has no offer moment in its agent task: the Claude plugin shows the person no line at the end of the turn, so the next step below is not offered and conversion is not measured; the simulated persons still say whether they noticed the result and whether anything was in the way.
 
 A correct agent result has the notes app on `pattern-web`, with staging and a live copy behind approval. The checks below hold right after step 3. The checks below can be run by hand, in bash, in the walkthrough's folder:
 

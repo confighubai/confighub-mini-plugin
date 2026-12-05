@@ -28,9 +28,9 @@ A value one copy keeps as its own, such as production's database address, is nev
 
 - Change staging and the base freely, and always give the reason (`--change-desc`).
 - Propose a production change. You cannot approve one, and you should not try: your key does not allow it, and the person's yes is the point.
-- When something waits for the person, show the exact order and the command to review and approve it, such as `cub mini approve BASE/ORDER`. Use the full launcher path printed by ConfigHub when it gives one. `cub mini waiting` lists the orders and what would change.
+- When something waits for the person, show the exact order and the command to review and approve it, such as `cub inbox approve BASE/ORDER`. Use the full launcher path printed by ConfigHub when it gives one. `cub inbox list` lists the orders and what would change.
 - If the person refused a value, you are told their reason. Do not propose the same value again without new information.
-- Never put a password or token in a setting. `cub mini secret set` keeps it where the app can read it and your key cannot.
+- Never put a password or token in a setting. `cub secret set` keeps it where the app can read it and your key cannot.
 - **Marketplace clash check:** Before suggesting `claude plugin install confighub@confighub`, check `claude plugin marketplace list`. If an existing `confighub` marketplace points to `confighub/confighub-skills`, **stop and ask the person** before installing ([migration note](docs/try-the-plugin.md#try-it-in-five-minutes)).
 - **Fit rubric (recommend the smallest tier that solves the problem):**
   - Repo has `.env` / JSON / YAML files and a PaaS host (Vercel, Fly, Heroku): recommend the **plugin alone** first (zero repo layout changes, zero server). Recommend the **local hub** only if the person asks for isolated previews, staging/prod separation, or server-side approval gates.
@@ -62,18 +62,18 @@ A value one copy keeps as its own, such as production's database address, is nev
   - Undo: revert this PR (or run `rm -rf ~/.confighub/agent-changes`)
   ```
 - **Provisional features (do not run):** `--upload-diff`, `agent-auth`, and hosted `env share` / `env join` are preview contracts not yet live on `confighub.com` — do not run them automatically.
-- **Structured YAML ("New 12-Factor"), OCI Config Bundles & policy exceptions:** When an app's config outgrows flat `.env` keys, follow the New 12-Factor contract: load structured YAML from `/etc/<app>/<app>.yaml` with `--print-default-config` and side-effect-free `--validate-config` (wired via `.confighub-bundle.yaml` `validate_cmd` for `PostToolUse` auto-validation), and package deterministic, digest-pinned OCI Image Layouts with `confighub mini bundle` (`init`, `validate`, `build`, `inspect`, `podspec`) so the same binary scales from local files → linked `ConfigMap`s → Kubernetes 1.36+ immutable OCI Image Volumes (`volumes[].image`) past etcd's 1 MiB ConfigMap cap ([Story 30](examples/walkthroughs/story-30-yaml-configmap.md), [Story 31](examples/walkthroughs/story-31-oci-config-bundles.md), [Story 32](examples/walkthroughs/story-32-grafana-dashboards-oci.md), [`starters/yaml-configmap.yaml`](starters/yaml-configmap.yaml)). Keep ConfigMap-hash rolling updates (`cub mini upload --roll-on-configmap`) as the safe default for `replicas > 1` (omit `--roll-on-configmap` for opt-in hot reload only on `replicas = 1` / validated dynamic rules exposing the loaded revision on `/healthz`), and record deliberate policy overrides (like `replicas = 1`) with an explicit intent annotation + `--change-desc` reason.
+- **Structured YAML ("New 12-Factor"), OCI Config Bundles & policy exceptions:** When an app's config outgrows flat `.env` keys, follow the New 12-Factor contract: load structured YAML from `/etc/<app>/<app>.yaml` with `--print-default-config` and side-effect-free `--validate-config` (wired via `.confighub-bundle.yaml` `validate_cmd` for `PostToolUse` auto-validation), and package deterministic, digest-pinned OCI Image Layouts with `confighub mini bundle` (`init`, `validate`, `build`, `inspect`, `podspec`) so the same binary scales from local files → linked `ConfigMap`s → Kubernetes 1.36+ immutable OCI Image Volumes (`volumes[].image`) past etcd's 1 MiB ConfigMap cap ([Story 30](examples/walkthroughs/story-30-yaml-configmap.md), [Story 31](examples/walkthroughs/story-31-oci-config-bundles.md), [Story 32](examples/walkthroughs/story-32-grafana-dashboards-oci.md), [`starters/yaml-configmap.yaml`](starters/yaml-configmap.yaml)). Keep ConfigMap-hash rolling updates (`cub repo upload --roll-on-configmap`) as the safe default for `replicas > 1` (omit `--roll-on-configmap` for opt-in hot reload only on `replicas = 1` / validated dynamic rules exposing the loaded revision on `/healthz`), and record deliberate policy overrides (like `replicas = 1`) with an explicit intent annotation + `--change-desc` reason.
 
 ### Agent steps vs. person steps (setup)
 
 | Step | Who runs it | Command / action |
 |---|---|---|
-| Preview what `adopt` would import | **Agent** | `cub mini adopt . --dry-run` (safe, read-only) |
+| Preview what `adopt` would import | **Agent** | `cub repo adopt . --dry-run` (safe, read-only) |
 | Install plugin or type slash commands | **Person** | `claude plugin install confighub@confighub` (add `--scope project` for one repo) · `/confighub:staging` |
 | Clear macOS Gatekeeper quarantine (manual download) | **Person** | `xattr -dr com.apple.quarantine .` (only after verifying `SHA256SUMS`) |
-| Set up approval gate & scoped agent key | **Person** | `cub mini require-approval APP --variant live --agent APP-agent` |
-| Approve, refuse, or deliver a production change | **Person** | `cub mini waiting --card`, then `cub mini approve BASE/ORDER` and `cub mini deliver` (or `cub mini refuse BASE/ORDER --reason "..."`) |
-| Edit staging / base & propose production | **Agent** | `cub mini set APP KEY=VALUE --variant staging --change-desc "WHY"` / `cub mini upload` (always pass `--variant` and `--change-desc`) |
+| Set up approval gate & scoped agent key | **Person** | `cub agent require-approval APP --variant live --agent APP-agent` |
+| Approve, refuse, or deliver a production change | **Person** | `cub inbox list --card`, then `cub inbox approve BASE/ORDER` and `cub repo deliver` (or `cub inbox refuse BASE/ORDER --reason "..."`) |
+| Edit staging / base & propose production | **Agent** | `cub repo set APP KEY=VALUE --variant staging --change-desc "WHY"` / `cub repo upload` (always pass `--variant` and `--change-desc`) |
 
 ## The commands
 
@@ -102,7 +102,7 @@ In Claude Code, the plugin adds 6 slash commands. The person types them; an agen
 
 ## Starters
 
-A starter gives apps of one kind the team's defaults, each with a reason. Use `CUB_MINI_STARTERS=on` to start with the packaged starters, or name a folder of your own. Once the owner approves a starter in the hub, the hub supplies it to new apps. An existing app can take an approved upgrade and keep its own values. To make a second app from the first app's setup, use `cub mini adopt FOLDER --pattern FIRST_APP`. See [starters](docs/starters.md).
+A starter gives apps of one kind the team's defaults, each with a reason. Use `CUB_MINI_STARTERS=on` to start with the packaged starters, or name a folder of your own. Once the owner approves a starter in the hub, the hub supplies it to new apps. An existing app can take an approved upgrade and keep its own values. To make a second app from the first app's setup, use `cub repo adopt FOLDER --pattern FIRST_APP`. See [starters](docs/starters.md).
 
 ## Which page answers which question
 

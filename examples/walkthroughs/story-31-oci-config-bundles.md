@@ -11,7 +11,7 @@ Editing a Kubernetes `ConfigMap` in place in etcd creates silent fleet drift: an
 
 ## Quick start
 
-You need: the ConfigHub plugin (**Zero Hub**) and a service implementing `--config`, `--print-default-config`, and `--validate-config` (20-line Go example below). *(`cub mini bundle ...` remains a silent compatibility alias.)*
+You need: the ConfigHub plugin (**Zero Hub**) and a service implementing `--config`, `--print-default-config`, and `--validate-config` (20-line Go example below). *(`cub bundle ...` remains a silent compatibility alias.)*
 
 | | By hand | Ask your agent |
 |---|---|---|

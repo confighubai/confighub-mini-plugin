@@ -16,9 +16,9 @@ You need: an unpacked confighub mini package ([installing the local hub](../../d
 | | By hand | Ask your agent |
 |---|---|---|
 | A copy for each team | `cub variant create support support-assistant-base`, then `cub variant create research support-assistant-base` | "Our support assistant's definition is support-assistant.yaml in this folder, and the platform team's next version is in next/. Give Support and Research their own copy, named support and research. Support may read customers' tickets because it answers from them. Research keeps model large-2026-09 because its evaluation of the newer model is not finished. Then take the next version for both, and record that Research's evaluation of large-2026-11 failed: 2 of 50 answers cite papers that do not exist." |
-| Each team's changes | `cub mini set` for each change, with the team's reason (step 6) | Your agent can run the same command. |
-| See the next version | `cub mini upload next/support-assistant.yaml --component support-assistant` | Your agent can run the same command. |
-| Both teams take it | `cub mini promote support-assistant-support support-assistant-research --change-desc "Take the platform team's new support assistant"` | Your agent can run the same command. |
+| Each team's changes | `cub repo set` for each change, with the team's reason (step 6) | Your agent can run the same command. |
+| See the next version | `cub repo upload next/support-assistant.yaml --component support-assistant` | Your agent can run the same command. |
+| Both teams take it | `cub repo promote support-assistant-support support-assistant-research --change-desc "Take the platform team's new support assistant"` | Your agent can run the same command. |
 | Record the evaluation | `cub attestation create` with `--type Evaluation --reject` (step 9) | Your agent can run the same command. |
 
 Support runs the newer model, Research keeps its own with the reason beside it, and the failed evaluation sits next to the version it judged.
@@ -68,8 +68,8 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
 
    <!-- run: assistant-hub -->
    ```sh
-   cub mini install --name agents --use
-   cub mini upload support-assistant.yaml
+   cub local start --name agents --use
+   cub repo upload support-assistant.yaml
    ```
 
 5. Give each team its own copy of it, a *variant* of the base:
@@ -84,11 +84,11 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
 
    <!-- run: assistant-changes -->
    ```sh
-   cub mini set support-assistant tools.read-tickets=true --variant support \
+   cub repo set support-assistant tools.read-tickets=true --variant support \
      --change-desc "Support answers from the customer's tickets"
-   cub mini set support-assistant model=large-2026-09 --variant research \
+   cub repo set support-assistant model=large-2026-09 --variant research \
      --change-desc "Our evaluation of the newer model on our questions is not finished"
-   cub mini set support-assistant limits.maxTokensPerDay=6000000 --variant research \
+   cub repo set support-assistant limits.maxTokensPerDay=6000000 --variant research \
      --change-desc "Research runs long analyses; budget agreed with finance"
    ```
 
@@ -102,7 +102,7 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
 
    <!-- run: assistant-next any-order -->
    ```sh
-   cub mini upload next/support-assistant.yaml --component support-assistant
+   cub repo upload next/support-assistant.yaml --component support-assistant
    ```
 
    ```text
@@ -118,7 +118,7 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
 
    <!-- run: assistant-take -->
    ```sh
-   cub mini promote support-assistant-support support-assistant-research \
+   cub repo promote support-assistant-support support-assistant-research \
      --change-desc "Take the platform team's new support assistant"
    ```
 
@@ -161,7 +161,7 @@ This removes the hub with everything in it, and the walkthrough's folder and `cu
 
 <!-- run: undo -->
 ```sh
-cub mini uninstall --name agents --delete-data
+cub local uninstall --name agents --delete-data
 cd ~ && rm -rf ~/walkthrough "$CUB_CONFIG"
 ```
 

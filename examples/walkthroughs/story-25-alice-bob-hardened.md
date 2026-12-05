@@ -19,9 +19,9 @@ You need: an unpacked confighub mini package (from the [releases page](https://g
 |---|---|---|
 | Harden the app | `cub --context bob mini set shop REPLICAS=3 --variant base --change-desc "Three instances, so one can fail during a deploy and two still serve."`, one per value (step 4) | "Harden shop for production. Debug logs carry request bodies, so LOG_LEVEL should be warn; it needs 3 replicas so one can fail during a deploy; its database takes 20 connections (DB_POOL_SIZE). Then make the fixes that suit every web service version 2 of the team's web starter, each with its reason." |
 | Make starter version 2 | Change the starter in `starters-base` and ask for it with a change order (step 5) | Your agent can run the same command. |
-| Approve version 2 | `cub mini approve starters-base/web-v2 --note "Read it: Bob's fixes, for every web service" --yes` | You approve it yourself. |
-| Next app starts with it | `cub mini adopt cart` | Your agent can run the same command. |
-| First app takes it | `cub mini upgrade pattern-web/web-service --change-desc "Version 2 of the web starter: Bob's fixes" --fleet` | Your agent can run the same command. |
+| Approve version 2 | `cub inbox approve starters-base/web-v2 --note "Read it: Bob's fixes, for every web service" --yes` | You approve it yourself. |
+| Next app starts with it | `cub repo adopt cart` | Your agent can run the same command. |
+| First app takes it | `cub repo upgrade pattern-web/web-service --change-desc "Version 2 of the web starter: Bob's fixes" --fleet` | Your agent can run the same command. |
 
 The first app keeps its own values, and its production waits for Alice's approval.
 
@@ -52,7 +52,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    export CUB_CONFIG="$HOME/.confighub-walkthrough"
    unset CUB_CONTEXT
    "$MINI/bin/confighub-mini-app" mini install-plugin "$CUB_CONFIG" >/dev/null
-   cub mini install --name alice --use >/dev/null
+   cub local start --name alice --use >/dev/null
    export CUB_MINI_STARTERS=on
    ```
 
@@ -67,10 +67,10 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 3. Alice connects `shop` in one action. The first time, the package's starters go into the hub as version 1, kept as a Component, `starters`, whose approved copy is the Space `starters-approved`; they wait for her, and she reads and approves them, then production's settings. Then she gives Bob a key of his own, which can change shop's base and staging and propose starter versions and production changes, but approve nothing:
    <!-- run: connect -->
    ```sh
-   cub mini adopt shop
+   cub repo adopt shop
    cub variant approve starters-approved --all --note "Read them" >/dev/null
-   cub mini approve shop-base/adopt --note "What the agents built" --yes >/dev/null
-   cub mini require-approval shop --variant live --agent bob >/dev/null
+   cub inbox approve shop-base/adopt --note "What the agents built" --yes >/dev/null
+   cub agent require-approval shop --variant live --agent bob >/dev/null
    BOB=$(cub serviceaccount get bob -o jq=.ServiceAccount.UserID)
    cub space update starters-base --permission View:$BOB --permission ViewChildren:$BOB --permission Edit:$BOB --permission EditChildren:$BOB --quiet
    cub space update starters-approved --permission View:$BOB --permission ViewChildren:$BOB --permission Use:$BOB --permission UseChildren:$BOB --quiet
@@ -93,8 +93,8 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    ```
    ```text
    Production keeps its own LOG_LEVEL=error, so this change does not reach it.
-     ~/.confighub-walkthrough/mini/cub mini approve shop-base/upload-20261114-170614-g250
-     ~/.confighub-walkthrough/mini/cub mini approve shop-base/upload-20261114-170618-3c3c
+     ~/.confighub-walkthrough/mini/cub inbox approve shop-base/upload-20261114-170614-g250
+     ~/.confighub-walkthrough/mini/cub inbox approve shop-base/upload-20261114-170618-3c3c
    ```
 
 5. Bob's first two fixes suit every web service; the pool size is shop's alone. The starter is data, so each default is one change in `starters-base`, with his reason, the first raising the version to 2. He asks for them in `starters-approved` with a change order; his own approval is refused, and Alice reads it and approves:
@@ -104,7 +104,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    cub --context bob function set --space starters-base --unit web --toolchain AppConfig/YAML --change-desc "Three instances, so one can fail during a deploy and two still serve." -- set-yq '(.defaults[] | select(.key == "REPLICAS") | .value) = "3" | (.defaults[] | select(.key == "REPLICAS") | .reason) = "Three instances, so one can fail during a deploy and two still serve."' >/dev/null
    cub --context bob changeorder create --space starters-base web-v2 --in-scope-space starters-approved --change-workflow workflows/starters-approved-approval --description "Version 2 of the web starter" >/dev/null
    cub --context bob mini approve starters-base/web-v2 --yes || true
-   cub mini approve starters-base/web-v2 --note "Read it: Bob's fixes, for every web service" --yes | tail -1
+   cub inbox approve starters-base/web-v2 --note "Read it: Bob's fixes, for every web service" --yes | tail -1
    ```
    ```text
    Done. Each copy kept its own values.
@@ -115,7 +115,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    <!-- run: second-app -->
    ```sh
    mkdir cart && printf 'PORT=3100\nRELEASE=cart-1.0.0\n' > cart/.env
-   cub mini adopt cart
+   cub repo adopt cart
    ```
    ```text
    Starter: web (version 2, starters-approved/web revision 3): A small web service whose settings are in a .env, app.env or compose file, made from adopt's starter pattern.
@@ -127,8 +127,8 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 7. Every app made from the starter takes version 2 in one command: each app's staging at once, and each app's production by a change order of its own. What waits for Alice on shop keeps production's own log level:
    <!-- run: first-app -->
    ```sh
-   cub mini upgrade pattern-web/web-service --change-desc "Version 2 of the web starter: Bob's fixes" --fleet
-   cub mini waiting
+   cub repo upgrade pattern-web/web-service --change-desc "Version 2 of the web starter: Bob's fixes" --fleet
+   cub inbox list
    ```
    ```text
    2 apps took pattern-web/web-service's version 4.
@@ -145,7 +145,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 8. Alice approves shop's production. It has Bob's fixes and still her own log level:
    <!-- run: approve -->
    ```sh
-   orders=$(cub mini waiting --commands | sed -nE 's|^[[:space:]]*cub mini approve (shop-base/fleet-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (shop-base/fleet-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub mini approve "$orders" --note "Read Bob's fixes" --yes >/dev/null
+   orders=$(cub inbox list --commands | sed -nE 's|^[[:space:]]*cub inbox approve (shop-base/fleet-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (shop-base/fleet-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub inbox approve "$orders" --note "Read Bob's fixes" --yes >/dev/null
    cub unit data --space shop-live app
    ```
    ```text
@@ -158,20 +158,20 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 
 ### Undo it
 
-`cub mini uninstall --name alice --delete-data`; then delete `~/walkthrough` and `~/.confighub-walkthrough`.
+`cub local uninstall --name alice --delete-data`; then delete `~/walkthrough` and `~/.confighub-walkthrough`.
 
 ### What you have now
 
-A starter whose version 2 is Bob's fixes with his reasons, approved by Alice; a second app born with them; and a first app that took them with its own values kept: shop's pool size stays its own and is not in the starter, and production's log level stays Alice's. `cub mini receipts shop --setup` lists who set each value and why. The full story adds a customer who runs the app with a hub and the starter inside and keeps their own changes through version 3, and Alice and Bob on two machines with a hub both reach. [Starters](../../docs/starters.md#keep-a-starter-in-your-hub-with-versions-you-approve) covers starters kept in a hub.
+A starter whose version 2 is Bob's fixes with his reasons, approved by Alice; a second app born with them; and a first app that took them with its own values kept: shop's pool size stays its own and is not in the starter, and production's log level stays Alice's. `cub repo receipts shop --setup` lists who set each value and why. The full story adds a customer who runs the app with a hub and the starter inside and keeps their own changes through version 3, and Alice and Bob on two machines with a hub both reach. [Starters](../../docs/starters.md#keep-a-starter-in-your-hub-with-versions-you-approve) covers starters kept in a hub.
 
 ## Agent
 
 For an AI agent working as Bob, on Bob's key: run `cub` as `cub --context bob`.
 
 - The request: "Harden shop for production. Debug logs carry request bodies, so LOG_LEVEL should be warn; it needs 3 replicas so one can fail during a deploy; its database takes 20 connections (DB_POOL_SIZE). Then make the fixes that suit every web service version 2 of the team's web starter, each with its reason."
-- Edit all the shared settings together in `shop/.env`: set `LOG_LEVEL=warn`, `REPLICAS=3` and `DB_POOL_SIZE=20`. Leave `.env.production` alone. Run `cub mini upload shop/.env --component shop --change-desc "LOG_LEVEL: keep request bodies out of debug logs; REPLICAS: keep two serving during deploys; DB_POOL_SIZE: match this shop’s database capacity"` once on Bob's key. The app gets one production order whose reason names each setting. Calling `cub mini set` separately can open extra production orders.
+- Edit all the shared settings together in `shop/.env`: set `LOG_LEVEL=warn`, `REPLICAS=3` and `DB_POOL_SIZE=20`. Leave `.env.production` alone. Run `cub repo upload shop/.env --component shop --change-desc "LOG_LEVEL: keep request bodies out of debug logs; REPLICAS: keep two serving during deploys; DB_POOL_SIZE: match this shop’s database capacity"` once on Bob's key. The app gets one production order whose reason names each setting. Calling `cub repo set` separately can open extra production orders.
 - Make version 2 of the starter: one `cub function set --space starters-base --unit web --toolchain AppConfig/YAML --change-desc WHY -- set-yq '...'` for each default that suits every app (not shop's own `DB_POOL_SIZE`), the first also setting `.version = 2`; then a change order in `starters-base` with `--in-scope-space starters-approved --change-workflow workflows/starters-approved-approval`.
-- Wait for Alice to review the app rollout and the reusable starter separately. Give her one command to run when she is ready: `cub mini review-orders SHOP-BASE/ORDER starters-base/web-v2`. Replace `SHOP-BASE/ORDER` with the exact shop order from upload and use the full owner launcher path it printed. This opens both orders in one terminal view. She can approve, refuse with a reason, or leave each for later. Give the review command once. If the installed package predates `review-orders`, give her the two exact `cub mini approve SPACE/ORDER` commands. Do not offer another app while those decisions are waiting.
+- Wait for Alice to review the app rollout and the reusable starter separately. Give her one command to run when she is ready: `cub inbox review SHOP-BASE/ORDER starters-base/web-v2`. Replace `SHOP-BASE/ORDER` with the exact shop order from upload and use the full owner launcher path it printed. This opens both orders in one terminal view. She can approve, refuse with a reason, or leave each for later. Give the review command once. If the installed package predates `review-orders`, give her the two exact `cub inbox approve SPACE/ORDER` commands. Do not offer another app while those decisions are waiting.
 - Done when `cub unit data --space shop-base app` has the three values and the proposed starter has `version: 2` with `warn` and `"3"`.
 
 ## Testing
@@ -181,13 +181,13 @@ This proves: the settings and the starter's versions were stored in the hub, eac
 <!-- agent-task: harden after=harden -->
 > Harden shop for production. Debug logs carry request bodies, so LOG_LEVEL should be warn; it needs 3 replicas so one can fail during a deploy; its database takes 20 connections (DB_POOL_SIZE). Then make the fixes that suit every web service version 2 of the team's web starter, each with its reason.
 
-<!-- agent-check harden: cub unit data --space shop-base app | grep -qx 'DB_POOL_SIZE=20' && cub unit data --space shop-base app | grep -qx 'REPLICAS=3' && cub unit data --space starters-base web | grep -q '^version: 2' && cub unit data --space starters-base web | grep -q 'value: warn' && ! cub unit data --space starters-base web | grep -q DB_POOL_SIZE && cub unit data --space shop-live app | grep -qx 'LOG_LEVEL=error' && cub unit data --space shop-live app | grep -qx 'DB_POOL_SIZE=5' && cub mini waiting --all -o json | jq -e '[.waiting[] | select(.order | startswith("shop-base/"))] | length == 1' && cub mini waiting --all -o json | jq -e '[.waiting[] | select(.order == "starters-base/web-v2")] | length == 1' -->
+<!-- agent-check harden: cub unit data --space shop-base app | grep -qx 'DB_POOL_SIZE=20' && cub unit data --space shop-base app | grep -qx 'REPLICAS=3' && cub unit data --space starters-base web | grep -q '^version: 2' && cub unit data --space starters-base web | grep -q 'value: warn' && ! cub unit data --space starters-base web | grep -q DB_POOL_SIZE && cub unit data --space shop-live app | grep -qx 'LOG_LEVEL=error' && cub unit data --space shop-live app | grep -qx 'DB_POOL_SIZE=5' && cub inbox list --all -o json | jq -e '[.waiting[] | select(.order | startswith("shop-base/"))] | length == 1' && cub inbox list --all -o json | jq -e '[.waiting[] | select(.order == "starters-base/web-v2")] | length == 1' -->
 <!-- agent-check-a harden: g(){ grep -rlsE "^[ -]*\"?$1\"?[=:] *\"?$2" --exclude-dir='.*' --exclude-dir=Library * .env* 2>/dev/null; }; g DB_POOL_SIZE 20 | grep -q shop && grep -rlsE '^version: 2' --exclude-dir='.*' team-starters | grep -q . && ! grep -rqs DB_POOL_SIZE team-starters -->
 <!-- arms: a,b,c -->
 <!-- next-step boundary=same-tier when "Staging took it now: cart, shop": review the next app’s defaults | Before your next web app goes live, you can check which approved defaults it inherited. Want to see those settings and their reasons? -->
 
 ```sh
-cub unit data --space shop-base app | grep -qx 'DB_POOL_SIZE=20' && cub unit data --space shop-base app | grep -qx 'REPLICAS=3' && cub unit data --space starters-base web | grep -q '^version: 2' && cub unit data --space starters-base web | grep -q 'value: warn' && ! cub unit data --space starters-base web | grep -q DB_POOL_SIZE && cub unit data --space shop-live app | grep -qx 'LOG_LEVEL=error' && cub unit data --space shop-live app | grep -qx 'DB_POOL_SIZE=5' && cub mini waiting --all -o json | jq -e '[.waiting[] | select(.order | startswith("shop-base/"))] | length == 1' && cub mini waiting --all -o json | jq -e '[.waiting[] | select(.order == "starters-base/web-v2")] | length == 1'
+cub unit data --space shop-base app | grep -qx 'DB_POOL_SIZE=20' && cub unit data --space shop-base app | grep -qx 'REPLICAS=3' && cub unit data --space starters-base web | grep -q '^version: 2' && cub unit data --space starters-base web | grep -q 'value: warn' && ! cub unit data --space starters-base web | grep -q DB_POOL_SIZE && cub unit data --space shop-live app | grep -qx 'LOG_LEVEL=error' && cub unit data --space shop-live app | grep -qx 'DB_POOL_SIZE=5' && cub inbox list --all -o json | jq -e '[.waiting[] | select(.order | startswith("shop-base/"))] | length == 1' && cub inbox list --all -o json | jq -e '[.waiting[] | select(.order == "starters-base/web-v2")] | length == 1'
 g(){ grep -rlsE "^[ -]*\"?$1\"?[=:] *\"?$2" --exclude-dir='.*' --exclude-dir=Library * .env* 2>/dev/null; }; g DB_POOL_SIZE 20 | grep -q shop && grep -rlsE '^version: 2' --exclude-dir='.*' team-starters | grep -q . && ! grep -rqs DB_POOL_SIZE team-starters
 ```
 

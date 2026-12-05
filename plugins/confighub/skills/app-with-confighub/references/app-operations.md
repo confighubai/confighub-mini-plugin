@@ -14,17 +14,17 @@ only in the line you hand the person when no hub answers; when the cluster is al
 (`cub cluster up` or `cub cluster attach` made it), leave `--attach` out for the person too. Give the person the adopt line too only when no hub answers. Starters are on when `CUB_MINI_STARTERS` names a folder
 (`echo $CUB_MINI_STARTERS` shows it). When it is empty, they are on for one command by naming the
 package's own folder in front of it: the `starters` folder beside the package's `bin`, for
-example `CUB_MINI_STARTERS="$(dirname "$(dirname CUB))/starters" cub mini adopt ...` with `CUB` the
+example `CUB_MINI_STARTERS="$(dirname "$(dirname CUB))/starters" cub repo adopt ...` with `CUB` the
 full path of the package's `cub`. The approval line adopt prints is what moves the controller
 from Git to the hub: it changes the Application or Kustomization to take the hub's OCI release of
 the approved revision. Until the person runs it, Argo CD or Flux still deploys from Git, so your
 task is not finished at the adopt; end with the two lines the person runs. This section replaces
-sections 1 to 3 for such an app. Do not give the person `cub mini install`,
+sections 1 to 3 for such an app. Do not give the person `cub local start`,
 `require-approval` or `cub cluster attach` before it. Do not add `--note-dir`,
 `--note-outside` or `--own-values` to it: the line already leaves the app's files unchanged.
 
 ```
-cub mini adopt APP-FOLDER --kube-context CONTEXT --source NAME --agent APP-agent --attach CLUSTER
+cub repo adopt APP-FOLDER --kube-context CONTEXT --source NAME --agent APP-agent --attach CLUSTER
 ```
 
 The program in each line you hand the person is `cub`, or `~/.confighub/mini/cub` when
@@ -45,7 +45,7 @@ is the name the cluster gets in the hub. What this one line does for the person:
   adds only `.claude/settings.local.json`, which Git ignores, so that the next Claude Code
   session in the folder runs as the agent.
 
-Its last line is the person's approval, `cub mini deploy-from-hub ... --change-order
+Its last line is the person's approval, `cub repo deploy-from-hub ... --change-order
 APP-live/connect --approve`. It shows the person what it would move and asks yes or no. On a
 yes it approves the order and moves delivery to the hub, with the same pods running. Give
 the person these two lines and no other. If `cub` is not on the person's PATH yet, because
@@ -53,8 +53,8 @@ only the plugin is installed, give the adopt line with the plugin's program in p
 `cub` (see section 1); it installs confighub mini first, and its last line names the
 person's `cub` in full.
 
-The way back to Git is one line, which the approval prints and `cub mini status APP` prints
-again: `cub mini back-to-git APP --variant live --repo CHECKOUT --kube-context CONTEXT --push`.
+The way back to Git is one line, which the approval prints and `cub local status APP` prints
+again: `cub repo back-to-git APP --variant live --repo CHECKOUT --kube-context CONTEXT --push`.
 Record it, or hand it over, exactly as printed: with the app's name and with `--push`, which
 pushes the commit it makes. Without `--push`, run by anyone but a person at a terminal, it
 stops at once and changes nothing. Do not write `kubectl patch` lines for Argo CD or Flux in
@@ -62,9 +62,9 @@ its place: `back-to-git` also writes what changed in the hub into Git, and check
 same pods keep running.
 
 Changing an app a starter connected: the app's files are the person's repository. Make the change
-in the repository's base, so staging takes it too, and commit it. Then `cub mini upload APP-FOLDER
+in the repository's base, so staging takes it too, and commit it. Then `cub repo upload APP-FOLDER
 --component APP --change-desc WHY` proposes it: staging takes it at once and production waits.
-Give the person `cub mini approve`, which `upload` prints. To undo, revert the commit, upload again
+Give the person `cub inbox approve`, which `upload` prints. To undo, revert the commit, upload again
 and hand over the approval again. Do not set a value in production directly, or edit only the
 production overlay, for a change the person wants everywhere.
 
@@ -96,11 +96,11 @@ leaves the Component, so the app still shows in `cub component get APP`. Leave t
 person's repository and the shared hub as they are unless asked. Say what remains: the app's
 approval rules in the `workflows` Space, and the folder's `.confighub-app`.
 
-Check before you hand it over, with your own commands: `cub mini adopt APP-FOLDER
+Check before you hand it over, with your own commands: `cub repo adopt APP-FOLDER
 --kube-context CONTEXT --source NAME --dry-run` shows the starter's plan and needs no hub.
 After the adopt line, read with the key it made for you, using the `CUB_CONFIG` and
-`CUB_CONTEXT` it printed: `cub space list`, `cub mini waiting`, `cub mini status`, `cub unit
-data`, `cub mini deploy-from-hub ... --dry-run` and `kubectl get` answer you as they answer
+`CUB_CONTEXT` it printed: `cub space list`, `cub inbox list`, `cub local status`, `cub unit
+data`, `cub repo deploy-from-hub ... --dry-run` and `kubectl get` answer you as they answer
 the person. Do not hand the person a command that only reads; the approval is the only
 command that has to be theirs.
 
@@ -168,7 +168,7 @@ environment), with `.env.staging` and `.env.production` beside it if they keep t
 Terraform folder's `common.tfvars` with `staging.tfvars` and `prod.tfvars`. A Kustomize
 repository with overlays (a `base/`, `overlays/staging`, `overlays/prod`) is adopted as it is:
 its rendered base becomes the base, and what each overlay changes becomes that copy's own
-values; `cub mini upload` on the repository's folder takes a later change the same way. Then,
+values; `cub repo upload` on the repository's folder takes a later change the same way. Then,
 from the folder above the app's:
 
 For a brand-new local-only app with no deployed host (for example a local prototype or
@@ -176,15 +176,15 @@ greeting app), pass `--existing-baseline` so production starts in sync with no c
 until the person intentionally proposes a production change:
 
 ```
-cub mini adopt APP-FOLDER --existing-baseline
+cub repo adopt APP-FOLDER --existing-baseline
 ```
 
 For an existing app attached to a live host (Vercel, Fly, Heroku, Kubernetes, VM), keep
 the initial production gate:
 
 ```
-cub mini adopt APP-FOLDER --dry-run
-cub mini adopt APP-FOLDER
+cub repo adopt APP-FOLDER --dry-run
+cub repo adopt APP-FOLDER
 ```
 
 This makes `APP-base`, `APP-staging` with the file's values now, and `APP-live`, which takes
@@ -194,11 +194,11 @@ leave it out of the file too, and name where to read it instead (`DB_PASSWORD_FI
 app's name is the folder's; `--name NAME` sets another (lowercase letters, digits, dashes).
 `cub space list` shows the three copies; `cub unit data --space APP-staging app` shows one.
 Adopt writes `.confighub-app` into the folder, a note of what its files match in the hub;
-commit it with the app, so that `cub mini upload` from any clone proposes only what that
+commit it with the app, so that `cub repo upload` from any clone proposes only what that
 clone changed.
 
 If the person asks to run the new app here, connect the local process to the hub
-in the same turn. Use `cub mini pull APP --variant staging --dir DIR` and make the
+in the same turn. Use `cub secret pull APP --variant staging --dir DIR` and make the
 service read the resulting settings file. Use separate directories and loopback
 ports for the copies. Check the health endpoint and a response that depends on
 the setting. Prepare production to read the same way after the owner approves its
@@ -211,11 +211,11 @@ connected by the one line in section 0, in place of this section and the next.
 A second app on a hub that already has one starts from the first, not from nothing:
 
 ```
-cub mini adopt APP-FOLDER --pattern FIRST-APP
+cub repo adopt APP-FOLDER --pattern FIRST-APP
 ```
 
 It gets the first's base as its own base, keeps its own values, and takes what the first
-changes next (`cub mini upgrade APP-base/app`). Use it whenever the person asks for another
+changes next (`cub repo upgrade APP-base/app`). Use it whenever the person asks for another
 app "like" one that is here, or with "the same setup"; `cub space list` shows which apps are.
 
 Start the second app in its own folder. Check the current session's identity
@@ -228,14 +228,14 @@ inherited settings out of those files so later changes to the source can reach i
 
 ### An app from a setup someone shared
 
-A setup someone shared is a file `NAME-setup.tar.gz` (from `cub mini copy APP --to-file`) or
+A setup someone shared is a file `NAME-setup.tar.gz` (from `cub local copy APP --to-file`) or
 an OCI reference (from `--to-oci`): an app's base, staging and live copies, with the reason
 for each value, and no secrets. Take it in under a name of its own, then make the person's
 app from it, as the second app above:
 
 ```
-cub mini copy --from-file FILE --name SHARED        # or --from-oci REF --name SHARED
-cub mini adopt APP-FOLDER --pattern SHARED
+cub local copy --from-file FILE --name SHARED        # or --from-oci REF --name SHARED
+cub repo adopt APP-FOLDER --pattern SHARED
 ```
 
 The copy's last line names the adopt command. The person's app is then `APP-base`,
@@ -251,7 +251,7 @@ agent and preview in the same command. When it prints the scoped launcher, no
 second setup command is needed. For other sessions, or to repair incomplete setup:
 
 ```
-cub mini require-approval APP --variant live --agent APP-agent --try preview
+cub agent require-approval APP --variant live --agent APP-agent --try preview
 ```
 
 For a new env-file app, `--try preview` prepares an isolated copy
@@ -284,46 +284,46 @@ changing its identity.
 To change a copy later:
 
 ```
-cub mini set APP KEY=VALUE --variant staging --change-desc "WHY"      # staging, at once
-cub mini set APP KEY=VALUE --variant base --change-desc "WHY"         # shared; production waits
-cub mini set APP KEY=VALUE --variant live --change-desc "WHY"         # production's own; it waits
-cub mini promote APP-live                                             # production behind the shared settings: proposed
-cub mini upload APP-FOLDER --component APP --change-desc "WHY"        # the files as edited; staging now, live waits
-cub mini waiting                                                      # what waits, and the approve command
+cub repo set APP KEY=VALUE --variant staging --change-desc "WHY"      # staging, at once
+cub repo set APP KEY=VALUE --variant base --change-desc "WHY"         # shared; production waits
+cub repo set APP KEY=VALUE --variant live --change-desc "WHY"         # production's own; it waits
+cub repo promote APP-live                                             # production behind the shared settings: proposed
+cub repo upload APP-FOLDER --component APP --change-desc "WHY"        # the files as edited; staging now, live waits
+cub inbox list                                                      # what waits, and the approve command
 ```
 
-The person approves in a terminal with `cub mini approve APP-base/ORDER`, which `cub mini
-waiting` prints. Never run `cub mini approve` yourself, and never ask for the right to write
+The person approves in a terminal with `cub inbox approve APP-base/ORDER`, which `cub mini
+waiting` prints. Never run `cub inbox approve` yourself, and never ask for the right to write
 `APP-live`.
 
-To undo a change production already took: `cub mini rollback APP-live --change-order
+To undo a change production already took: `cub repo rollback APP-live --change-order
 APP-base/ORDER --reason "WHY"`. Production does not change: the values go back in the base,
 and a change order waits for the person, whose approval brings them to production. Undo is
 that rollback and the person's approve; give them the approve line it prints, and do not say
 production is back until they have run it.
 
 A secret (a password, a key, a token) is kept by the person, in a terminal, with
-`cub mini secret set APP KEY --variant live --change-desc "WHY"`, which puts it where your
+`cub secret set APP KEY --variant live --change-desc "WHY"`, which puts it where your
 key cannot read it, and the app's settings name it as `KEY_FILE=/run/secrets/APP/KEY`, so
 KEY is the name in `.env` without its `_FILE`. Asked to set or rotate one, do not ask for its
 value, make one up, or put one on a command line: give the person that command, with the KEY
 `.env` names, and say that the machine that runs the app reads it with
-`cub mini secret files APP --variant live --dir /run/secrets/APP`.
+`cub secret files APP --variant live --dir /run/secrets/APP`.
 
 A service the app needs (a Postgres, a Redis, an S3 bucket, a mail sender):
-`cub mini need APP KIND`, with KIND one of `postgres`, `redis`, `s3`, `mail`. If the hub has a
+`cub repo need APP KIND`, with KIND one of `postgres`, `redis`, `s3`, `mail`. If the hub has a
 provider of it, its settings (`DATABASE_URL`, `REDIS_URL`, ...) land in staging at once, as its
 own, each copy from the provider registered for it; live, or any copy behind approval, takes
-them only when the person approves the change order `need` prints (`cub mini waiting` lists it),
-so tell the person it waits and give them that `cub mini approve` command. Otherwise the copies
-say what they need, and `cub mini needs APP` lists it. Do not write the service's address into
-`.env` yourself, and never its password: that is the person's, with `cub mini secret set`.
+them only when the person approves the change order `need` prints (`cub inbox list` lists it),
+so tell the person it waits and give them that `cub inbox approve` command. Otherwise the copies
+say what they need, and `cub repo needs APP` lists it. Do not write the service's address into
+`.env` yourself, and never its password: that is the person's, with `cub secret set`.
 
 ## 4. Try a change in a copy first
 
-For a preview of a local env-file Node app, run `cub mini preview --set 'KEY=VALUE' --change-desc "WHY"` in the app’s scoped session. Read the actual key from the app. This stores the change in the preview only and starts the app from that revision. With no setting change, run `cub mini preview`. Leave the working files, staging and production unchanged. Fetch the address it prints and give it to the person. Leave the process running, including at the end of the turn. Stop it only if asked. On return, run `cub mini preview --status` to find and verify the existing process.
+For a preview of a local env-file Node app, run `cub env preview --set 'KEY=VALUE' --change-desc "WHY"` in the app’s scoped session. Read the actual key from the app. This stores the change in the preview only and starts the app from that revision. With no setting change, run `cub env preview`. Leave the working files, staging and production unchanged. Fetch the address it prints and give it to the person. Leave the process running, including at the end of the turn. Stop it only if asked. On return, run `cub env preview --status` to find and verify the existing process.
 
-When someone asks to open Friday’s production settings as a new preview, run `cub mini preview --from-live Friday` in the attached app. It uses the current app code and the production settings held at the end of the most recent completed Friday in the caller’s timezone. Fetch the page and report the revision and what the app serves. If history is missing, tell them. To give this configuration a name on the hub, someone with permission to create variants can run `cub mini try APP friday --from live --at Friday`. To find a running preview in a later chat, use `cub mini preview --status`, which verifies each preview in this checkout.
+When someone asks to open Friday’s production settings as a new preview, run `cub env preview --from-live Friday` in the attached app. It uses the current app code and the production settings held at the end of the most recent completed Friday in the caller’s timezone. Fetch the page and report the revision and what the app serves. If history is missing, tell them. To give this configuration a name on the hub, someone with permission to create variants can run `cub env try APP friday --from live --at Friday`. To find a running preview in a later chat, use `cub env preview --status`, which verifies each preview in this checkout.
 
 When the person asks to "try" a change "first", "in a copy", or "without touching
 production", change neither staging nor live. A restricted proposer uses an assigned
@@ -332,31 +332,31 @@ step. It cannot create additional variants. Make a copy of the app for the try, 
 it there, and read what differs:
 
 ```
-cub mini try APP NAME                                                  # APP-try-NAME, from staging, in a second
-cub mini set APP KEY=VALUE --variant try-NAME --change-desc "WHY"      # the change, in the copy only
-cub mini tries APP                                                     # what the copy holds differently
+cub env try APP NAME                                                  # APP-try-NAME, from staging, in a second
+cub repo set APP KEY=VALUE --variant try-NAME --change-desc "WHY"      # the change, in the copy only
+cub env tries APP                                                     # what the copy holds differently
 ```
 
 NAME is a word for the try (`limit`). `--from live` makes the copy from what runs instead.
 In Codex, open the scoped launcher printed at setup to work on the preview. In that session use the cub on its PATH. The owner launcher pins its own profile even if called with agent environment variables.
 
-For any other app, such as a Vite, Next.js or Python one, `cub mini preview --try NAME` runs the app's own command with the try's settings as environment variables: `package.json`'s `dev` script, else its `start` script, else the `Procfile`'s `web:` line, or the command given after `--`. In a folder `/confighub:staging` connected, `cub mini preview --staging` does the same with staging's settings and `cub mini preview --production` with what the person approved for production; a change still waiting is not in it. The command is named before it runs, the app's files are not changed, and a value kept as a secret stays in them. The app must listen on 127.0.0.1 or ::1.
+For any other app, such as a Vite, Next.js or Python one, `cub env preview --try NAME` runs the app's own command with the try's settings as environment variables: `package.json`'s `dev` script, else its `start` script, else the `Procfile`'s `web:` line, or the command given after `--`. In a folder `/confighub:staging` connected, `cub env preview --staging` does the same with staging's settings and `cub env preview --production` with what the person approved for production; a change still waiting is not in it. The command is named before it runs, the app's files are not changed, and a value kept as a secret stays in them. The app must listen on 127.0.0.1 or ::1.
 
-For an env-file Node app whose start script calls Node directly (for example, `node server.js`), run `cub mini preview --try NAME` in the attached folder after changing the try. It pulls that try, runs the app independently on loopback, and prints the actual URL. Check its HTTP response before handing it over. On return, `cub mini preview --try NAME --status` checks the same running instance. For the reason, read the preview Unit receipt or the project record. When asked to stop, run `cub mini preview --try NAME --stop`. The default NAME is `preview`.
+For an env-file Node app whose start script calls Node directly (for example, `node server.js`), run `cub env preview --try NAME` in the attached folder after changing the try. It pulls that try, runs the app independently on loopback, and prints the actual URL. Check its HTTP response before handing it over. On return, `cub env preview --try NAME --status` checks the same running instance. For the reason, read the preview Unit receipt or the project record. When asked to stop, run `cub env preview --try NAME --stop`. The default NAME is `preview`.
 
 For other app types, when asked to show the try running, pull only that copy with
-`cub mini pull APP --variant try-NAME --dir DIR`. Start a separate loopback
+`cub secret pull APP --variant try-NAME --dir DIR`. Start a separate loopback
 instance on a free port using the resulting settings file, then verify its
-response. A setting shown by `cub mini tries` only proves what the hub holds.
+response. A setting shown by `cub env tries` only proves what the hub holds.
 There are two ways out, and only the person chooses:
 
 ```
-cub mini try APP NAME --keep --change-desc "WHY"    # staging now, live once the person approves; the copy removed
-cub mini try APP NAME --drop                        # the copy removed, with a line saying what it held
+cub env try APP NAME --keep --change-desc "WHY"    # staging now, live once the person approves; the copy removed
+cub env try APP NAME --drop                        # the copy removed, with a line saying what it held
 ```
 
 For an app whose settings live in files, when the person asks to roll out a tried setting,
-read it from the try, edit the app's settings file, and run one `cub mini upload` with the
+read it from the try, edit the app's settings file, and run one `cub repo upload` with the
 reason. This keeps the checkout and hub in step, changes staging, and proposes production.
 Neither a base-only `mini set` nor a stale input settings file verifies what staging runs.
 
@@ -369,7 +369,7 @@ commands above.
 - Defer an authorised command that this key can run. Complete those commands now; a restricted key's owner-only setup remains an explicit handoff.
 - Ask the person to sign in anywhere. Step 1 signs `cub` in.
 - Print, store or put in the hub a password, key or token.
-- Run `cub mini deploy-from-hub` or `cub mini back-to-git`: they change what a production cluster deploys from, so they are the person's commands, which you name, with their flags, and never run.
+- Run `cub repo deploy-from-hub` or `cub repo back-to-git`: they change what a production cluster deploys from, so they are the person's commands, which you name, with their flags, and never run.
 - Use `cub variant create`, `cub function set --protect` or `cub changeorder create` by hand
   for what adopt, set, upload and try do above.
 
@@ -377,7 +377,7 @@ commands above.
 
 Tell the person, in a few lines: the app's three copies (`APP-base`, `APP-staging`,
 `APP-live`) and the value each holds that differs; and that live changes only when they run
-the `cub mini approve ...` command, given with `cub`'s full path so that it runs in a
+the `cub inbox approve ...` command, given with `cub`'s full path so that it runs in a
 terminal of their own as printed. Give no `export PATH` line.
 
 When the person asks how this works or what comes next, give them the page for what they

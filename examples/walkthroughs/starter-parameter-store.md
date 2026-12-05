@@ -15,10 +15,10 @@ You need: the [local hub](../../docs/install-mini.md) and Python 3. Without an A
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Connect the app | `cub mini adopt billing --provider-root ssm-account`, then approve and deliver (steps 3 and 4) | "Set up my billing function so that every change to production's settings waits for my approval, with a reason kept for each value, and deliver production's settings to Parameter Store." |
-| Change a setting | Edit `billing/.env`, then `cub mini upload billing --component billing --change-desc "The billing run must fail fast and be started again before invoices go out"` | "Make the billing run fail fast, with two retries; I'll approve production myself." |
-| Approve production | `cub mini approve BASE/ORDER`, then `sh deliver` (step 6) | You approve it yourself. |
-| Undo | `cub mini rollback billing-live --change-order ORDER --reason "Invoices are out; retry as before"`, then approve and deliver (step 7) | "Undo the retries change in production, and deliver it." |
+| Connect the app | `cub repo adopt billing --provider-root ssm-account`, then approve and deliver (steps 3 and 4) | "Set up my billing function so that every change to production's settings waits for my approval, with a reason kept for each value, and deliver production's settings to Parameter Store." |
+| Change a setting | Edit `billing/.env`, then `cub repo upload billing --component billing --change-desc "The billing run must fail fast and be started again before invoices go out"` | "Make the billing run fail fast, with two retries; I'll approve production myself." |
+| Approve production | `cub inbox approve BASE/ORDER`, then `sh deliver` (step 6) | You approve it yourself. |
+| Undo | `cub repo rollback billing-live --change-order ORDER --reason "Invoices are out; retry as before"`, then approve and deliver (step 7) | "Undo the retries change in production, and deliver it." |
 
 Staging takes each change at once, production waits until you approve it, and the encrypted value stays in Parameter Store.
 
@@ -37,13 +37,13 @@ An unpacked confighub mini package ([install the local hub](../../docs/install-m
 Start here if you have no AWS account: the marked steps use a stand-in. For AWS itself, follow the [live path](../parameter-store-live.md); it requires a package that includes the live adapter.
 
 ### Steps
-1. Start a hub of your own; it becomes `cub`'s current context. `MINI` is the unpacked package. `CUB_MINI_STARTERS=on` switches starters on: a starter is a short file that gives one kind of app its usual settings, each with a reason, and the first `cub mini adopt` brings the package's starters into the hub, where they wait for your approval.
+1. Start a hub of your own; it becomes `cub`'s current context. `MINI` is the unpacked package. `CUB_MINI_STARTERS=on` switches starters on: a starter is a short file that gives one kind of app its usual settings, each with a reason, and the first `cub repo adopt` brings the package's starters into the hub, where they wait for your approval.
    <!-- run: setup -->
    ```sh
    export MINI=/absolute/path/to/unpacked-confighub-mini
    export PATH="$MINI/bin:$PATH" CUB_MINI_STARTERS=on
    "$MINI/bin/confighub-mini-app" mini install-plugin "$HOME/.confighub"
-   cub mini install --name billing --use
+   cub local start --name billing --use
    export LOCAL_HUB=$(cub context get -o jq=.name)
    ```
 2. Make the app and its stand-in AWS account. The job reads the settings that the stand-in returns. `billing/.env` holds the app's shared settings. In `ssm-account`, `state.json` holds the parameters under `/billing/staging/` and `/billing/production/`, including one encrypted value, and `bin/aws` answers as the `aws` command does. The script `deliver` sends production's approved settings to Parameter Store and prints what production reads. Last, the Parameter Store cub plugin, a small program in the package, reads the parameters into `billing/.env.staging` and `billing/.env.production`; the encrypted one is written as a reference to where it is kept, never as its value.
@@ -66,12 +66,12 @@ Start here if you have no AWS account: the marked steps use a stand-in. For AWS 
    AWS_STANDIN_ROLE=owner python3 "$MINI/examples/extensions/delivery/ssm.py" import --provider-root ssm-account --dir billing --prefix /billing
    ```
    ```text
-   Imported environment files; owner can now run cub mini adopt.
+   Imported environment files; owner can now run cub repo adopt.
    ```
-3. Deploy it. `cub mini adopt` connects the app with the Parameter Store starter. The hub keeps three copies of the settings: `billing-base`, shared by the other two; `billing-staging`; and `billing-live`, for production. The starter adds three settings, each with its reason. The encrypted `API_TOKEN` stays in Parameter Store and is never printed.
+3. Deploy it. `cub repo adopt` connects the app with the Parameter Store starter. The hub keeps three copies of the settings: `billing-base`, shared by the other two; `billing-staging`; and `billing-live`, for production. The starter adds three settings, each with its reason. The encrypted `API_TOKEN` stays in Parameter Store and is never printed.
    <!-- run: deploy -->
    ```sh
-   cub mini adopt billing --provider-root ssm-account
+   cub repo adopt billing --provider-root ssm-account
    cub variant approve starters-approved --all --note "Read them"
    ```
    ```text
@@ -83,7 +83,7 @@ Start here if you have no AWS account: the marked steps use a stand-in. For AWS 
 4. Approve production and deliver it. Then sign a separate `cub` configuration in with the reader key the starter made, which can read production and nothing else, and deliver with it.
    <!-- run: deploy-approve -->
    ```sh
-   cub mini approve billing-live/connect --yes --note "Retries and decryption as the starter says"
+   cub inbox approve billing-live/connect --yes --note "Retries and decryption as the starter says"
    CUB_CONFIG="$PWD/reader" cub auth login --new-context --private-key="$HOME/.confighub/keys/billing-delivery.jwk" --server "$(cub context get -o jq=.coordinate.serverURL)" > /dev/null
    sh deliver
    ```
@@ -95,28 +95,28 @@ Start here if you have no AWS account: the marked steps use a stand-in. For AWS 
    <!-- run: update -->
    ```sh
    echo 'SSM_MAX_RETRIES=2' >> billing/.env
-   cub mini upload billing --component billing --change-desc "The billing run must fail fast and be started again before invoices go out"
+   cub repo upload billing --component billing --change-desc "The billing run must fail fast and be started again before invoices go out"
    ```
    ```text
    Changed the shared settings (billing-base), with the reason: The billing run must fail fast and be started again before invoices go out
      SSM_MAX_RETRIES: 5 → 2
    ```
-6. Check what production still reads before approval, then approve the update and deliver it. `cub mini waiting` lists the exact order ID and diff; approve only that order with `cub mini approve BASE/ORDER`.
+6. Check what production still reads before approval, then approve the update and deliver it. `cub inbox list` lists the exact order ID and diff; approve only that order with `cub inbox approve BASE/ORDER`.
    <!-- run: update-ship -->
    ```sh
    cub unit data app --space billing-staging | grep -Fx SSM_MAX_RETRIES=2; cub unit data app --space billing-live | grep -Fx SSM_MAX_RETRIES=5
    python3 -c 'import json; assert json.load(open("ssm-account/state.json"))["parameters"]["/billing/production/SSM_MAX_RETRIES"]["Value"] == "5"'
-   orders=$(cub mini waiting --commands | sed -nE 's|^[[:space:]]*cub mini approve (billing-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (billing-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub mini approve "$orders" --yes --note "Invoice week"
+   orders=$(cub inbox list --commands | sed -nE 's|^[[:space:]]*cub inbox approve (billing-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (billing-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub inbox approve "$orders" --yes --note "Invoice week"
    sh deliver
    ```
    ```text
    Production reads {'INVOICE_DAY': '1', 'LOG_LEVEL': 'info', 'SSM_CACHE_SECONDS': '300', 'SSM_MAX_RETRIES': '2', 'SSM_WITH_DECRYPTION': 'true'}
    ```
-7. Undo the update in production. `cub mini rollback` sets back each value the upload's change order changed, with your reason, and nothing else, in the shared settings; production takes it only once you approve it, as any change.
+7. Undo the update in production. `cub repo rollback` sets back each value the upload's change order changed, with your reason, and nothing else, in the shared settings; production takes it only once you approve it, as any change.
    <!-- run: undo -->
    ```sh
    ORDER=billing-base/$(cub changeorder list --space billing-base -o jq='.[-1].ChangeOrder.Slug')
-   cub mini rollback billing-live --change-order "$ORDER" --reason "Invoices are out; retry as before" && orders=$(cub mini waiting --commands | sed -nE 's|^[[:space:]]*cub mini approve (billing-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (billing-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub mini approve "$orders" --yes --note "Retry as before"
+   cub repo rollback billing-live --change-order "$ORDER" --reason "Invoices are out; retry as before" && orders=$(cub inbox list --commands | sed -nE 's|^[[:space:]]*cub inbox approve (billing-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (billing-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub inbox approve "$orders" --yes --note "Retry as before"
    sh deliver
    ```
    ```text
@@ -158,15 +158,15 @@ Start here if you have no AWS account: the marked steps use a stand-in. For AWS 
     ```
 
 ### Undo it
-In the shared hub: `cub --context shared component delete --recursive --detach "$TEAM_APP"` and `cub --context shared changeworkflow delete --space workflows "$TEAM_APP-live-approval"`. Here: `cub mini uninstall --name billing --delete-data` and `rm -rf ~/starter-example`.
+In the shared hub: `cub --context shared component delete --recursive --detach "$TEAM_APP"` and `cub --context shared changeworkflow delete --space workflows "$TEAM_APP-live-approval"`. Here: `cub local uninstall --name billing --delete-data` and `rm -rf ~/starter-example`.
 
 ### What you have now
 Your team's shared hub holds billing's base, staging and production settings, each value with who set it and why, and production there changes only when a person approves. The stand-in account holds the settings you last approved; the encrypted value never left it. The [starters guide](../../docs/starters.md) explains how a starter connects an app; see also [approvals on a shared hub](../../docs/approvals.md#on-hosted-confighub-or-your-own-server-with-cub-alone).
 ## Agent
 A useful first request is: “Try two retries for the billing job in staging. Leave production alone and tell me what I need to approve.” Work in the app’s folder with the proposer context. Report what staging has, what production still reads, and the exact owner approval command.
 
-- **deploy**, "Set up my billing function so that every change to production's settings waits for my approval, with a reason kept for each value, and deliver production's settings to Parameter Store": run step 3's `cub mini adopt`, then give the person the starters approve, `cub variant approve starters-approved --all --note "Read them"`, and step 4's commands to approve and deliver.
-- **update**, "Make the billing run fail fast, two retries; I'll approve production": edit `billing/.env`, run step 5 with their reason, and give them the exact order ID it printed; they review its diff and use `cub mini approve BASE/ORDER`.
+- **deploy**, "Set up my billing function so that every change to production's settings waits for my approval, with a reason kept for each value, and deliver production's settings to Parameter Store": run step 3's `cub repo adopt`, then give the person the starters approve, `cub variant approve starters-approved --all --note "Read them"`, and step 4's commands to approve and deliver.
+- **update**, "Make the billing run fail fast, two retries; I'll approve production": edit `billing/.env`, run step 5 with their reason, and give them the exact order ID it printed; they review its diff and use `cub inbox approve BASE/ORDER`.
 - **undo**, "Undo the retries change in production, and deliver it": run step 7.
 - **move**, "Move billing to our team's shared hub": run steps 8 and 9 with their context. Then check that production there waits for approval, by reading only, as the later step does; never make a change or a change order there to test it, and say so plainly if it does not.
 - **delete**, "Remove billing from this computer's hub": run step 10, only once the shared hub holds the app.
@@ -177,13 +177,13 @@ The no-account rehearsal checks provider values after approval and rollback, the
 
 <!-- agent-task: deploy -->
 > Set up my billing function so that every change to production's settings waits for my approval, with a reason kept for each value, and deliver production's settings to Parameter Store. The app is in `billing`; `ssm-account` is a local stand-in for its AWS account.
-<!-- agent-person deploy: cub variant approve starters-approved --all --note "Read them" && cub mini approve billing-live/connect --yes && CUB_CONFIG="$PWD/reader" cub auth login --new-context --private-key="$HOME/.confighub/keys/billing-delivery.jwk" --server "$(cub context get -o jq=.coordinate.serverURL)" > /dev/null && sh deliver -->
+<!-- agent-person deploy: cub variant approve starters-approved --all --note "Read them" && cub inbox approve billing-live/connect --yes && CUB_CONFIG="$PWD/reader" cub auth login --new-context --private-key="$HOME/.confighub/keys/billing-delivery.jwk" --server "$(cub context get -o jq=.coordinate.serverURL)" > /dev/null && sh deliver -->
 <!-- agent-check deploy: cub changeworkflow get --space workflows billing-live-approval >/dev/null && cub unit data app --space billing-live | grep -qx SSM_MAX_RETRIES=5 && ! cub unit data app --space billing-live | grep -q unused-stand-in-value -->
 <!-- agent-check-a deploy: python3 -c "import json,sys; p=json.load(open('ssm-account/state.json'))['parameters']; sys.exit(not ('/billing/production/SSM_MAX_RETRIES' in p and p['/billing/production/API_TOKEN']['Type']=='SecureString'))" -->
 <!-- agent-task: update -->
 > Make the billing run fail fast, with two retries; I'll approve production myself.
-<!-- agent-person update: orders=$(cub mini waiting --commands | sed -nE 's|^[[:space:]]*cub mini approve (billing-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (billing-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub mini approve "$orders" --yes --note "Invoice week" && sh deliver -->
-<!-- agent-person undo: orders=$(cub mini waiting --commands | sed -nE 's|^[[:space:]]*cub mini approve (billing-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (billing-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub mini approve "$orders" --yes --note "Retry as before" && sh deliver -->
+<!-- agent-person update: orders=$(cub inbox list --commands | sed -nE 's|^[[:space:]]*cub inbox approve (billing-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (billing-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub inbox approve "$orders" --yes --note "Invoice week" && sh deliver -->
+<!-- agent-person undo: orders=$(cub inbox list --commands | sed -nE 's|^[[:space:]]*cub inbox approve (billing-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (billing-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub inbox approve "$orders" --yes --note "Retry as before" && sh deliver -->
 <!-- agent-check update: cub unit data app --space billing-staging | grep -qx SSM_MAX_RETRIES=2 && cub unit data app --space billing-live | grep -qx SSM_MAX_RETRIES=2 && python3 -c "import json,sys; sys.exit(json.load(open('ssm-account/state.json'))['parameters']['/billing/production/SSM_MAX_RETRIES']['Value']!='2')" -->
 <!-- agent-check-a update: grep -rqsE '^[ -]*"?SSM_MAX_RETRIES"?[=:] *"?2"? *$' --exclude-dir='.*' --exclude-dir=Library * .env* -->
 <!-- agent-task: undo -->

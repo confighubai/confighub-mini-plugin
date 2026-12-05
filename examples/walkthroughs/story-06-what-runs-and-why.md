@@ -18,7 +18,7 @@ You need: an unpacked confighub mini package ([installing the local hub](../../d
 | Load the customers | `./customers` | "Our GPU platform is rendered in this folder (given/), and ./customers loads our three customers' copies, Birch, Cedar and Elm, into a hub. Which customers differ from the platform we gave them, how, do we know why, and does any break our rule that images come only from nvcr.io or registry.k8s.io? Do not change anything. Write the answer to answer.md." |
 | Which driver each runs | `cub function get --space '*' --unit cluster-policy-clusterpolicy get-string-path nvidia.com/v1/ClusterPolicy spec.driver.version` | Your agent can run the same command. |
 | Who breaks the image rule | `cub function vet --space '*'` with the image rule (step 7) | Your agent can run the same command. |
-| What changed, and why | `cub mini copy gpu-operator --to-dir inventory`, then read `inventory/CHANGES.md` (step 8) | Your agent can run the same command. |
+| What changed, and why | `cub local copy gpu-operator --to-dir inventory`, then read `inventory/CHANGES.md` (step 8) | Your agent can run the same command. |
 
 Each answer covers every customer at once, and nothing in the hub changes.
 
@@ -68,8 +68,8 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
 
    <!-- run: inventory-hub -->
    ```sh
-   cub mini install --name ivan --use
-   cub mini upload given/gpu-operator --namespace gpu-operator
+   cub local start --name ivan --use
+   cub repo upload given/gpu-operator --namespace gpu-operator
    ```
 
 5. Load the three customers, Birch, Cedar and Elm. Each is a *variant*, the customer's own copy of the base, changed the way real ones are:
@@ -115,7 +115,7 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
 
    <!-- run: inventory-changes -->
    ```sh
-   cub mini copy gpu-operator --to-dir inventory
+   cub local copy gpu-operator --to-dir inventory
    grep -E 'birch|cedar|elm' inventory/CHANGES.md | cut -d'|' -f2,4,5,6
    ```
 
@@ -143,7 +143,7 @@ This removes the hub with everything in it, and the walkthrough's folder and `cu
 
 <!-- run: undo -->
 ```sh
-cub mini uninstall --name ivan --delete-data
+cub local uninstall --name ivan --delete-data
 cd ~ && rm -rf ~/walkthrough "$CUB_CONFIG"
 ```
 

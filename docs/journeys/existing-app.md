@@ -16,7 +16,7 @@ To see staging and production in the app as it already runs, step by step with a
    ```text
    Try “Evening collection” as the heading. Keep the usual board as it is. I’d like to open the preview again tomorrow.
    ```
-   Pick a setting your app already reads. Say **yes** when your agent offers to attach the app locally. The first download can take a minute ([package size](../install-mini.md#the-current-release)); it runs two local `127.0.0.1` processes (ConfigHub and PostgreSQL, no Docker), and `cub mini uninstall --delete-data` removes them and their data cleanly.
+   Pick a setting your app already reads. Say **yes** when your agent offers to attach the app locally. The first download can take a minute ([package size](../install-mini.md#the-current-release)); it runs two local `127.0.0.1` processes (ConfigHub and PostgreSQL, no Docker), and `cub local uninstall --delete-data` removes them and their data cleanly.
 2. Open the address your agent gives you in this chat. It has checked the page with the app’s preview settings. Codex may ask for permission to run the setup command or read the local address.
 3. Later, open a fresh chat in the same app folder and ask **“Where’s the preview, and what does it say?”** Your agent checks the running process and reads the page. You can ask it to stop the preview when you’re finished.
 
@@ -51,7 +51,7 @@ Works with any `.env`, Compose, Terraform, or Kustomize repository:
 | Kustomize | `base/` | `overlays/staging` | `overlays/prod`, `production`, `live`, or Argo CD target |
 | Helm chart values | Use [`cub helm install`](../your-own-chart.md) instead of `adopt` (see [Helm values](#helm-values)) | — | — |
 
-> **Never put secrets or passwords in `.env.production`.** Values that look like credentials are automatically skipped. Store secrets in your host (Vercel, Fly, Vault) or via `cub mini secret set` in your own terminal so no agent key can read them ([secrets guide](../from-plugin-to-confighub.md#a-secret-for-live-that-no-agent-can-read)).
+> **Never put secrets or passwords in `.env.production`.** Values that look like credentials are automatically skipped. Store secrets in your host (Vercel, Fly, Vault) or via `cub secret set` in your own terminal so no agent key can read them ([secrets guide](../from-plugin-to-confighub.md#a-secret-for-live-that-no-agent-can-read)).
 
 ## What it takes
 
@@ -61,9 +61,9 @@ Works with any `.env`, Compose, Terraform, or Kustomize repository:
 
 ## Changing the app later
 
-Edit files with your agent as usual. Your agent uploads changes with `cub mini upload APP-FOLDER --component APP --change-desc "WHY"`:
+Edit files with your agent as usual. Your agent uploads changes with `cub repo upload APP-FOLDER --component APP --change-desc "WHY"`:
 - **`staging`** updates immediately.
-- **`live` (production)** stays unchanged and creates a pending change order. Run `cub mini waiting` in your terminal to inspect, then `cub mini approve` or `cub mini refuse APP-base/ORDER --reason "WHY"`.
+- **`live` (production)** stays unchanged and creates a pending change order. Run `cub inbox list` in your terminal to inspect, then `cub inbox approve` or `cub inbox refuse APP-base/ORDER --reason "WHY"`.
 - **Connected deployment:** Running services read approved `live` values once you connect delivery ([where the app runs](../agent-workflow.md#where-the-app-runs) · [Argo CD / Flux repos](gitops-app.md) · [verify live state](../approvals.md#verify-the-result)).
 
 ## What you have now & what to try next
@@ -71,9 +71,9 @@ Edit files with your agent as usual. Your agent uploads changes with `cub mini u
 You have unchanged source files, `base` / `staging` / `live` copies in your local hub, a scoped `APP-agent` key that can propose but never approve production, and a local prompt history record.
 
 Try next in the same repo:
-1. Ask the agent to raise a limit for production → run `cub mini waiting` in your terminal to approve or refuse it.
+1. Ask the agent to raise a limit for production → run `cub inbox list` in your terminal to approve or refuse it.
 2. Type `/confighub:why SETTING_NAME` in Claude Code to see every change and prompt behind it.
-3. Run `cub mini receipts APP --setup` to inspect copies, keys, rules, and overrides.
+3. Run `cub repo receipts APP --setup` to inspect copies, keys, rules, and overrides.
 
 More walkthroughs: [Your first hour](../../examples/walkthroughs/story-13-first-hour.md) · [Staging-only memory bump](../../examples/walkthroughs/story-20-noors-staging.md) · [Web starter](../../examples/walkthroughs/starter-web.md) · [Argo CD](../../examples/walkthroughs/starter-kustomize-argocd.md) · [Flux](../../examples/walkthroughs/starter-kustomize-flux.md) · [Going back / uninstall](going-back.md) · [Glossary](../README.md#words).
 
@@ -84,7 +84,7 @@ More walkthroughs: [Your first hour](../../examples/walkthroughs/story-13-first-
 <details>
 <summary><strong>What the agent runs during setup (<code>adopt --dry-run</code> &amp; <code>pattern-web</code>)</strong></summary>
 
-The agent starts the local hub if none is running (auto-start in other folders stays off unless you opt in: [details](../agent-workflow.md#a-hub-that-starts-by-itself-only-if-you-say-yes)). It previews with `cub mini adopt --dry-run` before writing anything:
+The agent starts the local hub if none is running (auto-start in other folders stays off unless you opt in: [details](../agent-workflow.md#a-hub-that-starts-by-itself-only-if-you-say-yes)). It previews with `cub repo adopt --dry-run` before writing anything:
 
 ```text
 Nothing was changed. Without --dry-run, ConfigHub would keep app's settings, from common.tfvars, with staging.tfvars for staging and prod.tfvars for production:
@@ -95,7 +95,7 @@ Nothing was changed. Without --dry-run, ConfigHub would keep app's settings, fro
   Production would have its own settings from prod.tfvars at once: desired_count=3, env=prod. It would take the shared settings only after you approve them.
 ```
 
-It then runs `cub mini adopt` and `cub mini require-approval APP --variant live --agent APP-agent`. `pattern-web` provides baseline rules (like blocking secret-shaped values) without overwriting any value you already set; it is separate from optional [starters](../starters.md).
+It then runs `cub repo adopt` and `cub agent require-approval APP --variant live --agent APP-agent`. `pattern-web` provides baseline rules (like blocking secret-shaped values) without overwriting any value you already set; it is separate from optional [starters](../starters.md).
 </details>
 
 ## What adopt refuses in a Kustomize repository
@@ -116,7 +116,7 @@ Each hub copy holds `base/` resources with overlay value overrides. Overlays tha
 <details>
 <summary><strong>Managing third-party or custom Helm charts</strong></summary>
 
-`cub mini adopt` does not import Helm `values.yaml` directly. Use [cub-helm](https://github.com/confighub/cub-helm) (`cub helm install NAME CHART --version V --values my-values.yaml`) in your terminal to preserve custom values and reasons across upstream chart upgrades ([your own Helm chart](../your-own-chart.md) · [Story 7 walkthrough](../../examples/walkthroughs/story-07-next-version.md)).
+`cub repo adopt` does not import Helm `values.yaml` directly. Use [cub-helm](https://github.com/confighub/cub-helm) (`cub helm install NAME CHART --version V --values my-values.yaml`) in your terminal to preserve custom values and reasons across upstream chart upgrades ([your own Helm chart](../your-own-chart.md) · [Story 7 walkthrough](../../examples/walkthroughs/story-07-next-version.md)).
 </details>
 
 ## If something goes wrong
@@ -124,10 +124,10 @@ Each hub copy holds `base/` resources with overlay value overrides. Overlays tha
 <details>
 <summary><strong>Troubleshooting common messages</strong></summary>
 
-- **`reads no settings adopt can find`:** Your env file uses a custom name (like `api.env`). Either rename it to `.env` or run `cub mini upload FOLDER --variant live --target none`.
-- **A secret-looking value was skipped:** Keep secrets out of `.env` and set them with `cub mini secret set` in your own terminal.
-- **Values in the hub don't match files:** Re-run `cub mini adopt APP-FOLDER --dry-run` or export hub copies with `cub mini copies APP --to DIR`.
-- **Agent asks for production write access or your login:** Say **no**—that would bypass the approval gate. Paste the `CLAUDE.md` / `AGENTS.md` instructions printed by `cub mini require-approval` so the agent proposes via change orders instead.
+- **`reads no settings adopt can find`:** Your env file uses a custom name (like `api.env`). Either rename it to `.env` or run `cub repo upload FOLDER --variant live --target none`.
+- **A secret-looking value was skipped:** Keep secrets out of `.env` and set them with `cub secret set` in your own terminal.
+- **Values in the hub don't match files:** Re-run `cub repo adopt APP-FOLDER --dry-run` or export hub copies with `cub repo copies APP --to DIR`.
+- **Agent asks for production write access or your login:** Say **no**—that would bypass the approval gate. Paste the `CLAUDE.md` / `AGENTS.md` instructions printed by `cub agent require-approval` so the agent proposes via change orders instead.
 - **Undo everything:** Your original files were never modified. Run `confighub mini undo` to revert only config edits, or follow [going back](going-back.md) to export plain files and delete `.confighub-app`.
 </details>
 

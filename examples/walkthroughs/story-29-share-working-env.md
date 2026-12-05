@@ -11,7 +11,7 @@ Alice has `shop` running locally (**Zero Hub** — no hub or account required) w
 
 ## Quick start
 
-You need: the ConfigHub plugin (**Zero Hub**) and a relay (`agentauth-server` on your laptop/self-hosted hub, or optionally `confighub.com` once hosted relays go live — *Provisional*). Bob needs no ConfigHub account. *(`cub mini share-env` / `env-join` remain silent compatibility aliases.)*
+You need: the ConfigHub plugin (**Zero Hub**) and a relay (`agentauth-server` on your laptop/self-hosted hub, or optionally `confighub.com` once hosted relays go live — *Provisional*). Bob needs no ConfigHub account. *(`cub env share` / `env-join` remain silent compatibility aliases.)*
 
 | | By hand | Ask your agent |
 |---|---|---|
