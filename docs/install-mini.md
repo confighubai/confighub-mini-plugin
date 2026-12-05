@@ -8,19 +8,19 @@ Local Hub server installation is provided by the official **[`confighub/cub-serv
 
 | Component | Source | License |
 |---|---|---|
-| **Zero-Hub plugin (Claude Code · Codex · Antigravity)** (`v0.99.47`) | [`confighubai/confighub-mini-plugin/releases`](https://github.com/confighubai/confighub-mini-plugin/releases) (~4.8 MB gzipped, macOS & Linux, zero server) | MIT |
+| **Zero-Hub plugin (Claude Code · Codex · Antigravity)** (`v0.99.48`) | [`confighubai/confighub-mini-plugin/releases`](https://github.com/confighubai/confighub-mini-plugin/releases) (~4.8 MB gzipped, macOS & Linux, zero server) | MIT |
 | **Official Local Hub installer** (`cub-server v0.5.1+`) | `cub plugin install confighub/cub-server` ([`confighub/cub-server`](https://github.com/confighub/cub-server); Apple Silicon macOS, ~125 MB total, loopback `127.0.0.1`) | Plugin: MIT · ConfigHub server: [Evaluation License](https://github.com/confighub/cub-server/blob/main/EVALUATION-LICENSE.txt) |
 | **Full `cub` CLI** | `v0.11` or later ([`docs.confighub.com`](https://docs.confighub.com)) | MIT |
 
 **Which commands need a hub vs. Zero Hub (plugin alone):**
 - **Zero Hub (plugin alone — offline, zero server, zero account):** `cub env share|join|exec`, `cub bundle init|validate|build|inspect|podspec`, `cub agent why|changes|lock|undo|halt|card`, `cub repo inventory|review|drift|starter-export`.
-- **Local Hub (`cub server local up` / `cub local start`) or Remote Hub (`hub.confighub.com`):** `cub repo adopt|set|upload|deliver|rollback`, `cub inbox list|approve|refuse`, `cub secret set|list|files`, `cub env preview|try`, `cub local connect|offer`.
+- **Local Hub (`cub server local up` / `cub local start`) or Cloud Hub (`hub.confighub.com`):** `cub repo adopt|set|upload|deliver|rollback`, `cub inbox list|approve|refuse`, `cub secret set|list|files`, `cub env preview|try`, `cub local connect|offer`.
 
 ## What you are installing
 
 - **On Apple Silicon macOS (no Docker, no Kubernetes):** `cub server local up` (`v0.5.1+`) downloads the official ConfigHub server, Web UI, and PostgreSQL (~125 MB total: 59 MB server + 4 MB UI + 62 MB Postgres) into `~/.confighub/local`, binds loopback-only (`127.0.0.1` via `CONFIGHUB_LISTEN_ADDRESS`), runs migrations, starts all three as ordinary local processes, and signs `cub` in automatically. Use of the ConfigHub server is governed by the [ConfigHub Evaluation License Agreement](https://github.com/confighub/cub-server/blob/main/EVALUATION-LICENSE.txt) saved at `~/.confighub/local/EVALUATION-LICENSE.txt`.
 - **On Linux, Intel macOS, or Kubernetes:** use a **Cloud Hub** (`hub.confighub.com`) or run `cub server install -i` (from the same `confighub/cub-server` plugin) to deploy ConfigHub into an existing cluster or a local `kind` cluster.
-- **Or skip Local Hub completely:** sign up at [hub.confighub.com](https://hub.confighub.com) and run `cub auth login` for a Cloud Hub (Remote / Hosted).
+- **Or skip Local Hub completely:** sign up at [hub.confighub.com](https://hub.confighub.com) and run `cub auth login` for a Cloud Hub (Cloud / Hosted).
 
 ## Install in one step, from Claude Code
 
@@ -35,7 +35,7 @@ Local Hub server installation is provided by the official **[`confighub/cub-serv
    cub server local up
    ```
    *(Once `cub` is installed, `cub local start`, `cub local status`, `cub local open`, `cub local stop`, and `cub local uninstall --delete-data` delegate directly to `cub server local up|status|open|down|down --purge`.)*
-3. Inside Claude Code, run `/confighub:staging` in your app folder to create `base`, `staging`, and approval-gated `live` copies on the hub, or `/confighub:to-hub` to push local change history to either your Local Hub or Remote Hub.
+3. Inside Claude Code, run `/confighub:staging` in your app folder to create `base`, `staging`, and approval-gated `live` copies on the hub, or `/confighub:to-hub` to push local change history to either your Local Hub or Cloud Hub.
 
 ## Install by hand, without the plugin
 
@@ -91,7 +91,7 @@ To delete all local data, stop the instance and remove `~/.confighub/local`.
 ## In a container or a CI job
 
 - **Zero-Hub CI & PR review (no server needed):** the MIT plugin binary runs offline (`cub bundle validate`, `cub bundle build`, `cub repo inventory`, `cub repo review`).
-- **Hub-backed CI & PR audit:** sign in to a Remote Hub (`hub.confighub.com` or self-hosted Helm) or deploy an ephemeral cluster with `cub plugin install confighub/cub-server && cub server install -i`. See [CI and sandboxes](ci-and-sandboxes.md).
+- **Hub-backed CI & PR audit:** sign in to a Cloud Hub (`hub.confighub.com` or self-hosted Helm) or deploy an ephemeral cluster with `cub plugin install confighub/cub-server && cub server install -i`. See [CI and sandboxes](ci-and-sandboxes.md).
 
 ## What the package contains
 

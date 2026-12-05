@@ -254,7 +254,7 @@ Every ConfigHub status card uses the same three clear states:
 | Check live host vs. approved config (1:1 drift) | `cub repo deliver --compare --card` |
 | Start a new app inheriting shared defaults | `cub local start-from APP` or `cub repo starter` |
 | Map an unfamiliar GitOps repo (read-only) | `/confighub:inventory` |
-| Copy local history into a Remote Hub | `/confighub:to-hub` (Zero/Local → Remote Hub) |
+| Copy local history into a Cloud Hub | `/confighub:to-hub` (Zero/Local → Cloud Hub) |
 | Remove everything cleanly if you ever stop | `cub local uninstall --delete-data` ([Going back](journeys/going-back.md)) |
 
 ---
