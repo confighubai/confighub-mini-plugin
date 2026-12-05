@@ -1,15 +1,15 @@
 {
-  "description": "ConfigHub for Claude Code \u0026 Codex: ship faster with durable config that remembers every setting and why it changed, previews safely, approves production on your terms, and migrates across services keeping your config.",
+  "description": "ConfigHub for Claude Code, Codex & Google Antigravity: ship faster with durable config that remembers every setting and why it changed across sessions and swarms, previews safely, approves production on your terms, and migrates across services keeping your config.",
   "name": "confighub",
   "owner": {
     "name": "ConfigHub"
   },
   "plugins": [
     {
-      "description": "Durable config for Claude Code \u0026 Codex (.env, YAML, Helm, Terraform, kubectl, fly, vercel, heroku). Remembers why every value changed across sessions (/confighub:why, /confighub:changes, lock, undo), adds isolated previews, human-approved prod gates, memory-only staging env sharing (env share), safe sandboxes (mini exec), and immutable OCI Config Bundles (mini bundle). Run /confighub:help anytime. Works offline — zero server or account required.",
+      "description": "Durable config for Claude Code, Codex & Google Antigravity (.env, YAML, Helm, Terraform, kubectl, fly, vercel, heroku). Remembers why every value changed across sessions and sibling worktrees (/confighub:why, /confighub:changes, cub agent lock/undo/halt), adds isolated previews, human-approved prod gates (cub inbox), memory-only staging env sharing (cub env share), safe sandboxes (cub env exec), and immutable OCI Config Bundles (cub bundle). Run /confighub:help anytime. Works offline — zero server or account required.",
       "name": "confighub",
       "source": "./plugins/confighub",
-      "version": "0.99.46"
+      "version": "0.99.47"
     }
   ]
 }
