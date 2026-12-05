@@ -32,6 +32,7 @@ A **hub** is a ConfigHub server and database that stores your app's settings, th
 |---|---|
 | [Add only what you need](add-as-you-grow.md) | Full 11-step progression from plugin to shared hub and GitOps |
 | [Why not just Git, your host, or a rules file](why-durable-config.md) | What ConfigHub adds beyond Git, host dashboards, and `CLAUDE.md` |
+| [Durable config & agent swarms](swarms-and-durable-config.md) | Why ConfigHub sits under swarm boards (1 machine vs. sandboxes vs. multi-host fleets) |
 | [When ConfigHub acts](agent-workflow.md) | When hooks stay quiet and when a hub is offered |
 | [How the Claude plugin works](how-it-works.md) | Hook lifecycle, what is recorded, settings, and token cost |
 | [Approvals](approvals.md) | Scoped agent proposals gated on human approval |

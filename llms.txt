@@ -82,6 +82,7 @@ An agent in Claude Code with the plugin also has its skill, [app-with-confighub]
 
 - [Add only what you need](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/docs/add-as-you-grow.md): Full 11-step progression from plugin to shared hub and GitOps
 - [Why not just Git, your host, or a rules file](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/docs/why-durable-config.md): What ConfigHub adds beyond Git, host dashboards, and `CLAUDE.md`
+- [Durable config & agent swarms](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/docs/swarms-and-durable-config.md): Why ConfigHub sits under swarm boards (1 machine vs. sandboxes vs. multi-host fleets)
 - [When ConfigHub acts](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/docs/agent-workflow.md): When hooks stay quiet and when a hub is offered
 - [How the Claude plugin works](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/docs/how-it-works.md): Hook lifecycle, what is recorded, settings, and token cost
 - [Approvals](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/docs/approvals.md): Scoped agent proposals gated on human approval
