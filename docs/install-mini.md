@@ -8,8 +8,8 @@ Local Hub server installation is provided by the official **[`confighub/cub-serv
 
 | Component | Source | License |
 |---|---|---|
-| **Zero-Hub Claude/Codex plugin** (`v0.99.44`) | [`confighubai/confighub-mini-plugin/releases`](https://github.com/confighubai/confighub-mini-plugin/releases) (~5 MB gzipped, zero server) | MIT |
-| **Official Local Hub installer** (`cub-server`) | `cub plugin install confighub/cub-server` ([`confighub/cub-server`](https://github.com/confighub/cub-server)) | Plugin: MIT · ConfigHub server: [Evaluation License](https://github.com/confighub/cub-server/blob/main/EVALUATION-LICENSE.txt) |
+| **Zero-Hub Claude/Codex plugin** (`v0.99.45`) | [`confighubai/confighub-mini-plugin/releases`](https://github.com/confighubai/confighub-mini-plugin/releases) (~4.8 MB gzipped, macOS & Linux, zero server) | MIT |
+| **Official Local Hub installer** (`cub-server v0.5.1+`) | `cub plugin install confighub/cub-server` ([`confighub/cub-server`](https://github.com/confighub/cub-server); Apple Silicon macOS, ~125 MB total, loopback `127.0.0.1`) | Plugin: MIT · ConfigHub server: [Evaluation License](https://github.com/confighub/cub-server/blob/main/EVALUATION-LICENSE.txt) |
 | **Full `cub` CLI** | `v0.11` or later ([`docs.confighub.com`](https://docs.confighub.com)) | MIT |
 
 **Which commands need a hub vs. Zero Hub (plugin alone):**
@@ -18,9 +18,9 @@ Local Hub server installation is provided by the official **[`confighub/cub-serv
 
 ## What you are installing
 
-- **On Apple Silicon macOS (no Docker, no Kubernetes):** `cub server local up` downloads the official ConfigHub server, Web UI, and PostgreSQL (~125 MB total) into `~/.confighub/local`, runs migrations, starts all three as ordinary local processes, and signs `cub` in automatically. Use of the ConfigHub server is governed by the [ConfigHub Evaluation License Agreement](https://github.com/confighub/cub-server/blob/main/EVALUATION-LICENSE.txt) saved at `~/.confighub/local/EVALUATION-LICENSE.txt`.
-- **On Linux, Intel macOS, or Kubernetes:** `cub server install -i` (from the same `confighub/cub-server` plugin) deploys ConfigHub into an existing cluster or a local `kind` cluster.
-- **Or skip Local Hub completely:** sign up at [hub.confighub.com](https://hub.confighub.com) and run `cub auth login` for a Remote Hub.
+- **On Apple Silicon macOS (no Docker, no Kubernetes):** `cub server local up` (`v0.5.1+`) downloads the official ConfigHub server, Web UI, and PostgreSQL (~125 MB total: 59 MB server + 4 MB UI + 62 MB Postgres) into `~/.confighub/local`, binds loopback-only (`127.0.0.1` via `CONFIGHUB_LISTEN_ADDRESS`), runs migrations, starts all three as ordinary local processes, and signs `cub` in automatically. Use of the ConfigHub server is governed by the [ConfigHub Evaluation License Agreement](https://github.com/confighub/cub-server/blob/main/EVALUATION-LICENSE.txt) saved at `~/.confighub/local/EVALUATION-LICENSE.txt`.
+- **On Linux, Intel macOS, or Kubernetes:** use a **Cloud Hub** (`hub.confighub.com`) or run `cub server install -i` (from the same `confighub/cub-server` plugin) to deploy ConfigHub into an existing cluster or a local `kind` cluster.
+- **Or skip Local Hub completely:** sign up at [hub.confighub.com](https://hub.confighub.com) and run `cub auth login` for a Cloud Hub (Remote / Hosted).
 
 ## Install in one step, from Claude Code
 
@@ -34,7 +34,7 @@ Local Hub server installation is provided by the official **[`confighub/cub-serv
    cub plugin install confighub/cub-server
    cub server local up
    ```
-   *(Once `cub` is installed, `cub local start`, `cub local status`, `cub local open`, and `cub local stop` delegate directly to `cub server local up|status|open|down`.)*
+   *(Once `cub` is installed, `cub local start`, `cub local status`, `cub local open`, `cub local stop`, and `cub local uninstall --delete-data` delegate directly to `cub server local up|status|open|down|down --purge`.)*
 3. Inside Claude Code, run `/confighub:staging` in your app folder to create `base`, `staging`, and approval-gated `live` copies on the hub, or `/confighub:to-hub` to push local change history to either your Local Hub or Remote Hub.
 
 ## Install by hand, without the plugin
