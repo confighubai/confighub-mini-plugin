@@ -8,7 +8,7 @@ Local Hub server installation is provided by the official **[`confighub/cub-serv
 
 | Component | Source | License |
 |---|---|---|
-| **Zero-Hub plugin (Claude Code · Codex · Antigravity)** (`v0.99.48`) | [`confighubai/confighub-mini-plugin/releases`](https://github.com/confighubai/confighub-mini-plugin/releases) (~4.8 MB gzipped, macOS & Linux, zero server) | MIT |
+| **Zero-Hub plugin (Claude Code · Codex · Antigravity)** (`v0.99.50`) | [`confighubai/confighub-mini-plugin/releases`](https://github.com/confighubai/confighub-mini-plugin/releases) (~7 MB gzipped, macOS & Linux, zero server) | MIT |
 | **Official Local Hub installer** (`cub-server v0.5.1+`) | `cub plugin install confighub/cub-server` ([`confighub/cub-server`](https://github.com/confighub/cub-server); Apple Silicon Macs only, ~125 MB download / ~490 MB on disk after first start including download cache, loopback `127.0.0.1`, stored in `~/.confighub/local`) | Plugin: MIT · ConfigHub server: [Evaluation License](https://github.com/confighub/cub-server/blob/main/EVALUATION-LICENSE.txt) (free for local development and evaluation; not for production hosting; full terms shown on install) |
 | **Full `cub` CLI** | `v0.11` or later ([`docs.confighub.com`](https://docs.confighub.com)) | MIT |
 
@@ -105,7 +105,7 @@ cub local uninstall --delete-data
 
 ## What the package contains
 
-- **`confighub-mini-plugin` (this repo, MIT):** Claude Code & Codex hooks, 6 slash commands, skills, and the ~5 MB Zero-Hub client binary (`plugins/confighub/bin/confighub-*.gz`, verified against `SHA256SUMS`). Contains **no** ConfigHub server and **no** PostgreSQL.
+- **`confighub-mini-plugin` (this repo, MIT):** Claude Code, Codex & Antigravity hooks, 6 slash commands, skills, and the ~7 MB Zero-Hub client binary (`plugins/confighub/bin/confighub-*.gz`, verified against `SHA256SUMS`). Contains **no** ConfigHub server and **no** PostgreSQL.
 - **`confighub/cub-server` (official server plugin):** downloads the official ConfigHub server binary, Web UI, and PostgreSQL directly on your machine under the [ConfigHub Evaluation License Agreement](https://github.com/confighub/cub-server/blob/main/EVALUATION-LICENSE.txt).
 
 ## Report a problem

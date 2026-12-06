@@ -43,7 +43,7 @@ ConfigHub is model- and runtime-agnostic. Plain Gemini / Antigravity, Claude Cod
 
 ## What works transparently at Zero Hub (`v0.99.48+`, macOS & Linux)
 
-One ~4.8 MB MIT plugin (`confighubai/confighub-mini-plugin`) drops natively into **all three leading AI consoles** — **Claude Code** (`hooks/hooks.json`), **Codex CLI** (`hooks/codex-hooks.json`), and **Google Antigravity** (`hooks.json`, `confighub mini hook --agy`) — with zero servers and zero prompt changes:
+One ~7 MB MIT plugin (`confighubai/confighub-mini-plugin`) drops natively into **all three leading AI consoles** — **Claude Code** (`hooks/hooks.json`), **Codex CLI** (`hooks/codex-hooks.json`), and **Google Antigravity** (`hooks.json`, `confighub mini hook --agy`) — with zero servers and zero prompt changes:
 
 - **Cross-worktree & cross-console file memory (`--git-common-dir`):** when Worker A (e.g., an Antigravity or Claude Code worker) edits `.env` or `k8s/app.yaml` in worktree 1 (uncommitted), Worker B reading that file in worktree 2 automatically receives Worker A's edit and quoted reason — even if the two workers run on different consoles on the same machine.
 - **Watermarked mid-session peer updates:** `giveHistory` tracks the latest-seen timestamp per file per session, staying silent on repeat reads unless a peer worker wrote a newer config change.
@@ -81,7 +81,7 @@ Agent platforms sit at three distinct layers rather than competing as one tool:
 
 1. **Compute & swarm steering:** `google/ax` (K8s/Substrate actors, suspend/resume/fork, task steering), Temporal, or a local harness.
 2. **Team dispatch, threads, roles, & session handoff:** `c3agent` (Slack channels, role-bound workstreams, terminal takeover) or a swarm message board.
-3. **Durable config, per-value intent, & production gates:** **ConfigHub** — embed the MIT Zero Hub plugin (`darwin`/`linux`, ~4.8 MB) inside workspaces/pods for passive config memory, and point `cub` at a **Cloud Hub** (or **Local Hub** on Apple Silicon Macs) with per-worker scoped keys for `ChangeOrder` production approvals.
+3. **Durable config, per-value intent, & production gates:** **ConfigHub** — embed the MIT Zero Hub plugin (`darwin`/`linux`, ~7 MB) inside workspaces/pods for passive config memory, and point `cub` at a **Cloud Hub** (or **Local Hub** on Apple Silicon Macs) with per-worker scoped keys for `ChangeOrder` production approvals.
 
 ## Related docs
 

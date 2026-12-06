@@ -34,7 +34,7 @@ curl -sSfL https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/m
 ```
 *(In Codex, run `/hooks` once afterward to approve ConfigHub hooks. See [Codex setup](codex.md#set-it-up) for manual clone & checksum steps.)*
 
-> **Good to know before installing:** On first use in a folder, the plugin reads the last 30 days of local Claude Code transcripts for that folder so you can immediately ask why last week’s edit happened (opt out with `CUB_MINI_EARLIER_SESSIONS=0`). Add `--scope project` to install for one repo only. Secret values matching credential patterns are redacted—avoid pasting unnamed secrets ([Security review](security.md)).
+> **Good to know before installing:** Earlier local chat transcripts are **not** scanned by default (set `CUB_MINI_EARLIER_SESSIONS=1` or `lazy` if you want to backfill the last 30 days). Add `--scope project` to install for one repo only. Secret values matching credential patterns are redacted—avoid pasting unnamed secrets ([Security review](security.md)).
 
 ---
 
