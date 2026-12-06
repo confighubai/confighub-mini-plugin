@@ -1,9 +1,9 @@
-# ConfigHub for Claude Code & Codex
+# ConfigHub for Claude Code, Codex CLI & Google Antigravity
 
 **Ship faster with coding agents—with durable config that remembers every setting and why it changed.** Start offline with **Zero Hub**, add a **Local Hub** on your laptop when you want previews and production approvals, and graduate to a **Cloud Hub** (`confighub.com` or self-hosted Helm) when your team or fleet joins.
 
-Free, open-source (MIT license) plugin for Claude Code & Codex that works offline in 10 seconds with **zero background servers** and **zero accounts** ([Security review](docs/security.md)):
-- **Zero Hub (offline plugin, ~5 MB binary):** Remembers *why* every setting changed across sessions (`.env`, JSON/YAML, Kubernetes, Helm, Terraform) with pattern-based secret redaction (`~/.confighub/agent-changes`, 30-day retention), enforces a **pre-write undo hold** (6/6 kept on Sonnet vs. 0/6 without) and a **production command hold** across all same-turn retries until you confirm in your next message, freezes keys (`cub agent lock`), undoes only config edits (`cub agent undo`), packs immutable OCI Config Bundles (`cub bundle`), and shares staging envs in memory (`cub env share` / `cub env join`).
+Free, open-source (MIT license) plugin for Claude Code, Codex CLI, and Google Antigravity that works offline in 10 seconds with **zero background servers** and **zero accounts** ([Security review](docs/security.md)):
+- **Zero Hub (offline plugin, ~7 MB gzipped per platform):** Remembers *why* every setting changed across sessions (`.env`, JSON/YAML, Kubernetes, Helm, Terraform) with pattern-based secret redaction (`~/.confighub/agent-changes`, 30-day retention), enforces a **pre-write undo hold** (6/6 kept on Sonnet vs. 0/6 without) and a **production command hold** across all same-turn retries until you confirm in your next message, freezes keys (`cub agent lock`), undoes only config edits (`cub agent undo`), packs immutable OCI Config Bundles (`cub bundle`), and shares staging envs in memory (`cub env share` / `cub env join`).
 - **Local Hub (`/confighub:staging` or `cub local start`):** Uses official [`confighub/cub-server`](https://github.com/confighub/cub-server) (`cub plugin install confighub/cub-server && cub server local up`, Apple Silicon Macs only, OSS, loopback `127.0.0.1`, `~/.confighub/local`, ~125 MB download / ~490 MB on disk after first start; Linux & Intel Mac users use **Cloud Hub** or a local `kind` cluster) to add isolated previews (`cub env preview`), fast staging, and a hard server-side approval gate where agents propose and **you approve (`cub inbox approve BASE/ORDER`) and deliver (`cub repo deliver`)** 1:1 to `Fly`, `Vercel`, `Heroku`, `Unikraft`, or `Argo CD` / `Flux` *(read-only inventory covers Helm & Kustomize; governed OCI delivery is Kustomize only)* ([Limits](docs/limits.md)).
 - **Cloud Hub (`/confighub:to-hub` or `cub local to-hub`):** Copies your config, reasons, and history to a shared team hub (`confighub.com` or [self-hosted Helm + OIDC/SSO](docs/self-hosted-helm.md)) with fleet queries (`cub resource list`), lineage (`cub unit blame`), field guards (`cub unit set-guard`), and unified approvals (`cub inbox approve`).
 
@@ -13,7 +13,7 @@ Free, open-source (MIT license) plugin for Claude Code & Codex that works offlin
 
 | Stage | What runs | How you start | Key commands |
 |---|---|---|---|
-| **Zero Hub** | Local hooks + ~5 MB plugin binary (no server, no account) | `claude plugin install confighub@confighub` | `cub agent why/lock/undo`, `cub bundle`, `cub env share/join/exec`, `cub repo inventory/starter-export` |
+| **Zero Hub** | Local hooks + ~7 MB plugin binary (no server, no account) | `claude plugin install confighub@confighub` | `cub agent why/lock/undo`, `cub bundle`, `cub env share/join/exec`, `cub repo inventory/starter-export` |
 | **Local Hub** | Free local ConfigHub + PostgreSQL on `127.0.0.1` (no Docker, no account) | `/confighub:staging` or `cub local start` | `cub env preview/try`, `cub repo adopt/set/upload/deliver`, `cub secret`, `cub inbox list/approve/refuse` |
 | **Cloud Hub** | Shared `confighub.com` or self-hosted Helm + OIDC/SSO | `/confighub:to-hub` or `cub local to-hub` | Same 7 noun groups + fleet `cub resource list`, `cub unit blame`, `cub unit set-guard`, `cub audit` |
 
@@ -28,12 +28,13 @@ claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin
 > **Before you install (transparency):**
 > - **Privacy-first defaults:** Earlier local Claude Code chat transcripts are **not** scanned by default (opt in via `CUB_MINI_EARLIER_SESSIONS=1` or `lazy` if you want to backfill the last 30 days), and `/confighub:staging` keeps Claude Code's Bash prompts enabled (`autoAllowBashIfSandboxed: false` by default; [Security review](docs/security.md)).
 > - **Project-scoped install & marketplace check:** The command above installs user-wide; add `--scope project` to limit to one repo. If you already installed `confighub-skills`, check `claude plugin marketplace list` first ([migration note](docs/try-the-plugin.md#try-it-in-five-minutes)).
-> - **License & provenance:** The plugin (`confighubai/confighub-mini-plugin`) is MIT-licensed and verifies `SHA256SUMS` before unpacking. The optional Local Hub (`confighub/cub-server`, Apple Silicon Macs) and main ConfigHub ([`confighub/confighub`](https://github.com/confighub/confighub)) are OSS ([details](docs/install-mini.md#the-current-release)).
+> - **License & provenance:** The plugin (`confighubai/confighub-mini-plugin`) is MIT-licensed and verifies `SHA256SUMS` fail-closed before unpacking (hook wrappers fail open so a bad binary never locks out your editor; [security details](docs/security.md)). The optional Local Hub (`confighub/cub-server`, Apple Silicon Macs) and main ConfigHub ([`confighub/confighub`](https://github.com/confighub/confighub)) are OSS ([details](docs/install-mini.md#the-current-release)).
 
 <details>
-<summary><strong>Using Codex CLI, standalone Local Hub, or already a team on a Cloud Hub?</strong></summary>
+<summary><strong>Using Codex CLI, Google Antigravity, standalone Local Hub, or already a team on a Cloud Hub?</strong></summary>
 
-- **Codex CLI:** run `curl -sSfL https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/install-codex.sh | bash`, then `/hooks` in Codex to approve ConfigHub hooks ([Codex setup](docs/codex.md#set-it-up)).
+- **Codex CLI (no `curl | bash`):** clone tag `v0` and run `agent setup`: `[ -d "$HOME/confighub-mini-plugin" ] || git clone --depth 1 --branch v0 https://github.com/confighubai/confighub-mini-plugin.git "$HOME/confighub-mini-plugin" && "$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub" agent setup`, then run `/hooks` in Codex to approve ConfigHub hooks ([Codex setup](docs/codex.md#set-it-up)).
+- **Google Antigravity:** clone tag `v0` and symlink `plugins/confighub` into `~/.gemini/config/plugins/confighub`.
 - **Standalone Local Hub (no coding agent):** [install the Local Hub on its own](docs/install-mini.md) (SHA-256 checksums included).
 - **Already a team or regulated org?** Start directly on a **Cloud Hub** (`confighub.com` or [self-hosted Helm + OIDC/SSO](docs/self-hosted-helm.md)) so full audit history lives in one place from day 1.
 </details>
@@ -123,7 +124,7 @@ Every workflow across **Zero Hub**, **Local Hub**, and **Cloud Hub** uses the sa
 | `cub bundle` | Zero Hub | `init`, `validate`, `build`, `inspect`, `podspec` |
 | `cub agent` | Zero Hub (+ Hub keys) | `why`, `changes`, `lock`, `undo`, `halt`, `card`, `permissions`, `checks`, `require-approval`, `reach`, `revoke`, `auth`, `setup` |
 | `cub repo` | Zero → Local/Cloud | `inventory`, `review`, `adopt`, `deliver`, `rollback`, `upload`, `set`, `status`, `drift`, `upgrade`, `starter`, `starter-export`, `deploy-from-hub`, `back-to-git` |
-| `cub secret` | Local / Cloud Hub | `set`, `list`, `files`, `pull`, `pull-key` |
+| `cub secret` | Local / Cloud Hub | Official [`confighub/cub-secret`](https://github.com/confighub/cub-secret) ESO/CSI secret references (plus legacy local-dev `set`, `list`, `files`, `pull`, `pull-key` in an isolated owner-only Space) |
 | `cub inbox` | Local / Cloud Hub | `list`, `approve`, `refuse`, `review` |
 | `cub local` | Local ↔ Cloud | `start`, `stop`, `status`, `uninstall`, `connect`, `offer`, `copy`, `to-hub` |
 
@@ -146,5 +147,5 @@ Every workflow across **Zero Hub**, **Local Hub**, and **Cloud Hub** uses the sa
 
 - **Open source (MIT):** Plugin (`confighubai/confighub-mini-plugin`, [LICENSE](LICENSE), `SHA256SUMS`-verified binaries), hooks, YAML starters, [Web UI](https://github.com/confighub/ui), [Go SDK](https://github.com/confighub/sdk), [JS SDK](https://github.com/confighub/js-sdk).
 - **Local Hub:** Official [`confighub/cub-server`](https://github.com/confighub/cub-server) (`cub plugin install confighub/cub-server && cub server local up`; Apple Silicon Macs only, OSS, loopback `127.0.0.1`, `~/.confighub/local`, ~125 MB download / ~490 MB on disk after first start; [details](docs/install-mini.md#the-current-release)). Remove anytime with `rm -f .claude/settings.local.json`, `cub local uninstall --delete-data`, `claude plugin uninstall confighub@confighub`, and `rm -rf ~/.confighub/agent-changes`.
-- **Cloud / Self-Hosted Hub:** Hosted on [confighub.com](https://docs.confighub.com) or self-hosted via [Helm + OIDC](docs/self-hosted-helm.md) (also the recommended path for Linux and Intel Macs).
+- **Cloud / Self-Hosted Hub:** Hosted on [confighub.com](https://confighub.com) ([docs](https://docs.confighub.com)) or self-hosted via [Helm + OIDC](docs/self-hosted-helm.md) (also the recommended path for Linux and Intel Macs).
 - **Security & limits:** [Security (plugin)](docs/security.md) · [Security (hub)](docs/security-hub.md) · [Limits](docs/limits.md) · Report security issues privately to `security@confighub.com` · [Docs index](docs/README.md) · [Walkthroughs](examples/walkthroughs/README.md) · [Kubernetes Workshop](https://confighub.github.io/helm-expt/site/index.html)
