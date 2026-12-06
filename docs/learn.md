@@ -28,11 +28,12 @@ Install the **free, open-source plugin** once (**macOS & Linux only**; [Security
 claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub
 ```
 
-**Codex CLI:**
+**Codex CLI (no `curl | bash`, pinned `v0` + `SHA256SUMS`):**
 ```sh
-curl -sSfL https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/install-codex.sh | bash
+[ -d "$HOME/confighub-mini-plugin" ] || git clone --depth 1 --branch v0 https://github.com/confighubai/confighub-mini-plugin.git "$HOME/confighub-mini-plugin" &&
+  "$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub" agent setup
 ```
-*(In Codex, run `/hooks` once afterward to approve ConfigHub hooks. See [Codex setup](codex.md#set-it-up) for manual clone & checksum steps.)*
+*(In Codex, run `/hooks` once afterward to approve ConfigHub hooks. See [Codex setup](codex.md#set-it-up) for update and uninstall steps.)*
 
 > **Good to know before installing:** Earlier local chat transcripts are **not** scanned by default (set `CUB_MINI_EARLIER_SESSIONS=1` or `lazy` if you want to backfill the last 30 days). Add `--scope project` to install for one repo only. Secret values matching credential patterns are redacted—avoid pasting unnamed secrets ([Security review](security.md)).
 

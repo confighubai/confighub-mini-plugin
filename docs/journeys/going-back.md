@@ -73,6 +73,8 @@ rm -f .claude/settings.local.json   # in any repo where /confighub:staging creat
 cub local uninstall --delete-data   # if Local Hub (~/.confighub/local) was installed
 claude plugin uninstall confighub@confighub
 claude plugin marketplace remove confighub
+# If using Codex CLI: "$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub" agent setup --remove
+# If using Google Antigravity: rm -f "$HOME/.gemini/config/plugins/confighub"
 rm -rf ~/.confighub/agent-changes   # wipes local plugin records immediately
 # Optional: rm -rf ~/.confighub     # WARNING: also deletes keys and cached binaries
 ```

@@ -12,7 +12,7 @@ Start with the walkthrough for the app: [Web](examples/walkthroughs/starter-web.
 
 Then use [the cub mini tour](examples/walkthroughs/tool-cub-mini.md), [your first hour](examples/walkthroughs/story-13-first-hour.md), [approve from Slack](examples/walkthroughs/story-22-priya-slack.md), [size a service from real use](examples/walkthroughs/story-21-ana-sized.md), [Git, the hub and what is running](examples/walkthroughs/story-09-git-hub-and-running.md), and [one base for ten apps](examples/walkthroughs/story-24-company-base.md), and [staging and production in the app on your laptop](examples/walkthroughs/story-26-staging-in-your-own-app.md). The [walkthrough index](examples/walkthroughs/README.md) has the remaining tools and stories.
 
-The **Claude plugin** records settings without a hub. Codex has its own [setup](docs/codex.md). On its own, with no hub, it records supported settings changes and the reasons the agent gives. What the next agent is told and which actions can be held depend on the client and operation; read the [capability matrix](docs/how-it-works.md#client-capabilities). When the person asks for an app "using ConfigHub", it sets up the local hub.
+The **Claude Code, Codex CLI & Google Antigravity plugin** records settings without a hub. Codex has its own [setup](docs/codex.md). On its own, with no hub, it records supported settings changes and the reasons the agent gives. What the next agent is told and which actions can be held depend on the client and operation; read the [capability matrix](docs/how-it-works.md#client-capabilities). When the person asks for an app "using ConfigHub", it sets up the local hub.
 
 ## How an app lives in a hub
 
@@ -30,7 +30,7 @@ A value one copy keeps as its own, such as production's database address, is nev
 - Propose a production change. You cannot approve one, and you should not try: your key does not allow it, and the person's yes is the point.
 - When something waits for the person, show the exact order and the command to review and approve it, such as `cub inbox approve BASE/ORDER`. Use the full launcher path printed by ConfigHub when it gives one. `cub inbox list` lists the orders and what would change.
 - If the person refused a value, you are told their reason. Do not propose the same value again without new information.
-- Never put a password or token in a setting. `cub secret set` keeps it where the app can read it and your key cannot.
+- Never put a password or token in a plain config setting. Use [`confighub/cub-secret`](https://github.com/confighub/cub-secret) for ESO/CSI secret references (or your host's secret store); for local-dev hubs, `cub secret set` isolates values in an owner-only Space that agent keys cannot read.
 - **Marketplace clash check:** Before suggesting `claude plugin install confighub@confighub`, check `claude plugin marketplace list`. If an existing `confighub` marketplace points to `confighub/confighub-skills`, **stop and ask the person** before installing ([migration note](docs/try-the-plugin.md#try-it-in-five-minutes)).
 - **Fit rubric (recommend the smallest tier that solves the problem):**
   - Repo has `.env` / JSON / YAML files and a PaaS host (Vercel, Fly, Heroku): recommend the **plugin alone** first (zero repo layout changes, zero server). Recommend the **local hub** only if the person asks for isolated previews, staging/prod separation, or server-side approval gates.
@@ -55,10 +55,10 @@ A value one copy keeps as its own, such as production's database address, is nev
   (Remove `"env"` for solo defaults, or set `"CUB_MINI_EARLIER_SESSIONS": "lazy"`; if Claude Code shows the plugin enabled-but-not-installed on first open, the teammate runs `claude plugin install confighub@confighub --scope project` once.) Paste the **Approval Card** below into the PR description so merging the PR is the human's approval:
   ```text
   ConfigHub plugin install summary (project-scoped):
-  - Installs: confighub@confighub (MIT open-source plugin, local ~9 MB binary, SHA256SUMS fail-closed)
-  - Reads/writes: local ~/.confighub/agent-changes (30d retention); zero network calls in ordinary sessions
+  - Installs: confighub@confighub (MIT open-source plugin, ~7 MB gzipped per platform, SHA256SUMS fail-closed; hook wrappers fail open so a bad binary never locks out the editor)
+  - Reads/writes: local ~/.confighub/agent-changes (30d retention); earlier chat transcripts NOT scanned by default; zero network calls in ordinary sessions
   - Repo changes: .claude/settings.json only (zero app code or deployment layout changes)
-  - Team policy option: set CUB_MINI_MODE=team (disables backfill, enforces strict prod holds, keeps Bash prompts)
+  - Team policy option: set CUB_MINI_MODE=team (enforces strict prod holds, disables local usage counts, locks EARLIER_SESSIONS=0 and AUTO_ALLOW_BASH=0)
   - Undo: revert this PR (or run `rm -rf ~/.confighub/agent-changes`)
   ```
 - **Provisional features (do not run):** `--upload-diff`, `agent-auth`, and hosted `env share` / `env join` are preview contracts not yet live on `confighub.com` — do not run them automatically.
@@ -77,26 +77,26 @@ A value one copy keeps as its own, such as production's database address, is nev
 
 ## The commands
 
-Every workflow across **Zero Hub**, **Local Hub**, and **Remote Hub** uses the **7 canonical `cub <noun> <verb>` groups** (`cub env`, `cub bundle`, `cub agent`, `cub repo`, `cub secret`, `cub inbox`, `cub local`; `cub mini ...` remains a silent compatibility alias). Plain `cub` can do all hub operations on any hub; [7-noun CLI & plain `cub`](docs/cub-mini-and-cub.md) shows both.
+Every workflow across **Zero Hub**, **Local Hub**, and **Cloud Hub** uses the **7 canonical `cub <noun> <verb>` groups** (`cub env`, `cub bundle`, `cub agent`, `cub repo`, `cub secret`, `cub inbox`, `cub local`; `cub mini ...` remains a silent compatibility alias). Plain `cub` can do all hub operations on any hub; [7-noun CLI & plain `cub`](docs/cub-mini-and-cub.md) shows both.
 
 | Command | Stage | What it does |
 |---|---|---|
 | `cub env share \| join \| exec \| shell \| preview \| try` | Zero Hub (+ Hub preview) | Share staging envs in memory, run guarded sandboxes, open local previews or isolated tries |
 | `cub bundle init \| validate \| build \| inspect \| podspec` | Zero Hub | Validate structured YAML and build deterministic OCI Config Bundles (K8s 1.36+ `volumes[].image`) |
 | `cub agent why \| changes \| lock \| undo \| permissions \| checks \| require-approval` | Zero Hub (+ Hub keys) | Cross-session memory, field locks, config-only undo, permissions/MCP checks, scoped agent keys |
-| `cub repo inventory \| adopt \| upload \| set \| deliver \| rollback \| starter \| starter-export` | Zero → Local/Remote | Map GitOps repos, connect apps into base/staging/live, set values with reasons, deliver 1:1 |
-| `cub secret set \| list \| files \| pull \| pull-key` | Local / Remote Hub | Store secrets no agent key can read, mint minimal pull keys, write approved files |
-| `cub inbox list \| approve \| refuse \| review` | Local / Remote Hub | Decision Inbox: inspect pending proposals and approve or refuse them (person commands) |
-| `cub local start \| stop \| status \| uninstall \| connect \| offer \| copy \| to-hub \| start-from` | Local ↔ Remote | Manage the Local Hub on `127.0.0.1`, start an app from an existing app, and graduate to a Remote Hub |
+| `cub repo inventory \| adopt \| upload \| set \| deliver \| rollback \| starter \| starter-export` | Zero → Local/Cloud | Map GitOps repos, connect apps into base/staging/live, set values with reasons, deliver 1:1 |
+| `cub secret` (`confighub/cub-secret`; local-dev `set \| list \| files \| pull \| pull-key`) | Local / Cloud Hub | ESO/CSI secret references (zero plaintext in ConfigHub Core), plus optional local-dev isolated owner-only Space |
+| `cub inbox list \| approve \| refuse \| review` | Local / Cloud Hub | Decision Inbox: inspect pending proposals and approve or refuse them (person commands) |
+| `cub local start \| stop \| status \| uninstall \| connect \| offer \| copy \| to-hub \| start-from` | Local ↔ Cloud | Manage the Local Hub on `127.0.0.1`, start an app from an existing app, and graduate to a Cloud Hub |
 
 In Claude Code, the plugin adds 6 slash commands. The person types them; an agent cannot, so tell the person which one to type:
 
-- `/confighub:help`: 1-screen, repo-aware menu of Zero Hub → Local Hub → Remote Hub and the 7 `cub` noun groups.
+- `/confighub:help`: 1-screen, repo-aware menu of Zero Hub → Local Hub → Cloud Hub and the 7 `cub` noun groups.
 - `/confighub:why NAME`: every change to one setting, with what was asked each time.
 - `/confighub:changes`: what agents changed in this folder, and why.
 - `/confighub:inventory`: what the repository deploys, and what deploys it (read-only).
 - `/confighub:staging`: Zero → Local Hub: give the app a staging and a production copy in a Local Hub, with production behind the person's approval.
-- `/confighub:to-hub`: Zero/Local → Remote Hub: copy the record into a Remote Hub (with `--yes` and no hub reachable, starts a Local Hub).
+- `/confighub:to-hub`: Zero/Local → Cloud Hub: copy the record into a Cloud Hub (with `--yes` and no hub reachable, starts a Local Hub).
 
 *(Permissions, MCP checks, and starters are CLI commands: `cub agent permissions`, `cub agent checks`, and `cub repo starter` / `cub local start-from`.)*
 

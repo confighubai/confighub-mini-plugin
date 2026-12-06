@@ -222,7 +222,7 @@ You set each setting in Claude Code's settings, under `env`.
 | Setting | What it does | When you would set it |
 |---|---|---|
 | `CUB_MINI_MODE=team` | Single policy switch bundling `EARLIER_SESSIONS=0`, `COUNT=0`, `HOLD_PRODUCTION=strict`, and `AUTO_ALLOW_BASH=0` (individual env vars override). | For team or enterprise rollouts via managed `settings.json` or repo `.claude/settings.json`. |
-| `CUB_MINI_EARLIER_SESSIONS=lazy` / `0` | `lazy`: skip eager `SessionStart` backfill and read earlier transcripts only on demand (`/confighub:why` or `changes`); `0`: never read earlier sessions. | When you want zero eager transcript scans at session start (`lazy`) or no transcript backfill at all (`0`). |
+| `CUB_MINI_EARLIER_SESSIONS=1` / `lazy` | **Off by default (`0`).** Opt in with `lazy` (read earlier 30-day transcripts only on demand for `/confighub:why` or `changes`) or `1` (scan once at first `SessionStart`). | When you want to look up setting changes from before you installed the plugin. |
 | `CUB_MINI_HISTORY=0` | Turns off the history the next agent is told when it reads a file. | When you do not want the agent told of earlier changes. |
 | `CUB_MINI_ASK_REASONS=1` | Asks the agent for a reason for each value it sets, in its own answer. | When you want a reason beside every value, including values set by commands. Turn it on with `CUB_MINI_RECORD_IN_REPO=1`, since a record kept in the repository has reasons but never the requests. |
 | `CUB_MINI_PULL_REQUEST=1` | Adds the record and its reasons to each pull request the agent opens with `gh`. | When reviewers should see what the agent changed and why, or the record must outlive a sandbox. |
@@ -230,7 +230,7 @@ You set each setting in Claude Code's settings, under `env`.
 | `CUB_MINI_CHECKS=LEVEL` | Sets [how closely MCP calls are watched](#how-closely-mcp-calls-are-watched) in every folder, over a folder's own choice: `off`, `log`, `warn`, `repeats` or `ask`. | When you want one level everywhere |
 | `CUB_MINI_STOP_BEFORE_UNDO=0` | Turns off the pre-write undo hold (default: refuses silent file/deploy undos across same-turn retries until you confirm in your next message). | When you do not want edits or commands held back. |
 | `CUB_MINI_HOLD_PRODUCTION=strict` / `0` | `strict`: refuses direct production env commands on *every* attempt even after chat confirmation (default holds across all same-turn retries until your next message); `0`: turns the hold off. | Set `strict` (or `CUB_MINI_MODE=team`) so agents must always use a hub; set `0` only if agents may change production directly. |
-| `CUB_MINI_AUTO_ALLOW_BASH=0` | Keeps Claude Code Bash confirmation prompts enabled (`autoAllowBashIfSandboxed: false`) when `/confighub:staging` configures the local sandbox. | When you want explicit Bash confirmation prompts even inside the sandbox. |
+| `CUB_MINI_AUTO_ALLOW_BASH=1` | **Off by default (`false`).** Keeps Claude Code Bash confirmation prompts enabled (`autoAllowBashIfSandboxed: false`) when `/confighub:staging` configures the local sandbox; set `1` to opt in to auto-allowing sandboxed Bash. | When you explicitly want sandboxed Bash commands auto-allowed without confirmation prompts. |
 | `CUB_MINI_READ_CLUSTER=1` | Before an apply, reads the live objects its manifests describe, with `kubectl get`. If a value on the cluster was set by hand, by a controller or by a script, and no agent session recorded it, the command is held back once. | When values on the cluster are also changed outside agent sessions. It is off by default because it reads the cluster before each apply. |
 | `CUB_MINI_DECISIONS=0` | Turns off keeping what the agent said about each value it changed ([above](#what-it-records-and-what-it-does-not)). | When you do not want the agent's own words in the record. |
 | `CUB_MINI_SIGN=0` | Turns off signing the record. Signing is on by default: each entry is signed as it is written ([signed records](signed-records.md)). | When you do not need to check that the record was not changed. |
@@ -254,7 +254,7 @@ Each kind of tip is shown at most once a week for a project, and a line about on
 - `/confighub:changes` ends each session with a line such as:
 
   ```
-  Model use: claude-opus-5-5, 3 calls; 97,258 tokens in (86,246 from the cache), 593 out.
+  Model use: claude-opus-4-6, 3 calls; 97,258 tokens in (86,246 from the cache), 593 out.
   ```
 
   The record added to a pull request has the same line.
