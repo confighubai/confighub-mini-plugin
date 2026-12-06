@@ -78,10 +78,9 @@ Two things are different. Spring Boot applies its auto-configuration every time 
 
 The package includes these starters: `web`, for a small web service with a `.env`, `app.env` or compose file; `vercel`, for an app on Vercel; [`nextjs-vercel`](#nextjs-on-vercel), for a Next.js app on Vercel; [`rails-fly`](rails-on-fly.md), for Rails on Fly; `parameter-store`, for an app that reads AWS Parameter Store; `daytona`, for an experiment run in a disposable Daytona sandbox and brought back for review; `kustomize-argocd` and `kustomize-flux`, for a Kustomize repository that Argo CD or Flux deploys; `temporal-worker`, for a Temporal worker, which uses a stand-in by default and the real service with `--live`; and `unikraft`, for an app on Unikraft, which likewise uses a stand-in by default and the real service with `--live`. The `vercel` and `parameter-store` starters can deliver to a real Vercel project or AWS account you sign in to, chosen with `cub repo adopt APP --live`, or, with no account, to a stand-in: a small program in the package that answers as Vercel or AWS would and keeps the settings in a local file. Published packages have delivered to a real Vercel Hobby project and delivered an approved shared-hub revision to a real AWS Parameter Store test parameter. The `daytona` starter can be rehearsed on your computer with no Daytona account. Each one's walkthrough says which path it shows.
 
-In a terminal, with `MINI` the folder of the unpacked package, such as `~/.confighub/mini/confighub-mini-VERSION-OS-ARCH`:
+In a terminal with `cub` on your `PATH`:
 
 ```bash
-export PATH="$MINI/bin:$PATH"
 export CUB_MINI_STARTERS=on
 ```
 
@@ -129,7 +128,7 @@ For an app that a provider runs, such as Vercel, the `Wires` lines also say how 
 
 The `web` starter is the one `cub repo adopt` has always used, written as a starter file. The hub keeps its settings in the Unit `pattern-web/web-service`, which the output calls a starter pattern, and the app's copies are made from it.
 
-**What the hub holds afterwards.** `cub repo receipts APP --setup` shows each setting, who set it, and why:
+**What the hub holds afterwards.** `cub repo status APP` (and `cub unit data`) shows each setting, who set it, and why:
 
 ```
   Starter: web, version 1, connected menu; its defaults are kept in pattern-web/web-service, which the app is made from.
@@ -156,7 +155,7 @@ A starter file on one person's machine is easy to change by accident, and each p
 1. Switch starters on with `export CUB_MINI_STARTERS=on` and run `cub repo adopt` once, as [above](#switch-starters-on) says. The hub then keeps the starters the way ConfigHub keeps an app: a Component `starters`, whose base, the Space `starters-base`, is where a version is proposed, and whose approved Variant, the Space `starters-approved`, is where a version waits for your approval and is read from. The rule `workflows/starters-approved-approval` names you as the approver, and the package's starters are there as version 1. Approve them with the line adopt printed, which looks like this:
 
    ```bash
-   cub variant approve starters-approved --all --note "Read them"
+   cub inbox approve starters-approved --all --note "Read them"
    ```
 
    It prints `Recorded pass Approval attestation … in starters`. An attestation is ConfigHub's record of an approval: who gave it, with the note, for which revision. From now on, `cub repo adopt` uses the starters the hub holds and needs no folder.
@@ -244,7 +243,7 @@ cub repo upgrade pattern-team-api/team-api-service --change-desc "orders takes v
 cub repo promote orders-staging --change-desc "Staging takes version 2"
 ```
 
-The base and staging of `orders` now have the new limit. Its own `API_CACHE_SECONDS=30` is still 30. Production gets the new limit only through a change order you approve, as every change to production does; `cub repo receipts orders --setup` names the command that makes it.
+The base and staging of `orders` now have the new limit. Its own `API_CACHE_SECONDS=30` is still 30. Production gets the new limit only through a change order you approve, as every change to production does; `cub inbox list` names the command that approves it.
 
 **Which app is on which version.** ConfigHub calls each connected app a Component, and records on it the starters it was connected with. One command lists them:
 
@@ -268,7 +267,7 @@ cub repo upgrade pattern-team-api/team-api-service --change-desc "Take version 2
 
 Each app keeps the values it set itself. `cub inbox list` lists each production order, and approving one reaches that app and no other.
 
-**Which apps are behind.** `cub repo receipts APP --setup` says which apps use the starter at which version, which keys each sets itself, and which are behind the newest version you approved.
+**Which apps are behind.** `cub repo status APP` shows which apps use the starter at which version, which keys each sets itself, and which are behind the newest version you approved.
 
 ## Two starters on one app
 

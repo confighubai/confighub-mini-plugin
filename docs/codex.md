@@ -72,7 +72,7 @@ See [normal app workflow behavior](agent-workflow.md) and the [client capability
 Inspect what Codex sessions changed and why from your Terminal inside any project folder (`codex-setup` places the CLI at `~/.codex/confighub/bin/confighub`):
 
 ```sh
-~/.codex/confighub/bin/confighub mini changes
+~/.codex/confighub/bin/confighub agent changes
 ```
 
 For `.env` files, this compares before/after values and shows the prompt behind each edit—even when the repo has no Git commits or Codex edited the file via Python.

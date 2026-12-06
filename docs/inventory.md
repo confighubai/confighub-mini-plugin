@@ -68,7 +68,7 @@ In one screen she learns four things she did not know:
 ## How to run it
 
 - In Claude Code, with the Claude plugin installed: type `/confighub:inventory` in the repository.
-- In a terminal: from the Claude plugin's folder, run `bin/confighub mini inventory DIR`, where `DIR` is the repository. Without `DIR`, it reads the current folder.
+- In a terminal: run `cub repo inventory DIR` (or `bin/confighub repo inventory DIR` from the Claude plugin's folder), where `DIR` is the repository. Without `DIR`, it reads the current folder.
 - Without installing the plugin: see the next section.
 
 ## Without installing the plugin
@@ -150,7 +150,7 @@ Here's what the inventory finds in the two example repositories most teams copy:
 ## What it does not do
 
 - **It reads one repository.** A folder deployed from another repository, by an Argo CD Application or a Flux source kept there, shows as deployed by nothing.
-- **It reads files, not clusters.** It says what the repository asks for, not what is running. To list what was set on a cluster outside Git, and who set it, run `bin/confighub mini drift --dir DIR`, which reads the cluster and changes nothing.
+- **It reads files, not clusters.** It says what the repository asks for, not what is running. To list what was set on a cluster outside Git, and who set it, run `cub repo drift --dir DIR` (or `bin/confighub repo drift --dir DIR`), which reads the cluster and changes nothing.
 - **It does not know which clusters have a label.** For a clusters generator, it says which label picks the clusters; Argo CD keeps the list. Merge generators, and pull request, Git hosting service and plugin generators, are described but not filled in. An ApplicationSet kept inside a chart's templates is not read.
 - **It does not check sources.** It does not check that a Helm repository, an OCI registry or a branch it names exists.
 

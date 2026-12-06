@@ -11,7 +11,7 @@ Nothing is asked of you or the agent. `CUB_MINI_SIGN=0` turns it off.
 Run:
 
 ```
-bin/confighub mini changes --verify
+cub agent changes --verify
 ```
 
 You will see something like:
@@ -49,7 +49,7 @@ To check a record with Sigstore's `cosign`:
 2. Write out this machine's public key, and check the record against it:
 
    ```
-   bin/confighub mini changes --signing-key > key.pem
+   cub agent changes --signing-key > key.pem
    cosign verify-blob-attestation --key key.pem --type https://confighub.com/agent-changes/record/v1 \
      --signature .cub-mini/changes/SESSION.record.intoto.json --insecure-ignore-tlog .cub-mini/changes/SESSION.record
    ```

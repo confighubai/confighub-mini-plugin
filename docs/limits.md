@@ -2,7 +2,7 @@
 
 This page lists where the Claude plugin and the local hub do no more than a careful team could do without them, and what has not been shown to work. Read it before you decide whether to use them.
 
-The **plugin** runs in your Claude Code or Codex sessions and keeps a **record** of each value an agent changes, with the request and the reason. **ConfigHub** is a server that holds your configuration and keeps each change to it. A **hub** is one running ConfigHub, and **the local hub** is ConfigHub made small enough to run on one machine.
+The **plugin** runs in your Claude Code or Codex sessions and keeps a **record** of each value an agent changes, with the request and the reason. **ConfigHub** is a server that holds your configuration and keeps each change to it. A **hub** is one running ConfigHub, and **the Local Hub** comes exclusively from official **`confighub/cub-server`** (`cub plugin install confighub/cub-server && cub server local up`, Apple Silicon Macs only, Evaluation License, loopback `127.0.0.1`, `~/.confighub/local`, ~125 MB download / ~490 MB on disk after first start; Linux and Intel Mac users use **Cloud Hub** via `cub auth login` or a local `kind` cluster).
 
 ## Limits
 
@@ -14,7 +14,7 @@ The [client capability matrix](how-it-works.md#client-capabilities) distinguishe
 
 - **The agent does not look in the record by itself.** It is given the history only when it reads a file that an earlier session changed, or looks at such a resource with `kubectl get` or `describe`, or at such a release with `helm get`, `status` or `history`. It is also given it before it applies manifests that would put back such a change. `/confighub:changes` and `/confighub:why` are for you, not the agent.
 
-- **Codex needs its own hook setup.** Run `plugins/confighub/bin/confighub mini codex-setup` from the plugin checkout, then review the hooks with `/hooks` in a fresh session. Repeat setup after an update. Completed MCP calls are recorded; at `ask`, changing MCP calls are refused before reaching the server. Codex does not show a human approval prompt for that refusal. `apply_patch` edits are recorded afterwards but are not held at `ask`. A call that ends in a server error can be missing from the record. All of this holds for Codex 0.163.0 on macOS, with a local MCP server. It hasn't been shown with a hosted payments or database server.
+- **Codex needs its own hook setup.** Run `cub agent setup` (or `plugins/confighub/bin/confighub agent setup` from the plugin checkout), then review the hooks with `/hooks` in a fresh session. Repeat setup after an update. Completed MCP calls are recorded; at `ask`, changing MCP calls are refused before reaching the server. Codex does not show a human approval prompt for that refusal. `apply_patch` edits are recorded afterwards but are not held at `ask`. A call that ends in a server error can be missing from the record. All of this holds for Codex 0.163.0 on macOS, with a local MCP server. It hasn't been shown with a hosted payments or database server.
 
 - **Claude Code and the local hub have not been run together inside one Linux container.** They have run together on GitHub's Linux runner, where the agent worked in a hub of its own ([ci/](../ci/README.md)). Claude Code with the Claude plugin alone has run in a Linux CI job, and an agent on a Mac has used a local hub inside a fresh Linux container.
 
@@ -70,4 +70,4 @@ Say a person or a controller has scaled the api to 4. The Claude plugin's stop b
 
 **What you can do.** Set `CUB_MINI_READ_CLUSTER=1`. The Claude plugin then reads the live objects before an apply, and holds the command back once on a value no agent session recorded.
 
-To list what was set on the cluster outside Git, and who set it, run `bin/confighub mini drift --dir DIR`. It reads the cluster and changes nothing.
+To list what was set on the cluster outside Git, and who set it, run `cub repo drift --dir DIR` (or `bin/confighub repo drift --dir DIR`). It reads the cluster and changes nothing.

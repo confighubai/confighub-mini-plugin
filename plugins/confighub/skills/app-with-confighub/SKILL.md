@@ -9,7 +9,7 @@ The person asks for development work. Work from their app, files and delivery pa
 they do not need to know ConfigHub commands or roadmap names. The plugin already keeps
 its local record without a hub or account. Building an ordinary app does not require setup.
 
-For a recap or any question about why a setting has its current value (such as "Why is the cache on?"), check ConfigHub's recorded history first—use any history supplied with the question or run `"$CONFIGHUB_PLUGIN_PROGRAM" mini changes --why KEY` / `mini changes --summary` from the app folder before searching shell history or old transcripts. Match each reason to its own edit. If a change has no recorded reason, say so.
+For a recap or any question about why a setting has its current value (such as "Why is the cache on?"), check ConfigHub's recorded history first—use any history supplied with the question or run `"$CONFIGHUB_PLUGIN_PROGRAM" agent why KEY` / `agent changes --summary` from the app folder before searching shell history or old transcripts. Match each reason to its own edit. If a change has no recorded reason, say so.
 
 Keep the person inside their chat session: run `cub env preview --status` yourself instead of telling them to run CLI plumbing, and never mention `run-codex`, `owner launcher`, or internal terms like `base`, `Space`, `Unit`, or `change order` in Claude Code. Use plain words: `preview` (temporary test copy), `staging` (shared test copy), `production` (protected copy), and `shared defaults`.
 
@@ -20,21 +20,22 @@ whether they want ConfigHub again. For an app that Argo CD or Flux already deplo
 read reference sections 1–3, build the app and settings,
 start/find the chosen hub, adopt the app, and prepare its restricted agent setup.
 
+When the person asks to deploy or put an app on **Vercel, Fly.io, Heroku, or Unikraft and set production environment variables** (e.g., *"put this on Vercel / Fly / Heroku and set production env..."*), offer ConfigHub's staging + approval workflow **up front before** writing or running raw production env commands (`vercel env add ... production`, `fly secrets set`, `heroku config:set`, `kraft cloud deploy -e` — which ConfigHub's production command hold refuses across same-turn retries): explain in one short sentence that `/confighub:staging` (or `cub repo adopt`) gives them staging + approval-gated production where they approve (`cub inbox approve`) and deliver (`cub repo deliver`) 1:1 from their own terminal, and ask if they want to wire that up first or confirm a direct host command.
+
 When the person names a host, start with the app’s own start command and the
 [guide for that host](https://github.com/confighubai/confighub-mini-plugin/blob/main/examples/walkthroughs/README.md#start-here-starters).
 For [Daytona](https://github.com/confighubai/confighub-mini-plugin/blob/main/examples/walkthroughs/starter-daytona.md),
 Daytona runs the app. ConfigHub keeps its settings and can bring an experiment
 back for review. Reuse the chosen sandbox and its access and auto-stop settings.
 For a new sandbox, keep it private and leave its auto-stop interval in place. Check the app’s
-actual response before saying it is running. For a new local attachment use
-`"$CONFIGHUB_PLUGIN_PROGRAM" mini get` and the launcher it prints. Local setup
-needs no hosted ConfigHub login. Respect the connection of an already attached app.
+actual response before saying it is running. For a new local hub attachment on Apple Silicon Mac, use
+`cub local start` (which delegates to official `confighub/cub-server`'s `cub server local up`, Evaluation License, `~/.confighub/local`); on Linux or Intel Mac, connect to a **Cloud Hub** (`cub auth login`) or local `kind` cluster. Respect the connection of an already attached app.
 
 When the plugin offers to keep a preview, find the setting for the requested change
 before asking. Explain that the preview can be reopened in a fresh chat. Finish with
 this one question on its own line and wait for the reply:
 
-May I download ConfigHub mini and attach this app so you can keep its preview?
+May I start the Local Hub (via confighub/cub-server) and attach this app so you can keep its preview?
 
 A yes to that offer authorizes setup for this app and this preview.
 It does not authorize production delivery or turn on automatic attachment elsewhere.
@@ -77,7 +78,8 @@ Inspect `.confighub-app` and existing environment and deployment setup first.
 | Open past production settings as a new preview | In the attached app run `cub env preview --from-live Friday` with the weekday, date or revision the person gave. Fetch the page. In a later chat, `cub env preview --status` finds the running preview. |
 | Try a preview or see a setting change before shipping | In an attached env-file Node app, use the app’s scoped session. Run `cub env preview --set 'KEY=VALUE' --change-desc "WHY"` with the app’s actual setting. For a preview of the current settings use `cub env preview`. This changes only the assigned try. Leave app files (including .env), staging and live alone. Fetch the printed URL, tell the person what it serves and leave it running after the session closes. Stop only on request. When someone returns, run `cub env preview --status` and fetch that address. For another runtime or a named try, see app-operations section 4. |
 | See staging's settings, or production's approved ones, in the app itself | In a folder `/confighub:staging` connected, run `cub env preview --staging` (or `--production`). It runs the app's own command, `npm run dev`, its start script or the `Procfile`'s `web:` line, with that copy's settings as environment variables, and names it first; give another command after `--`. The app's files are not changed. Fetch the printed address and tell the person what it serves; leave it running. `cub env preview --status` finds it in a later chat, `--staging --stop` ends it. |
-| Ship an attached app's change | Show the proposed values and exact revision. Submit for owner approval, then verify the delivery path and running service separately. |
+| Deploy to Vercel, Fly.io, Heroku, or Unikraft and set production env vars | Offer ConfigHub's staging + approval workflow **up front** before writing raw prod commands (`/confighub:staging` or `cub repo adopt`, then owner runs `cub inbox approve` and `cub repo deliver` 1:1 to the host). Never silently attempt direct production env commands that the hook holds. |
+| Ship an attached app's change | Show the proposed values and exact revision. Submit for owner approval (`cub inbox approve`) and host delivery (`cub repo deliver`), then verify the delivery path and running service separately. |
 | Make another app like this one | For an attached source app, offer its base as a pattern; retain the new app's own settings and keep credentials private. |
 | Let CI or another machine continue the work | Check whether it can reach the chosen hub. Prepare a scoped reader or proposer appropriate to the task. Explain any missing connectivity or access before changing the setup. |
 | Let a colleague use the setup (zero-account sharing) | Offer `cub agent changes --export-md diff.md` (redacted Slack/PR diff card), `cub repo starter-export --out starter.yaml` (1-file MIT starter), a 1-file `.claude/settings.json` setup PR, or copying the app to a Cloud Hub (hosted or self-hosted Helm). Never register an account or share access without the person's instruction. |
@@ -166,8 +168,8 @@ For a local preview, use the client-specific handoff above. For other requests, 
    "Production can't change without you now; staging takes your agents' changes at once."
    or "Production still logs at warn: the change to info waits for your yes."
 2. At most one command for them to run, the one `cub` printed for them (it is short:
-   `~/.confighub/mini/cub inbox approve APP-live`, or the like). Copy it as printed; never
-   rebuild it from the package's path or put `CUB_CONFIG=` before it.
+   `cub inbox approve APP-live`, or the like). Copy it as printed; never
+   rebuild it from a package path or put `CUB_CONFIG=` before it.
 3. Stop there. Do not list a refuse, rollback, pull, receipts or waiting command beside it,
    or a second way to do the same thing; `cub inbox approve` shows the change and asks before it
    does anything. Name a later step in words only when the person needs it today, such as
@@ -215,7 +217,7 @@ delivery do not come with it.
 - Read with your own key. Listing Spaces, what waits, an app's status, a Unit's data and the
   cluster's objects are reads you run yourself; hand the person only what approves or moves
   production.
-- For an app a starter connected, read the keys it set with `cub repo receipts APP --setup`
+- For an app a starter connected, read the keys it set with `cub repo status APP` (or inspect the app's Unit data)
   before you set or propose a value, and use those names: asked for fewer retries on the
   Parameter Store starter, that is `SSM_MAX_RETRIES`, not a `MAX_RETRIES` of your own. Never make
   up a key's name; if no key the starter or the app's files set fits, say so and ask.
@@ -250,7 +252,7 @@ delivery do not come with it.
   (`--print-default-config`), and (3) validate config with zero side effects (`--validate-config`) so
   ConfigHub or CI can verify changes before publishing. Add `.confighub-bundle.yaml` with
   `validate_cmd` so ConfigHub's `PostToolUse` hook auto-runs `--validate-config` after every config
-  edit, and use `confighub mini bundle` (`init`, `validate`, `build`, `inspect`, `podspec`) so the
+  edit, and use `cub bundle` (`init`, `validate`, `build`, `inspect`, `podspec`) so the
   exact same binary scales unchanged from a local file → a linked Kubernetes `ConfigMap` → a
   **Kubernetes 1.36+ immutable OCI Image Volume (`volumes[].image`)** pinned by digest (which fixes
   in-place etcd `ConfigMap` mutation on autoscaling/restarts and lifts etcd's 1 MiB ConfigMap cap

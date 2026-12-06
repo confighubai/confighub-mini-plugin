@@ -27,9 +27,9 @@ The words on this page, such as *hub*, *base* and *change order*, are explained 
 
 In Claude Code, in the folder of the app your agents work on:
 
-1. Type `/confighub:staging`. It starts a hub and gives the app a staging and a production copy of its settings, with production behind your approval. Your agent's next sessions in the folder get a key of their own, which can change staging and only propose for production. It approves nothing: where production's first settings wait for you, it ends with the one command to approve them in a terminal of your own. It reads `.env`-style settings files (`.env`, `app.env`, `.env.staging`, `.env.production`, `.env.prod`). For other files, such as Kubernetes manifests, start the hub with `bin/confighub mini get` from the Claude plugin in a terminal, then ask in your own words: *"Make changes to production wait for my approval; agents may only propose them."*
+1. Type `/confighub:staging`. It starts a Local Hub (via official `confighub/cub-server` on Apple Silicon Macs, or connects to your signed-in Cloud Hub on Linux/Intel Mac) and gives the app a staging and a production copy of its settings, with production behind your approval. Your agent's next sessions in the folder get a key of their own, which can change staging and only propose for production. It approves nothing: where production's first settings wait for you, it ends with the one command to approve them in a terminal of your own. It reads `.env`-style settings files (`.env`, `app.env`, `.env.staging`, `.env.production`, `.env.prod`). For other files, such as Kubernetes manifests, start the hub with `cub local start` (`cub plugin install confighub/cub-server && cub server local up`) in a terminal, then ask in your own words: *"Make changes to production wait for my approval; agents may only propose them."*
 2. Start a new Claude Code session in the folder. From then on, every Claude Code session there runs on the agent's own key: it can propose, and it cannot approve.
-3. Ask for changes as you always have. The agent edits the files, then proposes them. At the end of its turn you see one line: *"A change to production (APP-live) waits for your approval: … To approve it: ~/.confighub/mini/confighub-mini-VERSION-OS-ARCH/bin/cub inbox approve …"*. The command names the local hub's own `cub` by its full path, so it runs in a terminal as printed.
+3. Ask for changes as you always have. The agent edits the files, then proposes them. At the end of its turn you see one line: *"A change to production (APP-live) waits for your approval: … To approve it: cub inbox approve …"*. Run the command as printed in a terminal of your own.
 4. In a terminal, approve it: `cub inbox approve`. It shows what the change would do and asks you first. Asking stops an agent's ordinary shell, but it is not what keeps the agent out: an agent on your own sign-in could pass `--yes` or fake a terminal. What does is the key of its own from step 1, whose approval the hub refuses. Or refuse it: `cub inbox refuse --reason "why"`. This updates the approved configuration. Production uses it when its deployment path reads that revision; verify the running service as described below.
 
 You learn no command until the moment you need it. The steps below are the same, by hand.
@@ -107,7 +107,7 @@ Each `cub mini` command here is plain `cub` with the rest filled in ([which](cub
      Deployment/api/spec.replicas: 2 → 4
 
    Production keeps its current settings until you approve this change. To see the change and approve it:
-     ~/.confighub/mini/confighub-mini-VERSION-OS-ARCH/bin/cub inbox approve api-base/upload-20261112-055043-twx5
+     cub inbox approve api-base/upload-20261112-055043-twx5
    ```
 
    If the agent tries to approve its own change, or to write `api-live`, it is refused:
@@ -227,7 +227,7 @@ These are the same steps with `cub` alone, for an app you put on a shared hub wi
      --change-workflow workflows/api-live-approval --description "Four for the sale"
    ```
 
-   Its own `cub variant approve` is refused, and so is a write to `api-live`.
+   Its own `cub inbox approve` is refused, and so is a write to `api-live`.
 
 6. You read the change:
 
@@ -238,7 +238,7 @@ These are the same steps with `cub` alone, for an app you put on a shared hub wi
 7. You approve it, with a note that says why:
 
    ```bash
-   cub variant approve api-base --change-order api-base/sale-4 --note "Checked: four is right for the sale"
+   cub inbox approve api-base/sale-4 --note "Checked: four is right for the sale"
    ```
 
 8. You promote it. Until you approve, the promotion is refused.
@@ -291,7 +291,7 @@ A change to production waits for your approval: Raise the request limit to 600 f
 …
 ```
 
-The request was made with the asking agent's own key, and it covers the one value the change makes. An order that names a request the hub cannot back is marked `REFUSED`, with why, and `cub inbox approve` does not approve it. After you approve, `cub repo receipts notes-live` keeps who asked and who proposed. This works on one hub only, and only `cub mini` checks it ([limits](limits.md)).
+The request was made with the asking agent's own key, and it covers the one value the change makes. An order that names a request the hub cannot back is marked `REFUSED`, with why, and `cub inbox approve` does not approve it. After you approve, `cub repo status notes-live` (and the hub revision history) keeps who asked and who proposed. This works on one hub only, and only `cub mini` checks it ([limits](limits.md)).
 
 ## What you are told, and nothing else
 
@@ -322,7 +322,7 @@ The order of things:
 2. The person who approved it writes the approved copy out for Git, and commits it on a branch:
 
    ```bash
-   confighub mini copy api --variant live --to-dir deploy/api
+   cub local copy api --variant live --to-dir deploy/api
    ```
 
    This writes a folder for each Space, such as `deploy/api/api-live/`, and a `CHANGES.md` that says why each value is set. Argo CD or Flux deploys `deploy/api/api-live/`. The check reads all of `deploy/api`.

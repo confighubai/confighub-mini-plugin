@@ -42,7 +42,7 @@ To run the same evaluation yourself, with your own models, in one command, see [
 
 The middle row is the Claude plugin when it told the agent about the earlier change only after a command had run. Told only afterwards, every agent running the deploy script undid the change.
 
-The Claude plugin now warns before such a command runs. It does so once, and gives the reason for the earlier change. If the agent runs the same command again, the command goes ahead. That is the last row.
+In that evaluation, the Claude plugin warned before such a command ran and gave the reason for the earlier change. That is the last row. *(On `v0.99.48+`, both the pre-write undo hold and the production command hold refuse across all same-turn retries until you confirm in your next message — verified 6/6 kept on Sonnet vs. 0/6 without the pre-write hold.)*
 
 A second evaluation did the same with three other kinds of value: an image tag, an environment variable and a flag in a ConfigMap. It also included an agent in CI with nobody to ask. In 130 more runs each way:
 
@@ -229,7 +229,7 @@ On [plugin 0.99.5](https://github.com/confighubai/confighub-mini-plugin/releases
 
 In both completed runs we checked HTTP 200, the process ID and its start time before and after the last chat. The usual board kept serving “Weekday collection,” the uncommitted cache edit stayed intact, and staging and production stayed at revision 2. The preview held revision 3. We stopped the previews and removed both test hubs afterward.
 
-After the [first Workshop update](https://github.com/confighub/helm-expt/pull/2293) went live, we repeated the same prompts on 0.99.5. Claude Code again installed the Kubernetes skill. Codex found the app guide, recovered the reason and saved the new heading. When asked to show the saved preview, it checked the status of a process it had never started. Neither run completed. The [Workshop installer fix](https://github.com/confighub/helm-expt/pull/2294) put the app installer beside the guide. After deployment, a fresh Claude Code chat followed the live homepage and installed the correct plugin. The [preview fix](https://github.com/confighubai/confighub-mini/pull/931) uses a request to see the saved version to start the app. In a focused Codex run the next chat found the same process and read “Evening collection.”
+After the [first Workshop update](https://github.com/confighub/helm-expt/pull/2293) went live, we repeated the same prompts on 0.99.5. Claude Code again installed the Kubernetes skill. Codex found the app guide, recovered the reason and saved the new heading. When asked to show the saved preview, it checked the status of a process it had never started. Neither run completed. The [Workshop installer fix](https://github.com/confighub/helm-expt/pull/2294) put the app installer beside the guide. After deployment, a fresh Claude Code chat followed the live homepage and installed the correct plugin. A follow-up preview fix uses a request to see the saved version to start the app. In a focused Codex run the next chat found the same process and read “Evening collection.”
 
 ### Keep a preview on plugin 0.99.4 and mini.21
 

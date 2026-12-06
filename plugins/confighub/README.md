@@ -32,7 +32,7 @@ Every workflow is available in your terminal under 7 noun groups (*`cub mini ...
 - **`cub repo`** (*Zero → Local/Cloud*): `inventory`, `review`, `adopt`, `deliver`, `rollback`, `upload`, `set`, `status`, `drift`, `upgrade`, `starter` (propose/apply shared starters), `starter-export --out starter.yaml`, `deploy-from-hub`, `back-to-git`.
 - **`cub secret`** (*Local / Cloud Hub*): `set`, `list`, `files`, `pull`, `pull-key`.
 - **`cub inbox`** (*Local / Cloud Hub*): `cub inbox list [--card]`, `cub inbox approve BASE/ORDER`, `cub inbox refuse BASE/ORDER --reason WHY`, `cub inbox review`.
-- **`cub local`** (*Local ↔ Cloud*): `start`, `stop`, `status`, `uninstall [--delete-data]`, `connect`, `offer`, `copy`, `to-hub`, `start-from APP` (start a new app inheriting shared defaults from an existing app in the hub).
+- **`cub local`** (*Local ↔ Cloud*): `start`, `stop`, `status`, `open`, `uninstall [--delete-data]`, `shim`, `connect`, `offer`, `copy`, `to-hub` (Local Hub comes from official `confighub/cub-server` on Apple Silicon Macs; Linux/Intel Mac use Cloud Hub or a local `kind` cluster).
 
 ## Asking for an app with ConfigHub
 

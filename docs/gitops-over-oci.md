@@ -284,7 +284,7 @@ The same works with a cluster you already have and a shared hub on confighub.com
 5. After the approval, promote the change and release it, by its change order:
 
    ```bash
-   cub variant approve api-base --change-order api-base/sale-4 --note "Checked: four is right for the sale"
+   cub inbox approve api-base/sale-4 --note "Checked: four is right for the sale"
    cub variant promote api-live --change-order api-base/sale-4
    cub release publish api-live --revision ChangeOrder:api-base/sale-4
    ```

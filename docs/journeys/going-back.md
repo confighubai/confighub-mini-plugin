@@ -10,7 +10,7 @@ The words on this page, such as *hub*, *base* and *change order*, are explained 
 
 | What you added | To undo it | What stays |
 |---|---|---|
-| Agent config edits in your working folder | `confighub mini undo --dry-run`, then `confighub mini undo` | Your source-code edits stay untouched; only tracked config edits are reverted |
+| Agent config edits in your working folder | `cub agent undo --dry-run`, then `cub agent undo` | Your source-code edits stay untouched; only tracked config edits are reverted |
 | A change that waits for you | `cub inbox refuse APP-base/ORDER --reason "WHY"` | Your reason, which the agent can read |
 | A change live already has | Ask the agent to set the value back. It proposes that, and you approve it. Going back is a change like any other | Both changes, with their reasons |
 | The agent's key | `cub agent revoke APP-agent`. Its sessions lose their rights at once, those already signed in too. Then delete `.claude/settings.local.json` in the repository, or take out what the agent setup added to it | What the agent did, in the hub |
@@ -46,15 +46,15 @@ The words on this page, such as *hub*, *base* and *change order*, are explained 
 
 For an app you attached, your own `.env`, `.tfvars` or Kustomize files were never changed by the hub. A change an agent proposed went through those files first. What lives only in the hub is the reasons, the approvals, and any value set with `cub repo set`.
 
-## Remove confighub mini
+## Remove the Local Hub
 
-1. Stop the hub, keeping its data, so that `/confighub:staging`, typed in a connected app's folder, can start it again later:
+1. Stop the Local Hub, keeping its data in `~/.confighub/local`, so that `/confighub:staging` or `cub local start` can start it again later:
 
    ```bash
    cub local stop
    ```
 
-2. Or remove the hub and its data:
+2. Or remove the Local Hub and its data in `~/.confighub/local`:
 
    ```bash
    cub local uninstall --delete-data
@@ -62,17 +62,19 @@ For an app you attached, your own `.env`, `.tfvars` or Kustomize files were neve
 
    Without `--delete-data`, it refuses and says what would be lost. A hub holds the record of someone's choices.
 
-3. Delete `.confighub-app` from each app's repository.
+3. Delete `.confighub-app` (and `.claude/settings.local.json`, if `/confighub:staging` created it) from each app's repository.
 
-## Complete wipe (plugin + marketplace + all `~/.confighub` files)
+## Complete wipe (plugin + Local Hub + repo settings + local records)
 
-To remove every ConfigHub binary, marketplace clone, local signing key, log, and journal file from your machine (export any apps you want to keep with `cub local copy APP --to-dir DIR` first):
+To remove every ConfigHub component, repo sandbox file, Local Hub data directory (`~/.confighub/local`), and local record from your machine (export any apps you want to keep with `cub local copy APP --to-dir DIR` first):
 
 ```sh
+rm -f .claude/settings.local.json   # in any repo where /confighub:staging created it
+cub local uninstall --delete-data   # if Local Hub (~/.confighub/local) was installed
 claude plugin uninstall confighub@confighub
 claude plugin marketplace remove confighub
-cub local uninstall --delete-data   # if the local hub was installed
-rm -rf ~/.confighub                # WARNING: deletes all local records, keys, and cached binaries
+rm -rf ~/.confighub/agent-changes   # wipes local plugin records immediately
+# Optional: rm -rf ~/.confighub     # WARNING: also deletes keys and cached binaries
 ```
 
 ## Leave your organization's ConfigHub

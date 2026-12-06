@@ -25,7 +25,7 @@ An agent in a fresh checkout has no record of its own. When it reads a file that
 
 ## The stop across sandboxes
 
-The Claude plugin stops a deploy that would undo an earlier agent's change, once, and gives the reason ([the stop](how-it-works.md#the-stop-before-a-deploy-that-would-undo-a-change)). This works in a new sandbox with an empty configuration too. The records in the repository are enough to hold the agent back, with the reason the earlier sandbox gave.
+The Claude plugin refuses an edit or deploy that would silently undo an earlier agent's recorded change, quoting the earlier reason and holding same-turn retries ([the pre-write undo hold](how-it-works.md#the-pre-write-undo-hold-before-an-edit-or-deploy-silently-undoes-a-change)). This works in a new sandbox with an empty configuration too. The records in the repository are enough to hold the agent back, with the reason the earlier sandbox gave.
 
 For this, turn on `CUB_MINI_ASK_REASONS=1` with `CUB_MINI_RECORD_IN_REPO=1`. This is because a record kept in the repository has reasons, and never requests.
 
@@ -55,10 +55,10 @@ It works from GitHub against a shared hub on confighub.com. For example, the age
 
 For local `nono` containers, Daytona sandboxes, Google AX cloud agents, Unikraft microVMs, or CI test runners where live production credentials must never enter the environment:
 
-- Declare typed connections in `.confighub/connections.yaml` (`env://VAR`, `1password://vault/item`, `vault://path#field`, or host-only `host://...`) and pass `--mode test` or `--env sandbox|staging`: `confighub mini exec --app shop --mode test --connections .confighub/connections.yaml --capture -- CMD` (or the equivalent `confighub env exec ...`).
+- Declare typed connections in `.confighub/connections.yaml` (`env://VAR`, `1password://vault/item`, `vault://path#field`, or host-only `host://...`) and pass `--mode test` or `--env sandbox|staging`: `cub env exec --app shop --mode test --connections .confighub/connections.yaml --capture -- CMD` (or `confighub env exec ...` using the bundled binary).
 - When attached to a hub via `.confighub-app`, `mini exec` pulls approved staging settings (`<app>-staging` falling back to `<app>-base`) into the sandbox process at boot before resolving typed connections (pass `--no-pull` to skip or `--pull` to require it).
 - Any resolved credential starting with `sk_live_`, `rk_live_`, `pk_live_`, or pointing at `mode: prod`, fails before the child process boots.
-- With `--capture` (including on `SIGTERM` / `SIGINT` preemption) or persistent-shell mode (`eval "$(confighub env shell --app shop --mode test --capture-on-exit)"`), tuned non-secret changes survive sandbox teardown: they propose into `cub inbox list --card` when attached, or save locally in `~/.confighub` (`confighub mini exec --list`). See the [nono + Daytona safe sandbox guide](../examples/walkthroughs/tool-nono-daytona.md).
+- With `--capture` (including on `SIGTERM` / `SIGINT` preemption) or persistent-shell mode (`eval "$(cub env shell --app shop --mode test --capture-on-exit)"`), tuned non-secret changes survive sandbox teardown: they propose into `cub inbox list --card` when attached, or save locally in `~/.confighub` (`cub env exec --list`). See the [nono + Daytona safe sandbox guide](../examples/walkthroughs/tool-nono-daytona.md).
 
 ### Partner runtime templates
 

@@ -73,8 +73,8 @@ A hub can also start without your asking, to keep the settings files of an app a
 works on (`.env`, `.env.staging`, `.env.production`) as a staging and a production copy.
 This is off until you say yes to one question at setup.
 
-**The question.** The first time you set up the local hub in a terminal, with
-`bin/confighub mini get` from the Claude plugin, `cub local start` or
+**The question.** The first time you set up the Local Hub in a terminal, with
+`cub local start` (`cub plugin install confighub/cub-server && cub server local up`) or
 `cub agent require-approval --agent`, it asks:
 
 ```
@@ -89,7 +89,7 @@ stays off. Where nobody can answer, setup prints this line instead, once in a se
 machine where `cub` is not yet on your `PATH`:
 
 ```
-ConfigHub: one setting only you can turn on. With it on, when an agent works in a folder that holds an app's settings files, a hub (a ConfigHub server on this machine) starts by itself and keeps those settings. It is off. To turn it on, run this in your own terminal: ~/.confighub/mini/confighub-mini-VERSION-OS-ARCH/bin/cub local start --arrival yes. To keep it off and stop this line, run it with --arrival no instead.
+ConfigHub: one setting only you can turn on. With it on, when an agent works in a folder that holds an app's settings files, a hub (a ConfigHub server on this machine) starts by itself and keeps those settings. It is off. To turn it on, run this in your own terminal: cub local start --arrival yes. To keep it off and stop this line, run it with --arrival no instead.
 ```
 
 **After a yes.** When an agent works in a Git project folder that holds one of those

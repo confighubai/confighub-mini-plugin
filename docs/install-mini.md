@@ -9,8 +9,13 @@ Local Hub server installation is provided by the official **[`confighub/cub-serv
 | Component | Source | License |
 |---|---|---|
 | **Zero-Hub plugin (Claude Code · Codex · Antigravity)** (`v0.99.48`) | [`confighubai/confighub-mini-plugin/releases`](https://github.com/confighubai/confighub-mini-plugin/releases) (~4.8 MB gzipped, macOS & Linux, zero server) | MIT |
-| **Official Local Hub installer** (`cub-server v0.5.1+`) | `cub plugin install confighub/cub-server` ([`confighub/cub-server`](https://github.com/confighub/cub-server); Apple Silicon macOS, ~125 MB total, loopback `127.0.0.1`) | Plugin: MIT · ConfigHub server: [Evaluation License](https://github.com/confighub/cub-server/blob/main/EVALUATION-LICENSE.txt) |
+| **Official Local Hub installer** (`cub-server v0.5.1+`) | `cub plugin install confighub/cub-server` ([`confighub/cub-server`](https://github.com/confighub/cub-server); Apple Silicon Macs only, ~125 MB download / ~490 MB on disk after first start including download cache, loopback `127.0.0.1`, stored in `~/.confighub/local`) | Plugin: MIT · ConfigHub server: [Evaluation License](https://github.com/confighub/cub-server/blob/main/EVALUATION-LICENSE.txt) (free for local development and evaluation; not for production hosting; full terms shown on install) |
 | **Full `cub` CLI** | `v0.11` or later ([`docs.confighub.com`](https://docs.confighub.com)) | MIT |
+
+## Using Zero Hub without installing `cub`
+
+- **In Zero Hub (plugin-only):** Use the 6 Claude slash commands (`/confighub:why`, `/confighub:changes`, `/confighub:help`, `/confighub:inventory`, `/confighub:staging`, `/confighub:to-hub`) — no separate `cub` install needed.
+- **Running CLI commands directly in your terminal:** Either install the full `cub` CLI (`v0.11+`, see [docs.confighub.com](https://docs.confighub.com)) **or** run the plugin's bundled `confighub` binary directly (or link it onto your `PATH` with `confighub local shim`).
 
 **Which commands need a hub vs. Zero Hub (plugin alone):**
 - **Zero Hub (plugin alone — offline, zero server, zero account):** `cub env share|join|exec`, `cub bundle init|validate|build|inspect|podspec`, `cub agent why|changes|lock|undo|halt|card`, `cub repo inventory|review|drift|starter-export`.
@@ -18,8 +23,8 @@ Local Hub server installation is provided by the official **[`confighub/cub-serv
 
 ## What you are installing
 
-- **On Apple Silicon macOS (no Docker, no Kubernetes):** `cub server local up` (`v0.5.1+`) downloads the official ConfigHub server, Web UI, and PostgreSQL (~125 MB total: 59 MB server + 4 MB UI + 62 MB Postgres) into `~/.confighub/local`, binds loopback-only (`127.0.0.1` via `CONFIGHUB_LISTEN_ADDRESS`), runs migrations, starts all three as ordinary local processes, and signs `cub` in automatically. Use of the ConfigHub server is governed by the [ConfigHub Evaluation License Agreement](https://github.com/confighub/cub-server/blob/main/EVALUATION-LICENSE.txt) saved at `~/.confighub/local/EVALUATION-LICENSE.txt`.
-- **On Linux, Intel macOS, or Kubernetes:** use a **Cloud Hub** (`hub.confighub.com`) or run `cub server install -i` (from the same `confighub/cub-server` plugin) to deploy ConfigHub into an existing cluster or a local `kind` cluster.
+- **On Apple Silicon Macs only (no Docker, no Kubernetes):** `cub server local up` (`v0.5.1+`, or `/confighub:staging` / `cub local start`) downloads the official ConfigHub server, Web UI, and PostgreSQL (**~125 MB download; ~490 MB on disk after first start including download cache**) into `~/.confighub/local`, binds loopback-only (`127.0.0.1` via `CONFIGHUB_LISTEN_ADDRESS`), runs migrations, starts all three as ordinary local processes, and signs `cub` in automatically. Use of the ConfigHub server is governed by the [ConfigHub Evaluation License Agreement](https://github.com/confighub/cub-server/blob/main/EVALUATION-LICENSE.txt) (free for local development and evaluation; not for production hosting; full terms shown on install and saved at `~/.confighub/local/EVALUATION-LICENSE.txt`).
+- **On Linux, Intel Macs, or Kubernetes:** use **Cloud Hub** (`cub auth login` against [hub.confighub.com](https://hub.confighub.com)) or deploy into a local `kind` cluster / existing Kubernetes cluster with `cub server install -i` (from the same `confighub/cub-server` plugin).
 - **Or skip Local Hub completely:** sign up at [hub.confighub.com](https://hub.confighub.com) and run `cub auth login` for a Cloud Hub (Cloud / Hosted).
 
 ## Install in one step, from Claude Code
@@ -61,7 +66,7 @@ cub plugin install confighub/cub-server
 cub server install -i
 ```
 
-## Move to a newer confighub mini
+## Upgrade the Local Hub or plugin
 
 To upgrade the `cub-server` plugin and move your Local Hub instance to the newest ConfigHub release:
 
@@ -86,7 +91,12 @@ cub server local down
 # or: cub local stop
 ```
 
-To delete all local data, stop the instance and remove `~/.confighub/local`.
+To delete all local data, stop the instance and remove `~/.confighub/local`:
+
+```bash
+cub local uninstall --delete-data
+# (delegates to: cub server local down --purge)
+```
 
 ## In a container or a CI job
 

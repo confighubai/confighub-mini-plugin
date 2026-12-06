@@ -27,9 +27,7 @@ sections 1 to 3 for such an app. Do not give the person `cub local start`,
 cub repo adopt APP-FOLDER --kube-context CONTEXT --source NAME --agent APP-agent --attach CLUSTER
 ```
 
-The program in each line you hand the person is `cub`, or `~/.confighub/mini/cub` when
-the commands print that; copy a printed line as it is. Never write a package's `cub` by its
-full path in a line for the person.
+The program in each line you hand the person is `cub` (copy the exact printed line as it is). Never write an internal cache path in a line for the person.
 
 `NAME` is the Argo CD Application or Flux Kustomization that deploys the app, and `CLUSTER`
 is the name the cluster gets in the hub. What this one line does for the person:
@@ -46,12 +44,9 @@ is the name the cluster gets in the hub. What this one line does for the person:
   session in the folder runs as the agent.
 
 Its last line is the person's approval, `cub repo deploy-from-hub ... --change-order
-APP-live/connect --approve`. It shows the person what it would move and asks yes or no. On a
+APP-live/connect` (confirming approval at the prompt). It shows the person what it would move and asks yes or no. On a
 yes it approves the order and moves delivery to the hub, with the same pods running. Give
-the person these two lines and no other. If `cub` is not on the person's PATH yet, because
-only the plugin is installed, give the adopt line with the plugin's program in place of
-`cub` (see section 1); it installs confighub mini first, and its last line names the
-person's `cub` in full.
+the person these two lines and no other. If `cub` is not on the person's PATH yet, tell them to install `cub` (`v0.11+`, https://docs.confighub.com) or link the bundled `confighub` binary with `confighub local shim`.
 
 The way back to Git is one line, which the approval prints and `cub local status APP` prints
 again: `cub repo back-to-git APP --variant live --repo CHECKOUT --kube-context CONTEXT --push`.
@@ -125,35 +120,18 @@ the installed program's absolute path.
 
 Inspect the current cub context and `.confighub-app` before choosing a target. A reachable
 hub is not necessarily the hub for this app. Use an explicitly chosen context; do not
-redirect writes to another hub when a command fails. If no suitable hub answers, explain
-the local download (about 60 MB) and two local processes. Start it only if the person
-already asked for ConfigHub, or accepted this setup. Then run:
-
-```
-"${PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}/bin/confighub" mini get
-```
+redirect writes to another hub when a command fails. If no suitable hub answers:
+- On **Apple Silicon Macs**, explain the Local Hub download via official `confighub/cub-server` (~125 MB download; ~490 MB on disk after first start in `~/.confighub/local`, Evaluation License, loopback `127.0.0.1`). Start it only if the person already asked for ConfigHub, or accepted this setup:
+  ```
+  cub local start
+  # (delegates to: cub plugin install confighub/cub-server && cub server local up)
+  ```
+- On **Linux or Intel Macs**, guide the person to connect to a **Cloud Hub** (`cub auth login`) or deploy into a local `kind` cluster (`cub plugin install confighub/cub-server && cub server install -i`).
 
 Claude Code sets `CLAUDE_PLUGIN_ROOT` for the plugin's hooks and commands only, so it is empty in a
-shell you run yourself. There, the plugin gives each session its program by its full path, as
-`CONFIGHUB_PLUGIN_PROGRAM`: run `"$CONFIGHUB_PLUGIN_PROGRAM" mini get`. Do not search
-`~/.claude` for it. In a line for the person, write out the path it holds
-(`echo "$CONFIGHUB_PLUGIN_PROGRAM"` shows it), since their terminal does not have it.
-
-For Codex hook-only setup, use `${CODEX_HOME:-$HOME/.codex}/confighub/bin/confighub mini get`
-instead. A restricted agent with an existing app must use its configured hub, not install another.
-On macOS a trusted Codex hook starts the first local hub when the person explicitly
-asks to build an app using ConfigHub. Use the cub path it gives you. If the hook could
-not start it and `mini get` reports denied shared memory, give the person the exact
-`mini get` command for their terminal. Continue with the app's existing hub.
-
-It downloads confighub mini (about 60 MB), starts a hub on this machine and signs `cub` in to
-it, in under a minute. Its last lines name its `cub` by its full path. In each later command,
-use that path, or put its folder first on the PATH in that command:
-`${CUB_CONFIG:-$HOME/.confighub}/mini/confighub-mini-<version>-<os>-<arch>/bin/cub`.
-Do not give the person a PATH line: a new session in the app's folder finds `cub` by itself,
-and each command printed for the person names its `cub` in full.
-Do not run `cub auth login`, and do not send the person to hub.confighub.com. Run it again
-after a restart to start the hub again.
+shell you run yourself. There, the plugin gives each session its bundled program by its full path, as
+`CONFIGHUB_PLUGIN_PROGRAM` (do not search `~/.claude` for it). In Codex hook-only setup, the bundled binary is `${CODEX_HOME:-$HOME/.codex}/confighub/bin/confighub`. A restricted agent with an existing app must use its configured hub, not install another.
+Once `cub local start` finishes on Apple Silicon Mac, the Local Hub runs on `127.0.0.1` and `cub` is signed in automatically. Run `cub local start` again after a reboot to restart it.
 
 ## 2. Make the app's copies
 
@@ -219,8 +197,7 @@ changes next (`cub repo upgrade APP-base/app`). Use it whenever the person asks 
 app "like" one that is here, or with "the same setup"; `cub space list` shows which apps are.
 
 Start the second app in its own folder. Check the current session's identity
-with `~/.confighub/mini/cub context get` from that folder if the local hub is
-already installed and cub is missing from PATH. Use the selected configuration. Do not set
+with `cub context get` from that folder. Use the selected configuration. Do not set
 the source app's proposal key for the new folder or mistake a read you made with
 it for the current session's identity. If your local setup session can adopt,
 do it yourself. Put only the new app's own settings in its files. Leave
@@ -292,8 +269,7 @@ cub repo upload APP-FOLDER --component APP --change-desc "WHY"        # the file
 cub inbox list                                                      # what waits, and the approve command
 ```
 
-The person approves in a terminal with `cub inbox approve APP-base/ORDER`, which `cub mini
-waiting` prints. Never run `cub inbox approve` yourself, and never ask for the right to write
+The person approves in a terminal with `cub inbox approve APP-base/ORDER`, which `cub inbox list` prints, and delivers to live hosts with `cub repo deliver`. Never run `cub inbox approve` yourself, and never ask for the right to write
 `APP-live`.
 
 To undo a change production already took: `cub repo rollback APP-live --change-order

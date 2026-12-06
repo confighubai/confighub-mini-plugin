@@ -1,6 +1,6 @@
 # Try the plugin on its own (changing env & config settings safely)
 
-No need to worry about fiddly `.env` files, mystery settings, or agents accidentally breaking things. The plugin runs offline on your machine—zero servers, zero accounts—so every chat remembers *why* a setting changed, earlier edits stay intact, direct production writes wait for your yes, and `confighub mini undo` makes it easy to go back. When you’re ready to deploy to any service easily (Vercel, Fly, Heroku, Unikraft, or Kubernetes), add `/confighub:staging` anytime.
+No need to worry about fiddly `.env` files, mystery settings, or agents accidentally breaking things. The plugin runs offline on your machine—zero servers, zero accounts—so every chat remembers *why* a setting changed, earlier edits stay intact, direct production env commands wait for your yes across same-turn retries, and `cub agent undo` makes it easy to go back. When you’re ready to deploy to any service easily (Vercel, Fly, Heroku, Unikraft, or Kubernetes), add `/confighub:staging` anytime.
 
 Already in your own app? Ask **“What does ConfigHub remember about a setting we changed here, and why?”** If your local record is empty, make one change with a reason. Starting from an empty folder? [Build & deploy your first app](journeys/new-app.md) · [Bring your own app](journeys/existing-app.md) · [Learn step by step](learn.md).
 
@@ -46,7 +46,7 @@ Even though nobody made a Git commit, the fresh session recovers both the previo
 
 You can also inspect the record directly:
 - **In Claude Code:** type `/confighub:why cache`
-- **In Terminal (Codex):** run `~/.codex/confighub/bin/confighub mini changes`
+- **In Terminal (Codex):** run `~/.codex/confighub/bin/confighub agent changes`
 
 ```text
 cache: true in app-config.json
@@ -80,9 +80,9 @@ Codex can recover the same history. Its hooks record `apply_patch` edits **after
 <details>
 <summary><strong>Personal field locks, config-only undo, status card &amp; redacted diff export</strong></summary>
 
-- **Lock a critical key locally:** `confighub mini lock STRIPE_MODE --reason "Keep test mode"` makes `PreToolUse` refuse agent overwrites until you run `confighub mini lock --unlock STRIPE_MODE`. Check active locks and recent reasons anytime with `confighub mini card`.
-- **Undo only config edits cleanly:** `confighub mini undo --dry-run` previews reverting tracked settings recorded by the plugin without touching source code (`confighub mini undo` applies it).
-- **Share a redacted diff report:** `confighub mini changes --export-html diff.html` or `--export-md diff.md` writes a standalone secret-redacted diff summary (or `--upload-diff URL` on a server supporting `/v1/diffs`).
+- **Lock a critical key locally:** `cub agent lock STRIPE_MODE --reason "Keep test mode"` makes `PreToolUse` refuse agent overwrites until you run `cub agent lock --unlock STRIPE_MODE`. Check active locks and recent reasons anytime with `cub agent card`.
+- **Undo only config edits cleanly:** `cub agent undo --dry-run` previews reverting tracked settings recorded by the plugin without touching source code (`cub agent undo` applies it).
+- **Share a redacted diff report:** `cub agent changes --export-html diff.html` or `--export-md diff.md` writes a standalone secret-redacted diff summary (or `--upload-diff URL` on a server supporting `/v1/diffs`).
 </details>
 
 <details>
