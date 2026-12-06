@@ -2,7 +2,7 @@
 
 **Stop coding agents from silently undoing each other's config.**
 
-Git tracks code. ConfigHub tracks configuration and why it changed — offline ~20 ms hooks for Claude Code, Codex CLI, and Google Antigravity (`v0.99.52`, MIT, ~7 MB, zero servers, zero accounts), scaling to a shared Cloud Hub or optional local hub when an agent proposes and you approve.
+Git tracks code. ConfigHub tracks configuration and why it changed — offline ~20 ms hooks for Claude Code, Codex CLI, and Google Antigravity (`v0.99.53`, MIT, ~7 MB, zero servers, zero accounts), scaling to a shared Cloud Hub or optional local hub when an agent proposes and you approve.
 
 ```text
 # Session 1
