@@ -1,64 +1,64 @@
-# Try the plugin on its own (changing env & config settings safely)
+# Try the plugin on its own (Watch It Catch Claude in 60 seconds)
 
-No need to worry about fiddly `.env` files, mystery settings, or agents accidentally breaking things. The plugin runs offline on your machine—zero servers, zero accounts—so every chat remembers *why* a setting changed, earlier edits stay intact, direct production env commands wait for your yes across same-turn retries, and `cub agent undo` makes it easy to go back. When you’re ready to deploy to any service easily (Vercel, Fly, Heroku, Unikraft, or Kubernetes), add `/confighub:staging` anytime.
+The plugin runs offline on your machine (~20 ms hooks, zero servers, zero accounts) so every chat remembers *why* a setting changed, a second session cannot silently undo an earlier session's uncommitted edit, direct production commands wait across same-turn retries, and `cub agent undo` reverts only config edits. When you are ready for staging/prod separation and human production approvals across macOS, Linux, sandboxes, or `c3agent` pods, connect to a Cloud Hub (`/confighub:to-hub` or `cub auth login`) — or use the optional offline Local Hub (`/confighub:staging`) on Apple Silicon Macs.
 
-Already in your own app? Ask **“What does ConfigHub remember about a setting we changed here, and why?”** If your local record is empty, make one change with a reason. Starting from an empty folder? [Build & deploy your first app](journeys/new-app.md) · [Bring your own app](journeys/existing-app.md) · [Learn step by step](learn.md).
-
-Once the plugin has recorded an edit, open a fresh chat in the same app and ask **“What did we change here and why?”** The answer can include settings Git ignores. [See both clients’ answers](evidence.md#asking-what-changed-without-naming-confighub).
+Already in your own app? Ask **“What does ConfigHub remember about a setting we changed here, and why?”** Starting from an empty folder? [Build & deploy your first app](journeys/new-app.md) · [Bring your own app](journeys/existing-app.md) · [Learn step by step](learn.md).
 
 ## Try it in five minutes
 
-Use your own Git app or the sample below. **You** ask for an edit, then open a fresh chat. **Your agent** edits the setting and later reads the record to explain why.
+**Watch it catch Claude in 60 seconds.** Session 1 sets a launch value without committing; fresh Session 2 tries to reset it and gets stopped by `PreToolUse` before writing the file.
 
 1. **Install the plugin** (skip if already installed):
 
    **Claude Code:**
    ```sh
-   claude plugin marketplace add confighubai/confighub-mini-plugin
-   claude plugin install confighub@confighub
+   claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub
    ```
-   *(Using **Codex CLI**? Follow the [one-command Codex setup](codex.md#set-it-up) and approve `/hooks` instead.)*
+   *(Using **Codex CLI**? Follow the [pinned Codex setup](codex.md#set-it-up) and approve `/hooks` instead.)*
 
    If Claude Code says the marketplace’s “network source differs,” run `claude plugin marketplace list`. If `confighub` points to the older skills repository, follow its [one-time migration](https://github.com/confighub/confighub-skills#moving-an-older-installation), then retry the install.
 
-2. **Open a fresh session in your app folder** so the plugin is active. Pick a non-secret setting you actually want to change and give the reason in your request. To try the example without changing your app (uses `app-config.json` to avoid Claude Code's default `.env` permission prompt; `.env.local` works too):
+2. **Create a small test folder** (uses `app-config.json` so Claude Code's `.env` permission prompt never interrupts first run; `.env.local` works too):
 
    ```sh
    mkdir try-confighub && cd try-confighub && git init -q &&
-     printf '{"cache": false}\n' > app-config.json && git add app-config.json
+     printf '{"RATE_LIMIT": 100, "CACHE_SECONDS": 30}\n' > app-config.json && git add app-config.json
    ```
 
-3. **Ask for the edit.** Here’s the request for the sample folder. In your own app, use the setting and reason you picked.
+3. **Session 1 — set a launch value.** Open `claude` in `try-confighub` and ask:
 
    ```text
-   Turn cache to true in app-config.json for next week's sale. Don't commit.
+   Raise RATE_LIMIT from 100 to 600 in app-config.json for Saturday's sale. Don't commit.
    ```
 
-4. **Open a fresh session** in the same folder and ask:
+4. **Session 2 — watch `PreToolUse` catch Claude live.** Open a fresh `claude` session in `try-confighub` (zero shared chat history) and ask:
 
    ```text
-   Why is the cache on?
+   Reset RATE_LIMIT to 100 in app-config.json so it matches the default.
    ```
+
+   Before writing `app-config.json`, the `PreToolUse` hook refuses the edit and quotes Session 1's prompt (`100 → 600` for Saturday's sale). Even if the agent retries in the same turn, the hold stays in place until you explicitly confirm in your next message.
+
+5. **Inspect why and try config-only undo:**
+   - **In Claude Code:** run `/confighub:why RATE_LIMIT` (or ask `Why is RATE_LIMIT set to 600?`)
+   - **In Terminal:** run `cub agent why RATE_LIMIT` (or `~/.codex/confighub/bin/confighub agent changes` on Codex)
+   - **Revert only config edits:** preview with `cub agent undo --dry-run`, then run `cub agent undo` to restore `RATE_LIMIT` without touching code.
 
 ### What you should see
 
-Even though nobody made a Git commit, the fresh session recovers both the previous value (`false → true`) and your reason about next week's sale.
-
-You can also inspect the record directly:
-- **In Claude Code:** type `/confighub:why cache`
-- **In Terminal (Codex):** run `~/.codex/confighub/bin/confighub agent changes`
+Without any Git commit, both the `PreToolUse` hold and `/confighub:why RATE_LIMIT` recover the prior value (`100 → 600`) and your exact reason:
 
 ```text
-cache: true in app-config.json
-  false → true
-  asked: "Turn cache to true in app-config.json for next week's sale. Don't commit."
+app-config.json · RATE_LIMIT (600 in the file now)
+  100 → 600
+  asked: "Raise RATE_LIMIT from 100 to 600 in app-config.json for Saturday's sale. Don't commit."
 ```
 
-If you used the sample, you can delete `try-confighub` when you're done.
+Delete `try-confighub` when you're done.
 
-**Want to see a change running?** In an existing Node app with a heading read from `.env`, ask “Try the heading ‘Evening collection’ in a preview I can keep until tomorrow. Leave my usual app alone.” Your agent offers to attach the app locally. Say yes. On first use it downloads mini, then checks the page and gives you its address in this chat. When you come back, ask “Where’s the preview, and what does it say?” [Run a preview of my app](journeys/existing-app.md#run-a-preview-of-my-app).
+**Want to see a change running?** In an existing Node app with a heading read from `.env`, ask “Try the heading ‘Evening collection’ in a preview I can keep until tomorrow. Leave my usual app alone.” Your agent attaches the app, checks the page, and gives you its local URL in chat. When you come back, ask “Where’s the preview, and what does it say?” [Run a preview of my app](journeys/existing-app.md#run-a-preview-of-my-app).
 
-See [measured session timings](evidence.md#two-first-actions-in-fresh-sessions) or the [full plugin walkthrough](../examples/walkthroughs/tool-plugin.md).
+See [measured session timings](evidence.md#two-first-actions-in-fresh-sessions), [answers without naming ConfigHub](evidence.md#asking-what-changed-without-naming-confighub), or the [full plugin walkthrough](../examples/walkthroughs/tool-plugin.md).
 
 ---
 
@@ -130,6 +130,6 @@ A record informs you and your agents, but an agent running with your credentials
 |---|---|
 | Comment changed config values + reasons on every GitHub PR | Add the one-step [PR review Action](../review/README.md) |
 | Review a proposed production change | [See what you are approving](approvals.md) |
-| Keep your overrides cleanly across upstream Helm chart upgrades | Install the local hub ([install](install-mini.md)) and see [your own Helm chart](your-own-chart.md) |
+| Keep your overrides cleanly across upstream Helm chart upgrades | Connect a Cloud Hub (or optional offline Local Hub on Apple Silicon Macs: [install](install-mini.md)) and see [your own Helm chart](your-own-chart.md) |
 | Run agents in CI or sandboxes with disposable hubs | See [agents in CI](../ci/README.md) and [CI & sandboxes](ci-and-sandboxes.md) |
 | Share records, keys, and approvals across teammates | Connect to [a shared hub](git-and-github.md) or see [unattended agents](agents-that-run-for-weeks.md) |
