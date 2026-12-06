@@ -104,12 +104,14 @@ An agent in Claude Code with the plugin also has its skill, [app-with-confighub]
 - [Going back](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/docs/journeys/going-back.md): Exporting plain files and uninstalling each component
 - [For a security review (plugin)](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/docs/security.md): Plugin read/write/network scope and opt-out settings
 - [For a security review (hub)](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/docs/security-hub.md): Hub network surface, Postgres storage, redaction, teardown
+- [Intent record & OSC 7501 spec](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/docs/intent-record-spec.md): Open JSONL, `--json` envelope, in-toto/DSSE, and OSC 7501 wire formats
 - [Self-hosting the hub in Kubernetes (Helm)](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/docs/self-hosted-helm.md): Packaged Helm chart with OIDC SSO, PVC, and `helm upgrade`
 - [Limits](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/docs/limits.md): What the plugin and local hub do not do yet
 
 ## More tools, setups & testing
 
 - [Codex](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/docs/codex.md): One-command setup for Codex CLI
+- [Rex & OSC 7501 terminals](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/docs/rex.md): Live hold badges and mobile alerts in Rex, Ghostty, Kitty, and Zellij
 - [CI and sandboxes](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/docs/ci-and-sandboxes.md): Keeping agent records after disposable sandboxes exit
 - [Agents in CI](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/ci/README.md): GitHub Actions workflows for coding agents
 - [Git and GitHub](https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/docs/git-and-github.md): In-repo records, `--commit-summary`, `--share-setup`, hub beside Git
