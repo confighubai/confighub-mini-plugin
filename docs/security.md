@@ -158,7 +158,7 @@ Redaction is pattern-based (`internal/journal/values.go` and `scrub.go`): any va
 
 ## Team rollout: pinning versions and enforcing off switches
 
-For a team or enterprise rollout in Claude Code, set `"CUB_MINI_MODE": "team"` (or any individual switches above) centrally via your organization's managed Claude Code `env` settings or shell profile, and pin a specific release tag (such as `v0.99.50`, or the rolling `stable` tag) of `confighub-mini-plugin` as your internal marketplace source.
+For a team or enterprise rollout in Claude Code, set `"CUB_MINI_MODE": "team"` (or any individual switches above) centrally via your organization's managed Claude Code `env` settings or shell profile, and pin a specific release tag (such as `v0.99.51`, or the rolling `stable` tag) of `confighub-mini-plugin` as your internal marketplace source.
 
 ## Complete uninstall (plugin + Local Hub + local records)
 

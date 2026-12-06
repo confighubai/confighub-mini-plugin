@@ -9,7 +9,7 @@ The walkthrough [the `cub mini` commands](../examples/walkthroughs/tool-cub-mini
 ### In Zero Hub (plugin-only) vs. terminal CLI
 
 - **In Zero Hub (plugin-only):** Use the 6 Claude slash commands (`/confighub:why`, `/confighub:changes`, `/confighub:help`, `/confighub:inventory`, `/confighub:staging`, `/confighub:to-hub`) — no separate `cub` install needed.
-- **In your terminal:** Either install the full `cub` CLI (`v0.11+`, see [docs.confighub.com](https://docs.confighub.com)) **or** run the plugin's bundled `confighub` binary directly (or link it with `confighub local shim`).
+- **In your terminal:** Install the real, up-to-date `cub` CLI (`v0.11+`, `curl -fsSL https://hub.confighub.com/cub/install.sh | sh` — see [docs.confighub.com](https://docs.confighub.com)); when you first run a hub or `cub secret` command interactively, the plugin also prompts `Install ConfigHub open source tools? [y/N]` to install `cub` plus `confighub/cub-server` and `confighub/cub-secret` progressively and register itself with `cub`.
 
 ### Which CLI does what?
 
