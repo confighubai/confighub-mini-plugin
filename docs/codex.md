@@ -13,6 +13,8 @@ Codex runs hooks configured in its own settings directory rather than plugin-bun
 
 2. **Approve hooks once in Codex CLI:** open `codex`, run `/hooks`, review and approve the ConfigHub hooks, then start a **fresh `codex` session** in your project folder.
 
+> **Using Zero-Hub CLI commands without installing `cub`:** `agent setup` installs the Zero-Hub binary at `~/.codex/confighub/bin/confighub` (and your clone has it at `$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub`). If `cub` is not installed on your `PATH` yet, invoke Zero-Hub commands directly via `~/.codex/confighub/bin/confighub` (for example `~/.codex/confighub/bin/confighub agent why KEY`, `agent changes`, `agent lock`, `agent undo`, or `repo inventory`) so you never hit `command not found: cub`. When you are ready for a **Cloud Hub** (`hub.confighub.com` or self-hosted Helm—universal across macOS, Linux, sandboxes, and `c3agent` pods) or the optional offline **Local Hub** (`confighub/cub-server` on Apple Silicon Macs), install `cub` v0.11+ (`curl -fsSL https://hub.confighub.com/cub/install.sh | sh`).
+
 **What to try first:**
 - **In your app:** Ask “What does ConfigHub remember about a setting we changed here, and why?” If your record is empty, the five-minute example gives you your first edit.
 - **In an empty folder:** [Try one setting in five minutes](../README.md#try-one-setting-5-minutes-stay-inside-claude) or [build your first app below](#try-a-change-and-start-a-second-app).
@@ -61,10 +63,11 @@ See [normal app workflow behavior](agent-workflow.md) and the [client capability
 
 ## Read the record
 
-Inspect what Codex sessions changed and why from your Terminal inside any project folder (`agent setup` places the CLI at `~/.codex/confighub/bin/confighub`):
+Inspect what Codex sessions changed and why from your Terminal inside any project folder—no separate `cub` install needed (`agent setup` places the binary at `~/.codex/confighub/bin/confighub`, or use `$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub` directly):
 
 ```sh
 ~/.codex/confighub/bin/confighub agent changes
+~/.codex/confighub/bin/confighub agent why SETTING_NAME
 ```
 
 For `.env` files, this compares before/after values and shows the prompt behind each edit—even when the repo has no Git commits or Codex edited the file via Python.

@@ -7,7 +7,7 @@ budget_seconds: 180
 -->
 # Durable Config & Cloud Hub Gateway Fencing for Google AX Sandboxes
 
-[Google AX (`google/ax`)](https://github.com/google/ax) runs autonomous coding agents inside sandboxed `Workspace` pods with snapshot/suspend/resume/fork and an egress-fencing `Gateway`. ConfigHub plugs underneath AX with zero forks to `google/ax` across four progressive layers: pre-warm the ~4.8 MB MIT Zero-Hub Linux plugin during `Workspace.spec.setup` so snapshots keep hooks across `ax suspend` → `ax resume`, keep live secrets off `/workspace` via `Gateway` header injection to a Cloud/VPC Hub, capture diffs on teardown via `cub env exec --mode test --capture`, and govern `ax.io/v1alpha1` manifests themselves as a ConfigHub Component.
+[Google AX (`google/ax`)](https://github.com/google/ax) runs autonomous coding agents inside sandboxed `Workspace` pods with snapshot/suspend/resume/fork and an egress-fencing `Gateway`. ConfigHub plugs underneath AX with zero forks to `google/ax` across four progressive layers: pre-warm the ~7 MB (gzipped per platform) MIT Zero-Hub Linux plugin during `Workspace.spec.setup` so snapshots keep hooks across `ax suspend` → `ax resume`, keep live secrets off `/workspace` via `Gateway` header injection to a Cloud/VPC Hub, capture diffs on teardown via `cub env exec --mode test --capture`, and govern `ax.io/v1alpha1` manifests themselves as a ConfigHub Component.
 
 ## Quick start
 
@@ -37,7 +37,7 @@ Without ConfigHub: AX owns ephemeral task and trajectory memory inside a workspa
 ### Steps
 
 1. **Layer A — Pre-warm Zero Hub inside `Workspace.spec.setup` (persists across `ax suspend` → `ax resume` → `ax fork`):**
-   Because AX snapshots `/workspace` after `Workspace.spec.setup`, downloading and SHA-256-verifying the ~4.8 MB MIT Linux binary once during setup means runtime Tasks need **zero GitHub egress** and **zero Postgres per pod**:
+   Because AX snapshots `/workspace` after `Workspace.spec.setup`, downloading and SHA-256-verifying the ~7 MB (gzipped per platform) MIT Linux binary once during setup means runtime Tasks need **zero GitHub egress** and **zero Postgres per pod**:
    <!-- run: ax-layer-a -->
    ```sh
    mkdir -p ~/ax-confighub-demo && cd ~/ax-confighub-demo

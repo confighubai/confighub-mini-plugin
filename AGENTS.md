@@ -6,7 +6,7 @@ This page teaches an AI agent what this project is, so it can help a person use 
 
 Start with the person's app. ConfigHub keeps its setup as durable config in a **hub**, with the reason for each change. The next session can use it, and the next app can start from it. Change staging as the person asks. Propose production changes for an owner to approve, and verify what the running service reads.
 
-A local hub runs on the person's own computer. A shared hub runs on confighub.com or the organization's own servers. Use `cub` on either, and move an app to a shared hub when other people or agents need it. [From your laptop to a shared hub](docs/from-plugin-to-confighub.md).
+A **Cloud Hub** (`hub.confighub.com` or self-hosted Helm) is the universal hub that works identically on **macOS (Apple Silicon & Intel), Linux, sandboxes, and `c3agent` pods**. On Apple Silicon Macs, an optional offline **Local Hub** (`confighub/cub-server`, OSS, zero account, zero Docker, loopback `127.0.0.1`) can also run directly on the laptop. Use `cub` on either, and move an app from a Local Hub to a Cloud Hub anytime (`cub local to-hub`). [From your laptop to a shared hub](docs/from-plugin-to-confighub.md).
 
 Start with the walkthrough for the app: [Web](examples/walkthroughs/starter-web.md), [Argo CD](examples/walkthroughs/starter-kustomize-argocd.md) ([AI repo starter](examples/walkthroughs/starter-argocd-ai.md)), [AWS Parameter Store](examples/walkthroughs/starter-parameter-store.md), [Vercel](examples/walkthroughs/starter-vercel.md), [Next.js on Vercel](docs/nextjs-on-vercel.md), [Heroku](examples/walkthroughs/starter-heroku.md), [Flux](examples/walkthroughs/starter-kustomize-flux.md) ([AI repo starter](examples/walkthroughs/starter-flux-ai.md)), [Sveltos fleets (AI partner kit)](examples/walkthroughs/starter-sveltos-ai.md), [Daytona](examples/walkthroughs/starter-daytona.md), [Temporal worker](examples/walkthroughs/starter-temporal-worker.md), and [Unikraft](examples/walkthroughs/starter-unikraft.md). Read its Agent section before doing the job for a person. For [Rails on Fly](docs/rails-on-fly.md), check staging first. Use the delivery command only after the owner approves the exact production order.
 
@@ -52,7 +52,7 @@ A value one copy keeps as its own, such as production's database address, is nev
     }
   }
   ```
-  (Remove `"env"` for solo defaults, or set `"CUB_MINI_EARLIER_SESSIONS": "lazy"`; if Claude Code shows the plugin enabled-but-not-installed on first open, the teammate runs `claude plugin install confighub@confighub --scope project` once.) Paste the **Approval Card** below into the PR description so merging the PR is the human's approval:
+  (Remove `"env"` for solo defaults, or set `"CUB_MINI_EARLIER_SESSIONS": "lazy"`; security teams can pin a specific release tag—e.g. `"ref": "v0.99.52"` or an internal mirror pinned to `v0.99.52`—matching [`docs/security.md`](docs/security.md#team-rollout-pinning-versions-and-enforcing-off-switches). If Claude Code shows the plugin enabled-but-not-installed on first open, the teammate runs `claude plugin install confighub@confighub --scope project` once.) Paste the **Approval Card** below into the PR description so merging the PR is the human's approval:
   ```text
   ConfigHub plugin install summary (project-scoped):
   - Installs: confighub@confighub (MIT open-source plugin, ~7 MB gzipped per platform, SHA256SUMS fail-closed; hook wrappers fail open so a bad binary never locks out the editor)
@@ -86,17 +86,17 @@ Every workflow across **Zero Hub**, **Local Hub**, and **Cloud Hub** uses these 
 | `cub agent why \| changes \| lock \| undo \| permissions \| checks \| require-approval` | Zero Hub (+ Hub keys) | Cross-session memory, field locks, config-only undo, permissions/MCP checks, scoped agent keys |
 | `cub repo inventory \| adopt \| upload \| set \| deliver \| rollback \| starter \| starter-export` | Zero → Local/Cloud | Map GitOps repos, connect apps into base/staging/live, set values with reasons, deliver 1:1 |
 | `cub secret` (`confighub/cub-secret`; local-dev `set \| list \| files \| pull \| pull-key`) | Local / Cloud Hub | ESO/CSI secret references (zero plaintext in ConfigHub Core), plus optional local-dev isolated owner-only Space |
-| `cub changeorder list \| approve \| refuse \| review` | Local / Cloud Hub | ChangeOrder approvals: inspect pending proposals and approve or refuse them (person commands) |
+| `cub changeorder list \| get` · `cub variant approve --change-order BASE/ORDER [--reject --note WHY]` | Cloud / Local Hub | ChangeOrder approvals: inspect pending proposals and approve or refuse them (person commands) |
 | `cub local start \| stop \| status \| uninstall \| connect \| offer \| copy \| to-hub \| start-from` | Local ↔ Cloud | Manage the Local Hub on `127.0.0.1`, start an app from an existing app, and graduate to a Cloud Hub |
 
 In Claude Code, the plugin adds 6 slash commands. The person types them; an agent cannot, so tell the person which one to type:
 
-- `/confighub:help`: 1-screen, repo-aware menu of Zero Hub → Local Hub → Cloud Hub and the `cub` command groups.
+- `/confighub:help`: 1-screen, repo-aware menu of Zero Hub → Cloud Hub (plus optional offline Local Hub) and the `cub` command groups.
 - `/confighub:why NAME`: every change to one setting, with what was asked each time.
 - `/confighub:changes`: what agents changed in this folder, and why.
 - `/confighub:inventory`: what the repository deploys, and what deploys it (read-only).
-- `/confighub:staging`: Zero → Local Hub: give the app a staging and a production copy in a Local Hub, with production behind the person's approval.
-- `/confighub:to-hub`: Zero/Local → Cloud Hub: copy the record into a Cloud Hub (with `--yes` and no hub reachable, starts a Local Hub).
+- `/confighub:staging`: Zero → Cloud Hub (or optional offline Local Hub on Apple Silicon Mac): give the app a staging and a production copy with production behind the person's approval.
+- `/confighub:to-hub`: Zero/Local → Cloud Hub: copy the record into a Cloud Hub (with `--yes` and no hub reachable on Apple Silicon Mac, starts the optional Local Hub).
 
 *(Permissions, MCP checks, and starters are CLI commands: `cub agent permissions`, `cub agent checks`, and `cub repo starter` / `cub local start-from`.)*
 
