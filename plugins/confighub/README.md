@@ -1,4 +1,4 @@
-# The ConfigHub plugin, for Claude Code and Codex
+# The ConfigHub plugin, for Claude Code, Codex CLI & Google Antigravity
 
 The plugin keeps a record of what an AI agent changes in your configuration, and why—starting in **Zero Hub** mode (offline, no server, no account), stepping up to a **Local Hub** on your laptop when you want previews and production approvals, and graduating to a **Cloud Hub** (`confighub.com` or self-hosted Helm) when your team joins. When an agent opens a file that earlier sessions changed, the plugin tells it what changed and why before it makes changes of its own.
 
@@ -30,7 +30,7 @@ Every workflow is available in your terminal under 7 noun groups (*`cub mini ...
 - **`cub bundle`** (*Zero Hub*): `init`, `validate`, `build`, `inspect`, `podspec` for New 12-Factor structured YAML and deterministic OCI Config Bundles (Kubernetes 1.36+ `volumes[].image`, past etcd's 1 MiB `ConfigMap` cap).
 - **`cub agent`** (*Zero Hub + Hub keys*): `cub agent why KEY`, `cub agent changes [--export-md diff.md | --export-html diff.html]`, `cub agent lock KEY --reason WHY` (`--unlock KEY`, `--list`), `cub agent undo [--dry-run]`, `cub agent card`, `cub agent halt`, `cub agent permissions` (audit/narrow Claude Code allowlists), `cub agent checks [off|log|warn|repeats|ask]` (MCP call watch level), `cub agent require-approval`, `cub agent reach`, `cub agent revoke`, `cub agent auth --server URL` (*Provisional*), `cub agent setup`.
 - **`cub repo`** (*Zero → Local/Cloud*): `inventory`, `review`, `adopt`, `deliver`, `rollback`, `upload`, `set`, `status`, `drift`, `upgrade`, `starter` (propose/apply shared starters), `starter-export --out starter.yaml`, `deploy-from-hub`, `back-to-git`.
-- **`cub secret`** (*Local / Cloud Hub*): `set`, `list`, `files`, `pull`, `pull-key`.
+- **`cub secret`** (*Local / Cloud Hub*): Official [`confighub/cub-secret`](https://github.com/confighub/cub-secret) ESO/CSI secret references (zero plaintext in ConfigHub Core), plus legacy local-dev `set`, `list`, `files`, `pull`, `pull-key` in an isolated owner-only Space.
 - **`cub inbox`** (*Local / Cloud Hub*): `cub inbox list [--card]`, `cub inbox approve BASE/ORDER`, `cub inbox refuse BASE/ORDER --reason WHY`, `cub inbox review`.
 - **`cub local`** (*Local ↔ Cloud*): `start`, `stop`, `status`, `open`, `uninstall [--delete-data]`, `shim`, `connect`, `offer`, `copy`, `to-hub` (Local Hub comes from official `confighub/cub-server` on Apple Silicon Macs; Linux/Intel Mac use Cloud Hub or a local `kind` cluster).
 

@@ -4,20 +4,12 @@ Codex runs hooks configured in its own settings directory rather than plugin-bun
 
 ## Set it up
 
-1. **Install hooks and workflow** (paste in Terminal from any folder; requires Git and Codex CLI):
+1. **Install hooks and workflow** (paste in Terminal from any folder; requires Git and Codex CLI — pinned to tag `v0`, fail-closed `SHA256SUMS` verification, no `curl | bash`):
 
    ```sh
-   curl -sSfL https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/main/install-codex.sh | bash
+   [ -d "$HOME/confighub-mini-plugin" ] || git clone --depth 1 --branch v0 https://github.com/confighubai/confighub-mini-plugin.git "$HOME/confighub-mini-plugin" &&
+     "$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub" agent setup
    ```
-
-   <details>
-   <summary>Prefer to clone and run manually without <code>curl | bash</code>?</summary>
-
-   ```sh
-   git clone --depth 1 --branch v0 https://github.com/confighubai/confighub-mini-plugin.git "$HOME/confighub-mini-plugin" &&
-     "$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub" mini codex-setup
-   ```
-   </details>
 
 2. **Approve hooks once in Codex CLI:** open `codex`, run `/hooks`, review and approve the ConfigHub hooks, then start a **fresh `codex` session** in your project folder.
 
@@ -34,10 +26,10 @@ Codex runs hooks configured in its own settings directory rather than plugin-bun
   ```sh
   git -C "$HOME/confighub-mini-plugin" fetch origin refs/tags/v0 &&
     git -C "$HOME/confighub-mini-plugin" switch --detach FETCH_HEAD &&
-    "$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub" mini codex-setup
+    "$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub" agent setup
   ```
   Then review any changed hooks in `/hooks` and start a fresh session.
-- **Uninstall:** Run `"$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub" mini codex-setup --remove`. This removes the hooks, `~/.codex/confighub` binary copy, and unmodified app workflow (any custom or edited personal skill is preserved).
+- **Uninstall:** Run `"$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub" agent setup --remove` (or `mini codex-setup --remove`). This removes the hooks, `~/.codex/confighub` binary copy, and unmodified app workflow (any custom or edited personal skill is preserved).
 </details>
 
 ---

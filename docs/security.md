@@ -136,7 +136,7 @@ Every local hook (`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse
 
 ## Redaction rules and concrete stack examples
 
-Redaction is pattern-based (`internal/journal/values.go` and `scrub.go`): any value matching a secret key name (`password`, `passwd`, `pwd`, `secret`, `token`, `api_key`, `private_key`, `credential`, `auth`, `bearer`, or ending in `_key` / `.key`), any Kubernetes `Secret` `data`/`stringData`, any URL containing embedded credentials (`scheme://user:pass@host`), any `password=...`/`secret=...`/`token=...` connection-string field, or any known token format (`ghp_`/`gho_`/`github_pat_`, `glpat-`, `sk-`, `xox*`, `AKIA...`, JWT `eyJ...`) is redacted to `(credential)` / `[REDACTED]`.
+Redaction is pattern-based (implemented in the Go client source for [`confighub/confighub`](https://github.com/confighub/confighub)): any value matching a secret key name (`password`, `passwd`, `pwd`, `secret`, `token`, `api_key`, `private_key`, `credential`, `auth`, `bearer`, or ending in `_key` / `.key`), any Kubernetes `Secret` `data`/`stringData`, any URL containing embedded credentials (`scheme://user:pass@host`), any `password=...`/`secret=...`/`token=...` connection-string field, or any known token format (`ghp_`/`gho_`/`github_pat_`, `glpat-`, `sk-`, `xox*`, `AKIA...`, JWT `eyJ...`) is redacted to `(credential)` / `[REDACTED]`.
 
 | Example key / value | Redacted? | Why |
 |---|---|---|
@@ -169,6 +169,8 @@ rm -f .claude/settings.local.json          # in any repo where /confighub:stagin
 cub local uninstall --delete-data          # if Local Hub (~/.confighub/local) was installed
 claude plugin uninstall confighub@confighub
 claude plugin marketplace remove confighub
+# If using Codex CLI: "$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub" agent setup --remove
+# If using Google Antigravity: rm -f "$HOME/.gemini/config/plugins/confighub"
 rm -rf ~/.confighub/agent-changes          # or rm -rf ~/.confighub to wipe keys & caches too
 ```
 
@@ -176,7 +178,7 @@ See [going back](journeys/going-back.md) for per-step reversal options.
 
 ## Where secrets live, retention, and reporting vulnerabilities
 
-- **Where secrets live:** Credentials stay out of plain config copies by default. Keep production secrets in your host/secret store (Vercel, Fly, Vault, 1Password), or store them via `cub secret set` into a separate hub Space (`APP-V-secrets`) in the hub's PostgreSQL database where scoped agent keys have no read permission (see [Hub security review](security-hub.md)).
+- **Where secrets live:** Default ConfigHub config Spaces store **non-secret config only**. Keep production secrets in your host/secret store (Vercel, Fly, Vault, 1Password) and reference them via [`confighub/cub-secret`](https://github.com/confighub/cub-secret) (ESO/CSI secret references — zero plaintext stored). For optional local-dev hubs, legacy `cub secret set` isolates values in a separate owner-only Space (`APP-V-secrets`) in the hub's PostgreSQL database where scoped agent keys have no read permission (see [Hub security review](security-hub.md)).
 - **Pattern-based redaction note:** Redaction catches named secret keys (including `fly secrets set` values) and common token prefixes (`ghp_`, `glpat-`, `sk-`, `AKIA`, `xox`, JWTs), plus Stripe (`sk_live_`, `whsec_`) and Supabase service-role patterns when named—never paste unnamed raw secrets in chat prompts, as an unnamed value can be kept as written.
 - **Retention and telemetry:** Local plugin records in `~/.confighub/agent-changes` auto-expire after 30 days without use while the plugin is installed (delete immediately anytime with `rm -rf ~/.confighub/agent-changes`). Hub records persist durably in PostgreSQL until you delete them. No external telemetry is sent; when signed in to a hub, model names and token counts are attached to hub changes unless you set `CUB_MINI_USAGE=0`.
 - **Private vulnerability disclosure:** Please report security issues privately to `security@confighub.com` rather than opening a public GitHub issue.
