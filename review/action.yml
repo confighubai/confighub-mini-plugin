@@ -83,7 +83,10 @@ runs:
         set -euo pipefail
         export CUB_CONFIG="$RUNNER_TEMP/cub-config"
         export CUB_CONTEXT="pr-recorder"
-        cub context create "$CUB_CONTEXT" --server "$HUB_URL" >/dev/null 2>&1 || true
+        export CUB_SERVER="$HUB_URL"
+        if command -v cub >/dev/null 2>&1; then
+          cub context create "$CUB_CONTEXT" --server "$HUB_URL" >/dev/null 2>&1 || true
+        fi
         "$GITHUB_ACTION_PATH/../plugins/confighub/bin/confighub" mini record-pr \
           --space "$HUB_SPACE" \
           --repo "$REPO" \
