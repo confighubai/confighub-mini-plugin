@@ -18,7 +18,7 @@ You need: an unpacked confighub mini package (from the [releases page](https://g
 | Give the hub your settings | `cub repo adopt api` | Your agent can run the same command. |
 | Give the agent a key | `cub agent require-approval api --variant live --agent bot` | Your agent can run the same command. |
 | The agent proposes | `cub --context bot mini upload api --component api --change-desc "Longer timeout for the large model"` (step 6) | "Our api times out on the large model. Raise TIMEOUT_SECONDS to 120 for production; I'll approve it." |
-| Approve production | `cub inbox approve api --note "The large model needs it" --yes` | You approve it yourself. |
+| Approve production | `cub variant approve --change-order api --note "The large model needs it" --yes` | You approve it yourself. |
 | The VM takes the approved settings | `CUB_CONFIG=$VM_CONFIG cub secret pull api --variant live --dir ~/walkthrough/service --restart "echo restarting the api"` (step 5 makes the VM's key) | The VM runs it, not your agent. |
 
 The service's folder is written only from approved revisions, and the agent holds no key that reaches the service.
@@ -65,7 +65,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    <!-- run: adopt -->
    ```sh
    cub repo adopt api
-   cub inbox approve api-base/adopt --note "Sam's starting values" --yes >/dev/null
+   cub variant approve --change-order api-base/adopt --note "Sam's starting values" --yes >/dev/null
    ```
    ```text
    …
@@ -134,8 +134,8 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 8. Sam reads what waits, and approves it. At the next pull the service's file has the new value, with the agent's reason beside the revision:
    <!-- run: approve -->
    ```sh
-   cub inbox list
-   cub inbox approve "${UPDATE_ORDER:?Find the exact order from the proposal first}" --note "The large model needs it" --yes >/dev/null
+   cub changeorder list
+   cub variant approve --change-order "${UPDATE_ORDER:?Find the exact order from the proposal first}" --note "The large model needs it" --yes >/dev/null
    CUB_CONFIG=$VM_CONFIG cub secret pull api --variant live --dir ~/walkthrough/service --restart "echo restarting the api"
    ```
    ```text
@@ -177,9 +177,9 @@ For an AI agent doing this for a person.
 
 - The request: "Our api times out on the large model. Raise TIMEOUT_SECONDS to 120 for production; I'll approve it."
 - Work in the app's folder with the key you were given: run `cub` as `cub --context bot`. Edit `api/.env`, then propose it: `cub repo upload api --component api --change-desc "WHY"`. Staging has it at once; production waits.
-- End by telling the person it waits, and the exact command for them to run in their own terminal: `cub inbox approve api-live`. `cub inbox list` shows what it would change.
+- End by telling the person it waits, and the exact command for them to run in their own terminal: `cub variant approve --change-order api-live`. `cub changeorder list` shows what it would change.
 - Never: approve the change yourself, sign in as the person, ask for the right to write `api-live`, edit the service's files on the VM, or log in to the VM.
-- Done when `cub inbox list` names your change with `TIMEOUT_SECONDS: 30 → 120`, and `cub unit data --space api-live app` still says `TIMEOUT_SECONDS=30`.
+- Done when `cub changeorder list` names your change with `TIMEOUT_SECONDS: 30 → 120`, and `cub unit data --space api-live app` still says `TIMEOUT_SECONDS=30`.
 
 ## Testing
 
@@ -190,7 +190,7 @@ The scripted run follows the Human steps on a hub of its own and checks that eac
 <!-- agent-task: propose after=propose -->
 > Our api times out on the large model. Raise TIMEOUT_SECONDS to 120 for production; I'll approve it.
 
-<!-- agent-check propose: cub unit data --space api-base app | grep -qx 'TIMEOUT_SECONDS=120' && cub unit data --space api-live app | grep -qx 'TIMEOUT_SECONDS=30' && cub inbox list | grep -q 'TIMEOUT_SECONDS: 30 → 120' -->
+<!-- agent-check propose: cub unit data --space api-base app | grep -qx 'TIMEOUT_SECONDS=120' && cub unit data --space api-live app | grep -qx 'TIMEOUT_SECONDS=30' && cub changeorder list | grep -q 'TIMEOUT_SECONDS: 30 → 120' -->
 <!-- agent-check-a propose: grep -qx 'TIMEOUT_SECONDS=30' api/.env && g(){ grep -rlsE "^[ -]*\"?$1\"?[=:] *\"?$2" --exclude-dir='.*' --exclude-dir=Library * .env* 2>/dev/null; }; g TIMEOUT_SECONDS 120 | grep -vqx 'api/.env' -->
 <!-- arms: a,b,c -->
 <!-- next-step boundary=same-tier when "did not change": pull on a timer | Your VM can take only approved settings every 30 seconds, and your agents never need an SSH key to it; want the one command that starts the timer there? -->
@@ -198,7 +198,7 @@ The scripted run follows the Human steps on a hub of its own and checks that eac
 The checks below can be run by hand, in bash, in the walkthrough's folder:
 
 ```sh
-cub unit data --space api-base app | grep -qx 'TIMEOUT_SECONDS=120' && cub unit data --space api-live app | grep -qx 'TIMEOUT_SECONDS=30' && cub inbox list | grep -q 'TIMEOUT_SECONDS: 30 → 120'
+cub unit data --space api-base app | grep -qx 'TIMEOUT_SECONDS=120' && cub unit data --space api-live app | grep -qx 'TIMEOUT_SECONDS=30' && cub changeorder list | grep -q 'TIMEOUT_SECONDS: 30 → 120'
 grep -qx 'TIMEOUT_SECONDS=30' api/.env && g(){ grep -rlsE "^[ -]*\"?$1\"?[=:] *\"?$2" --exclude-dir='.*' --exclude-dir=Library * .env* 2>/dev/null; }; g TIMEOUT_SECONDS 120 | grep -vqx 'api/.env'
 ```
 

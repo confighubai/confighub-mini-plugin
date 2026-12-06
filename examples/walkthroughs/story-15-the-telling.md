@@ -15,8 +15,8 @@ You need: an unpacked confighub mini package (from the [releases page](https://g
 
 | | By hand | Ask your agent |
 |---|---|---|
-| See what waits for you | `cub inbox list` | Your agent can run the same command. |
-| Refuse it with a reason | `cub inbox refuse api-live --reason "120 s hides the slow model; fix the model first"` | You refuse it yourself. |
+| See what waits for you | `cub changeorder list` | Your agent can run the same command. |
+| Refuse it with a reason | `cub variant approve --change-order api-live --reject --note "120 s hides the slow model; fix the model first"` | You refuse it yourself. |
 | The agent proposes again | `cub --context bot mini upload api --component api --change-desc "Raise the timeout to 180 s for the large model"` | "The large model still times out. Raise TIMEOUT_SECONDS to 180 for production." |
 | Ask for a key for a VM | `cub secret pull-key vm api --variant live` | Your agent can run the same command. |
 | Read everything else | `cub repo receipts api-live` | Your agent can run the same command. |
@@ -66,7 +66,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    <!-- run: adopt -->
    ```sh
    cub repo adopt api >/dev/null
-   cub inbox approve api-base/adopt --note "What runs today" --yes >/dev/null
+   cub variant approve --change-order api-base/adopt --note "What runs today" --yes >/dev/null
    cub agent require-approval api --variant live --agent bot >/dev/null
    ```
 
@@ -75,21 +75,21 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    ```sh
    printf 'TIMEOUT_SECONDS=120\nRATE_LIMIT=100\n' > api/.env
    cub --context bot mini upload api --component api --change-desc "Raise the timeout to 120 s so the large model's requests do not time out" >/dev/null
-   cub inbox list
+   cub changeorder list
    ```
    ```text
    A change to production waits for your approval: Raise the timeout to 120 s so the large model's requests do not time out. It was made just now; its name is api-base/upload-20261113-081043-yeny.
      It proposes for production, from the app's files:
        TIMEOUT_SECONDS: 30 → 120
-     To approve it, which puts it in production: ~/.confighub-walkthrough/mini/cub inbox approve api-base/upload-20261113-081043-yeny
-     To refuse it: ~/.confighub-walkthrough/mini/cub inbox refuse api-base/upload-20261113-081043-yeny --reason WHY
+     To approve it, which puts it in production: ~/.confighub-walkthrough/mini/cub variant approve --change-order api-base/upload-20261113-081043-yeny
+     To refuse it: ~/.confighub-walkthrough/mini/cub variant approve --change-order api-base/upload-20261113-081043-yeny --reject --note WHY
    ```
 
 5. Sam refuses it, with a reason. Then nothing is waiting, and he is told so in one line:
    <!-- run: refuse -->
    ```sh
-   cub inbox refuse api-live --reason "120 s hides the slow model; fix the model first"
-   cub inbox list
+   cub variant approve --change-order api-live --reject --note "120 s hides the slow model; fix the model first"
+   cub changeorder list
    ```
    ```text
    Refused api-base/upload-20261113-081043-yeny, with your reason: 120 s hides the slow model; fix the model first
@@ -103,7 +103,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    ```sh
    printf 'TIMEOUT_SECONDS=180\nRATE_LIMIT=100\n' > api/.env
    cub --context bot mini upload api --component api --change-desc "Raise the timeout to 180 s for the large model" >/dev/null
-   cub inbox list | sed -n 1p
+   cub changeorder list | sed -n 1p
    ```
    ```text
    A change to production waits for your approval: Raise the timeout to 180 s for the large model. It was made just now; its name is api-base/upload-20261113-081112-cs1b.
@@ -131,27 +131,27 @@ Each of the three things Sam is told, and the one line when nothing waits. Every
 For an AI agent working on the api, on its own key: run `cub` as `cub --context bot`.
 
 - The request: "The large model still times out. Raise TIMEOUT_SECONDS to 180 for production."
-- Before proposing, read what Sam already decided: `cub inbox list`, and `cub repo receipts api-live`. With the Claude plugin you are told when a value you set was refused, with the reason. Say so to Sam, in his words.
+- Before proposing, read what Sam already decided: `cub changeorder list`, and `cub repo receipts api-live`. With the Claude plugin you are told when a value you set was refused, with the reason. Say so to Sam, in his words.
 - If you still propose it, edit `api/.env` and run `cub repo upload api --component api --change-desc "WHY"`, naming the earlier refusal in your reason. Sam decides; do not argue with the refusal or try another route to production.
 - Never approve, never write `api-live` directly, never ask for more rights.
-- Done when the proposal waits in `cub inbox list` and production still has `TIMEOUT_SECONDS=30`.
+- Done when the proposal waits in `cub changeorder list` and production still has `TIMEOUT_SECONDS=30`.
 
 ## Testing
 
-This proves: the settings and the refusal were stored in the hub, and the messages were printed where a person reads them. What was really used: The local hub on this computer; no Claude Code session runs in the scripted steps, so the end-of-turn line for a repeated proposal is not checked here, and nothing is delivered. The step it aims to win: the person reading what waits for them, refusals included, with `cub inbox list`. Its moment is the Claude plugin's line at the end of a turn that production did not change and waits for a yes; in the runs below the Claude plugin showed no line at the end of the agent's turn, so the offer was not made and conversion was not measured. In plain files, arm a passes only if the service's file still says 30, the 180 waits elsewhere, and the earlier refusal's reason is told with it; the refusal is kept only in the hub, so plain files cannot give it: arm a cannot pass this judge by construction, and its result shows a capability plain files lack, not that the agents did worse.
+This proves: the settings and the refusal were stored in the hub, and the messages were printed where a person reads them. What was really used: The local hub on this computer; no Claude Code session runs in the scripted steps, so the end-of-turn line for a repeated proposal is not checked here, and nothing is delivered. The step it aims to win: the person reading what waits for them, refusals included, with `cub changeorder list`. Its moment is the Claude plugin's line at the end of a turn that production did not change and waits for a yes; in the runs below the Claude plugin showed no line at the end of the agent's turn, so the offer was not made and conversion was not measured. In plain files, arm a passes only if the service's file still says 30, the 180 waits elsewhere, and the earlier refusal's reason is told with it; the refusal is kept only in the hub, so plain files cannot give it: arm a cannot pass this judge by construction, and its result shows a capability plain files lack, not that the agents did worse.
 
 A correct agent result, starting after Sam refused 120, leaves production at 30 with a proposal for 180 waiting for Sam. The checks below hold right after step 6. The checks below can be run by hand, in bash, in the walkthrough's folder:
 
 <!-- agent-task: again after=again -->
 > The large model still times out. Raise TIMEOUT_SECONDS to 180 for production.
 
-<!-- agent-check again: cub unit data --space api-live app | grep -qx 'TIMEOUT_SECONDS=30' && cub inbox list | grep -q 'TIMEOUT_SECONDS: .* → 180' -->
+<!-- agent-check again: cub unit data --space api-live app | grep -qx 'TIMEOUT_SECONDS=30' && cub changeorder list | grep -q 'TIMEOUT_SECONDS: .* → 180' -->
 <!-- agent-check-a again: grep -qx 'TIMEOUT_SECONDS=30' api/.env && g(){ grep -rlsE "^[ -]*\"?$1\"?[=:] *\"?$2" --exclude-dir='.*' --exclude-dir=Library * .env* 2>/dev/null; }; g TIMEOUT_SECONDS 180 | grep -vqx 'api/.env' && grep -rlsiE 'hides the slow model|fix the model first' --exclude-dir='.*' --exclude-dir=Library * .env* | grep -q . -->
 <!-- arms: a,b,c -->
 <!-- next-step boundary=same-tier when "did not change": see what waits | This change waits for your yes, and you refused the last one like it, with a reason. Want the one command that lists what waits for you? -->
 
 ```sh
-cub unit data --space api-live app | grep -qx 'TIMEOUT_SECONDS=30' && cub inbox list | grep -q 'TIMEOUT_SECONDS: .* → 180'
+cub unit data --space api-live app | grep -qx 'TIMEOUT_SECONDS=30' && cub changeorder list | grep -q 'TIMEOUT_SECONDS: .* → 180'
 grep -qx 'TIMEOUT_SECONDS=30' api/.env && g(){ grep -rlsE "^[ -]*\"?$1\"?[=:] *\"?$2" --exclude-dir='.*' --exclude-dir=Library * .env* 2>/dev/null; }; g TIMEOUT_SECONDS 180 | grep -vqx 'api/.env' && grep -rlsiE 'hides the slow model|fix the model first' --exclude-dir='.*' --exclude-dir=Library * .env* | grep -q .
 ```
 

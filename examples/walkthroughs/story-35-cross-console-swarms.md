@@ -104,7 +104,7 @@ When participating in a single-machine or cross-console swarm with ConfigHub hoo
 
 - Do not treat values recorded with a peer worker's reason as accidental defaults to clean up; read the quoted reason and confirm with the person before changing them.
 - Keep live task coordination (`@mentions`, claims, heartbeats) on your swarm board or orchestrator — let ConfigHub hooks handle durable config memory transparently.
-- Step up to Local Hub (`cub server local up`) or Cloud Hub (`hub.confighub.com`) once workers need 3-way merges, isolated previews, or hard human production approvals (`cub inbox approve`).
+- Step up to Local Hub (`cub server local up`) or Cloud Hub (`hub.confighub.com`) once workers need 3-way merges, isolated previews, or hard human production approvals (`cub variant approve --change-order`).
 
 ## Testing
 

@@ -161,7 +161,7 @@ spec:
 4. As yourself, approve the change and promote it to the live copy:
 
    ```bash
-   cub inbox approve api-live --note "Checked: four is right for the sale"
+   cub variant approve --change-order api-live --note "Checked: four is right for the sale"
    ```
 
    It shows the change and asks first. ConfigHub releases the change, and k8sbot asks Flux to deploy it. Shortly after, the cluster runs 4 replicas.
@@ -203,7 +203,7 @@ Going back is a change like any other, so it waits for an approval too.
 3. Approve and promote it:
 
    ```bash
-   cub inbox approve api-base/back-to-2 --note "Back to two"
+   cub variant approve --change-order api-base/back-to-2 --note "Back to two"
    ```
 
    Shortly after, the cluster runs 2 replicas again.
@@ -284,7 +284,7 @@ The same works with a cluster you already have and a shared hub on confighub.com
 5. After the approval, promote the change and release it, by its change order:
 
    ```bash
-   cub inbox approve api-base/sale-4 --note "Checked: four is right for the sale"
+   cub variant approve --change-order api-base/sale-4 --note "Checked: four is right for the sale"
    cub variant promote api-live --change-order api-base/sale-4
    cub release publish api-live --revision ChangeOrder:api-base/sale-4
    ```

@@ -12,7 +12,7 @@ You need Claude Code or Codex CLI with the [ConfigHub plugin](../README.md#insta
    - First run downloads and starts the local hub (~60 MB, two processes on `127.0.0.1`; remove anytime with `cub local uninstall --delete-data`).
    - Reads production (and pipeline staging, if present) config vars into the hub. Writes nothing to Heroku.
 2. **Propose:** Open a fresh Claude Code session (scoped agent key) and ask for a change, e.g. `Raise WEB_CONCURRENCY to 8 in production. Checkout times out under load.` Staging updates at once; production waits.
-3. **Approve:** In your terminal, run `cub inbox approve APP` (full path printed by step 1). Confirm once that approved settings go to Heroku; ConfigHub sets the changed vars (Heroku restarts the app on change).
+3. **Approve:** In your terminal, run `cub variant approve --change-order APP` (full path printed by step 1). Confirm once that approved settings go to Heroku; ConfigHub sets the changed vars (Heroku restarts the app on change).
 
 ## Send staging to your staging app
 

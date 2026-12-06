@@ -11,7 +11,7 @@ The words on this page, such as *hub*, *base* and *change order*, are explained 
 | What you added | To undo it | What stays |
 |---|---|---|
 | Agent config edits in your working folder | `cub agent undo --dry-run`, then `cub agent undo` | Your source-code edits stay untouched; only tracked config edits are reverted |
-| A change that waits for you | `cub inbox refuse APP-base/ORDER --reason "WHY"` | Your reason, which the agent can read |
+| A change that waits for you | `cub variant approve --change-order APP-base/ORDER --reject --note "WHY"` | Your reason, which the agent can read |
 | A change live already has | Ask the agent to set the value back. It proposes that, and you approve it. Going back is a change like any other | Both changes, with their reasons |
 | The agent's key | `cub agent revoke APP-agent`. Its sessions lose their rights at once, those already signed in too. Then delete `.claude/settings.local.json` in the repository, or take out what the agent setup added to it | What the agent did, in the hub |
 | Every agent session, at once | `touch ~/.confighub/halt` stops every Claude Code session with the Claude plugin at its next tool call. Remove the file to let them run again | A process an agent already started keeps running |

@@ -15,7 +15,7 @@ Your app is built from its `Kraftfile` and already runs on Unikraft Cloud, with 
 │ ├── staging     ✓ updated by agent   INCIDENT_BANNER="Delayed" │
 │ └── production  ⏳ waiting for you   INCIDENT_BANNER="Normal"  │
 │                 ├── 1:1 live target: Unikraft service (digest) │
-│                 └── your gate: cub inbox approve APP            │
+│                 └── your gate: cub variant approve --change-order APP            │
 ╰────────────────────────────────────────────────────────────────╯
 ```
 
@@ -27,8 +27,8 @@ You need: Claude Code with the [ConfigHub plugin](../../README.md#install), the 
 |---|---|---|
 | Connect your service | `/confighub:staging --unikraft SERVICE` in the app's folder, in Claude Code | You type it yourself: naming the service is your step. |
 | Change a setting | `cub repo set APP KEY=VALUE --variant live --change-desc "Why"` | "Turn on the incident banner in production. I'll approve it." |
-| Approve it | `cub inbox approve APP`; the first time, it also asks once whether production goes to the service | You approve it yourself. |
-| Undo | `cub repo rollback APP --reason "Why"`, then `cub inbox approve APP` | "Propose turning the banner off again. I'll approve it." |
+| Approve it | `cub variant approve --change-order APP`; the first time, it also asks once whether production goes to the service | You approve it yourself. |
+| Undo | `cub repo rollback APP --reason "Why"`, then `cub variant approve --change-order APP` | "Propose turning the banner off again. I'll approve it." |
 
 The first step downloads the local hub if it is not there, and reads only. Credentials stay in the instance and never enter the hub; each approval hands them to the new instance as they are.
 

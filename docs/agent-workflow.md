@@ -106,15 +106,15 @@ ConfigHub: as chosen at setup on this machine, this folder's settings are now al
 **Values an agent wrote wait for you.** When an agent wrote the file production's copy
 starts from, such as the `.env` of a new app, that copy is marked "starting values, not
 approved". Nothing delivers it until you approve that exact revision. The line above then
-ends: `An agent wrote production's settings, so nothing delivers them until you approve them: run cub inbox list.` `cub inbox list` lists it first,
+ends: `An agent wrote production's settings, so nothing delivers them until you approve them: run cub changeorder list.` `cub changeorder list` lists it first,
 with who wrote the values and when, and the command that approves them,
-`cub inbox approve APP-live`. Files you kept before any agent wrote to them are yours, and
+`cub variant approve --change-order APP-live`. Files you kept before any agent wrote to them are yours, and
 are not marked.
 
 The same holds when you ask for the app yourself. `cub repo adopt`
 marks production's copy in the same way when an agent wrote its files, whoever runs the
 command. Approving `APP-base/adopt`, which [the new-app steps](journeys/new-app.md) already
-ask of you, approves those values too, so you type nothing extra; `cub inbox list` names
+ask of you, approves those values too, so you type nothing extra; `cub changeorder list` names
 that command while the order waits.
 
 **To turn it off.** For one folder, `cub agent changes --arrival off`; edits to its files

@@ -18,7 +18,7 @@ You need: the [local hub](../../docs/install-mini.md), unpacked, with starters s
 | Connect the app | `cub repo adopt shop-addons` | "Connect shop-addons with Stripe, Supabase, Resend, or OpenAI starters; keep staging in test/sandbox mode and hold production for my approval." |
 | Guard a sandbox run | `confighub mini exec --app shop-addons --mode test --conn stripe=test:env://STRIPE_TEST_KEY --capture -- CMD` | "Boot my test command in `--mode test`, refuse any live keys, and capture tuned settings." |
 | Change a setting | Edit `shop-addons/.env`, then `cub repo upload shop-addons --change-desc "Raise mail rate limit for launch"` | "Raise MAIL_RATE_LIMIT_PER_MIN from 30 to 120 for launch and hold production for my approval." |
-| Approve production | `cub inbox approve BASE/ORDER` (step 4) | You approve it yourself. |
+| Approve production | `cub variant approve --change-order BASE/ORDER` (step 4) | You approve it yourself. |
 | Undo | `cub repo rollback shop-addons-live --change-order BASE/ORDER --reason "Return to 30/min after launch"` | "Undo the mail rate limit increase in production; return to 30 per minute." |
 
 Staging stays on test billing and sandbox email, production changes only when you approve, and `cub secret pull` writes production's approved settings where the app reads them.
@@ -66,17 +66,17 @@ The local hub, unpacked as [installing the local hub](../../docs/install-mini.md
    <!-- run: deploy -->
    ```sh
    cub repo adopt shop-addons
-   cub inbox approve shop-addons-base/adopt --note "Initial add-on settings for production" --yes
+   cub variant approve --change-order shop-addons-base/adopt --note "Initial add-on settings for production" --yes
    cub secret pull shop-addons --variant live --dir shop-addons-running
    ```
-4. Update it: raise `MAIL_RATE_LIMIT_PER_MIN` to `120` for launch, upload with a reason, inspect `cub inbox list`, and approve the exact order:
+4. Update it: raise `MAIL_RATE_LIMIT_PER_MIN` to `120` for launch, upload with a reason, inspect `cub changeorder list`, and approve the exact order:
    <!-- run: update -->
    ```sh
    sed -i.bak 's/MAIL_RATE_LIMIT_PER_MIN=30/MAIL_RATE_LIMIT_PER_MIN=120/' shop-addons/.env && rm -f shop-addons/.env.bak
    UPDATE=$(cub repo upload shop-addons --change-desc "Raise mail rate limit for launch")
    UPDATE_ORDER=$(printf '%s\n' "$UPDATE" | sed -nE 's/^.*mini approve (shop-addons-base\/upload-[a-z0-9-]+)[[:space:]]*$/\1/p')
-   cub inbox list
-   cub inbox approve "${UPDATE_ORDER:?Review the update first}" --yes --note "Approved launch mail limit"
+   cub changeorder list
+   cub variant approve --change-order "${UPDATE_ORDER:?Review the update first}" --yes --note "Approved launch mail limit"
    cub secret pull shop-addons --variant live --dir shop-addons-running
    ```
 5. Undo the update in production via `cub repo rollback` and approve the rollback order:
@@ -84,8 +84,8 @@ The local hub, unpacked as [installing the local hub](../../docs/install-mini.md
    ```sh
    ROLLBACK=$(cub repo rollback shop-addons-live --change-order "${UPDATE_ORDER:?Run the update first}" --reason "Return to 30/min after launch")
    ROLLBACK_ORDER=$(printf '%s\n' "$ROLLBACK" | sed -nE 's/^.*mini approve (shop-addons-base\/upload-[a-z0-9-]+)[[:space:]]*$/\1/p')
-   cub inbox list
-   cub inbox approve "${ROLLBACK_ORDER:?Review the rollback first}" --yes --note "Back to 30/min"
+   cub changeorder list
+   cub variant approve --change-order "${ROLLBACK_ORDER:?Review the rollback first}" --yes --note "Back to 30/min"
    cub secret pull shop-addons --variant live --dir shop-addons-running
    ```
 6. Move it to your team's shared hub (`shared` context), keeping every setting, reason, and the live approval gate:
@@ -113,7 +113,7 @@ In the shared hub, delete `$TEAM_APP-live`, `$TEAM_APP-staging`, `$TEAM_APP-base
 
 ## Agent
 For an AI agent doing these jobs for a person:
-- **Deploy:** `cub repo adopt shop-addons`. Keep `STRIPE_MODE=test` and `MAIL_DELIVERY_MODE=sandbox` in staging, and hand the person the exact `BASE/ORDER` from `cub inbox list` to approve production.
+- **Deploy:** `cub repo adopt shop-addons`. Keep `STRIPE_MODE=test` and `MAIL_DELIVERY_MODE=sandbox` in staging, and hand the person the exact `BASE/ORDER` from `cub changeorder list` to approve production.
 - **Update:** edit `shop-addons/.env`, run `cub repo upload shop-addons --change-desc "WHY"`, and hand the person the exact `BASE/ORDER` to approve.
 - **Undo:** restore the previous value or propose a rollback with a reason, and hand the person the exact rollback order to approve.
 - **Move:** copy to the `shared` context and verify `RequireChangeWorkflow` is `true` without modifying production.

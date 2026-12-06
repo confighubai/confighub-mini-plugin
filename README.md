@@ -4,8 +4,8 @@
 
 Free, open-source (MIT license) plugin for Claude Code, Codex CLI, and Google Antigravity that works offline in 10 seconds with **zero background servers** and **zero accounts** ([Security review](docs/security.md)):
 - **Zero Hub (offline plugin, ~7 MB gzipped per platform):** Remembers *why* every setting changed across sessions (`.env`, JSON/YAML, Kubernetes, Helm, Terraform) with pattern-based secret redaction (`~/.confighub/agent-changes`, 30-day retention), enforces a **pre-write undo hold** (6/6 kept on Sonnet vs. 0/6 without) and a **production command hold** across all same-turn retries until you confirm in your next message, freezes keys (`cub agent lock`), undoes only config edits (`cub agent undo`), packs immutable OCI Config Bundles (`cub bundle`), and shares staging envs in memory (`cub env share` / `cub env join`).
-- **Local Hub (`/confighub:staging` or `cub local start`):** Uses official [`confighub/cub-server`](https://github.com/confighub/cub-server) (`cub plugin install confighub/cub-server && cub server local up`, Apple Silicon Macs only, OSS, loopback `127.0.0.1`, `~/.confighub/local`, ~125 MB download / ~490 MB on disk after first start; Linux & Intel Mac users use **Cloud Hub** or a local `kind` cluster) to add isolated previews (`cub env preview`), fast staging, and a hard server-side approval gate where agents propose and **you approve (`cub inbox approve BASE/ORDER`) and deliver (`cub repo deliver`)** 1:1 to `Fly`, `Vercel`, `Heroku`, `Unikraft`, or `Argo CD` / `Flux` *(read-only inventory covers Helm & Kustomize; governed OCI delivery is Kustomize only)* ([Limits](docs/limits.md)).
-- **Cloud Hub (`/confighub:to-hub` or `cub local to-hub`):** Copies your config, reasons, and history to a shared team hub (`confighub.com` or [self-hosted Helm + OIDC/SSO](docs/self-hosted-helm.md)) with fleet queries (`cub resource list`), lineage (`cub unit blame`), field guards (`cub unit set-guard`), and unified approvals (`cub inbox approve`).
+- **Local Hub (`/confighub:staging` or `cub local start`):** Uses official [`confighub/cub-server`](https://github.com/confighub/cub-server) (`cub plugin install confighub/cub-server && cub server local up`, Apple Silicon Macs only, OSS, loopback `127.0.0.1`, `~/.confighub/local`, ~125 MB download / ~490 MB on disk after first start; Linux & Intel Mac users use **Cloud Hub** or a local `kind` cluster) to add isolated previews (`cub env preview`), fast staging, and a hard server-side approval gate where agents propose and **you approve (`cub variant approve --change-order BASE/ORDER`) and deliver (`cub repo deliver`)** 1:1 to `Fly`, `Vercel`, `Heroku`, `Unikraft`, or `Argo CD` / `Flux` *(read-only inventory covers Helm & Kustomize; governed OCI delivery is Kustomize only)* ([Limits](docs/limits.md)).
+- **Cloud Hub (`/confighub:to-hub` or `cub local to-hub`):** Copies your config, reasons, and history to a shared team hub (`confighub.com` or [self-hosted Helm + OIDC/SSO](docs/self-hosted-helm.md)) with fleet queries (`cub resource list`), lineage (`cub unit blame`), field guards (`cub unit set-guard`), and unified approvals (`cub variant approve --change-order`).
 
 **[Install in 10 seconds](#install)** · **[60s video & 6 slides](https://confighub.github.io/helm-expt/ai-agents/agentic-ops.html#videos)** · [Walkthroughs](examples/walkthroughs/README.md) · [Learn step by step](docs/learn.md) · [Try in 5 minutes](#try-one-setting-5-minutes-stay-inside-claude) · [Security review](docs/security.md) · [PR review Action](review/README.md) · [Product overview](https://confighub.github.io/helm-expt/ai-agents/)
 
@@ -14,8 +14,8 @@ Free, open-source (MIT license) plugin for Claude Code, Codex CLI, and Google An
 | Stage | What runs | How you start | Key commands |
 |---|---|---|---|
 | **Zero Hub** | Local hooks + ~7 MB plugin binary (no server, no account) | `claude plugin install confighub@confighub` | `cub agent why/lock/undo`, `cub bundle`, `cub env share/join/exec`, `cub repo inventory/starter-export` |
-| **Local Hub** | Free local ConfigHub + PostgreSQL on `127.0.0.1` (no Docker, no account) | `/confighub:staging` or `cub local start` | `cub env preview/try`, `cub repo adopt/set/upload/deliver`, `cub secret`, `cub inbox list/approve/refuse` |
-| **Cloud Hub** | Shared `confighub.com` or self-hosted Helm + OIDC/SSO | `/confighub:to-hub` or `cub local to-hub` | Same 7 noun groups + fleet `cub resource list`, `cub unit blame`, `cub unit set-guard`, `cub audit` |
+| **Local Hub** | Free local ConfigHub + PostgreSQL on `127.0.0.1` (no Docker, no account) | `/confighub:staging` or `cub local start` | `cub env preview/try`, `cub repo adopt/set/upload/deliver`, `cub secret`, `cub changeorder list`, `cub variant approve --change-order` |
+| **Cloud Hub** | Shared `confighub.com` or self-hosted Helm + OIDC/SSO | `/confighub:to-hub` or `cub local to-hub` | Same `cub` commands + fleet `cub resource list`, `cub unit blame`, `cub unit set-guard`, `cub audit` |
 
 ## Install
 
@@ -80,7 +80,7 @@ package.json                              ├─▶ staging     (agent edits fre
 
 | State | Meaning | Action |
 |---|---|---|
-| `⏳ waiting` | Paused safely for **your decision** (prod approval, sandbox promotion, starter v2, upgrade) | Review & approve (`cub inbox list --card`) |
+| `⏳ waiting` | Paused safely for **your decision** (prod approval, sandbox promotion, starter v2, upgrade) | Review & approve (`cub changeorder list`) |
 | `↻ syncing` / `⚠ drifted` | Live host delivery state or 1:1 mismatch against your approved config | Inspect 1:1 live check (`cub repo deliver --compare --card`) |
 | `✓ recorded` | Saved to cross-session memory (`~/.confighub` or hub) | No action needed |
 
@@ -99,14 +99,14 @@ ConfigHub pairs with ephemeral runtimes and real hosts—keeping what survives a
 
 | Moment | What you use | Guide |
 |---|---|---|
-| [Waiting & drift cards](#how-to-read-every-confighub-card) | Review gated changes (`cub inbox list --card`) and 1:1 live host drift (`cub repo deliver --compare --card`) | [Decision inbox & approvals](docs/approvals.md) |
-| **Personal field locks & config-only undo** | Freeze sensitive keys before edits (`cub agent lock`) or revert config edits cleanly (`cub agent undo`) | [7-noun CLI & plain `cub`](docs/cub-mini-and-cub.md) |
+| [Waiting & drift cards](#how-to-read-every-confighub-card) | Review gated changes (`cub changeorder list`) and 1:1 live host drift (`cub repo deliver --compare --card`) | [ChangeOrder approvals & approvals](docs/approvals.md) |
+| **Personal field locks & config-only undo** | Freeze sensitive keys before edits (`cub agent lock`) or revert config edits cleanly (`cub agent undo`) | [`cub` CLI & plain `cub`](docs/cub-mini-and-cub.md) |
 | **Safe sandbox boot & teardown capture** | Block live keys in `--mode test`, pull staging defaults at boot, resolve `.confighub/connections.yaml` (`env://`, `1password://`, `vault://`), and capture diffs on exit or `SIGTERM` (`cub env exec` / `cub env shell --capture-on-exit`, `nono`, `google-ax`) | [nono + Daytona sandbox guide](examples/walkthroughs/tool-nono-daytona.md) |
 | **New 12-Factor & OCI Config Bundles (`cub bundle`)** | Auto-run `--validate-config` on every edit via `.confighub-bundle.yaml`, block secrets fail-closed, and pack deterministic OCI Image Volumes for K8s 1.36+ `volumes[].image` (even > 1 MiB) | [Story 30 (YAML)](examples/walkthroughs/story-30-yaml-configmap.md) · [Story 31 (OCI)](examples/walkthroughs/story-31-oci-config-bundles.md) · [Story 32 (20 Grafana dashboards)](examples/walkthroughs/story-32-grafana-dashboards-oci.md) |
 | **Share a working staging env in memory (`cub env share` / `join`)** | Pass staging config + X25519-sealed test keys or revocable Tier 3 `ch_proxy_` tokens straight into memory with zero `.env` in Slack *(works today against self-hosted `agentauth-server`; hosted `confighub.com` Provisional)* | [Story 29](examples/walkthroughs/story-29-share-working-env.md) |
 | **Interactive storyboards, silent videos & walkthroughs** | Click through 4 interactive storyboards, watch calm silent videos (1m 50s overview + focused clips), or follow step-by-step walkthroughs | [Interactive storyboards](https://confighub.github.io/helm-expt/ai-agents/storyboards.html) · [Silent demos](https://confighub.github.io/helm-expt/ai-agents/demos.html) · [Walkthroughs](examples/walkthroughs/README.md) |
 | **Shareable redacted diffs & starter exports** | Export secret-redacted HTML/Markdown PR cards (`cub agent changes --export-md diff.md`, `--export-html`) or a 1-file MIT starter (`cub repo starter-export --out starter.yaml`); `--upload-diff` and hosted `confighub.com/auth.md` (`cub agent auth`) are **Provisional** | [From laptop to Cloud Hub](docs/from-plugin-to-confighub.md) |
-| **Teams & Kubernetes fleet governance (`cub`)** | Query across clusters (`cub resource list --where ...`), trace field lineage (`cub unit blame`), and attach field guards (`cub unit set-guard`) | [7-noun CLI & plain `cub`](docs/cub-mini-and-cub.md) |
+| **Teams & Kubernetes fleet governance (`cub`)** | Query across clusters (`cub resource list --where ...`), trace field lineage (`cub unit blame`), and attach field guards (`cub unit set-guard`) | [`cub` CLI & plain `cub`](docs/cub-mini-and-cub.md) |
 | Inspect an unfamiliar GitOps repo (read-only, Zero Hub) | `/confighub:inventory` or `cub repo inventory` | [Inventory](docs/inventory.md) |
 | Review agent PRs on GitHub | [PR review Action](review/README.md) | [Git & GitHub](docs/git-and-github.md) |
 | Staging + gated production (Local Hub) | `/confighub:staging` | [Vercel](docs/nextjs-on-vercel.md) · [Fly](docs/rails-on-fly.md) · [Heroku](docs/heroku.md) · [Unikraft](examples/walkthroughs/starter-unikraft.md) |
@@ -114,9 +114,9 @@ ConfigHub pairs with ephemeral runtimes and real hosts—keeping what survives a
 
 ConfigHub never replaces Git, your host, or Argo CD / Flux—they still run and deliver your app. ([Why not just Git?](docs/why-durable-config.md) · [All 11 steps](docs/add-as-you-grow.md))
 
-## The 7 canonical `cub <noun> <verb>` groups
+## Canonical `cub <noun> <verb>` command groups
 
-Every workflow across **Zero Hub**, **Local Hub**, and **Cloud Hub** uses the same 7 noun groups:
+Every workflow across **Zero Hub**, **Local Hub**, and **Cloud Hub** uses these `cub` command groups:
 
 | Noun group | Stage | Verbs |
 |---|---|---|
@@ -125,10 +125,10 @@ Every workflow across **Zero Hub**, **Local Hub**, and **Cloud Hub** uses the sa
 | `cub agent` | Zero Hub (+ Hub keys) | `why`, `changes`, `lock`, `undo`, `halt`, `card`, `permissions`, `checks`, `require-approval`, `reach`, `revoke`, `auth`, `setup` |
 | `cub repo` | Zero → Local/Cloud | `inventory`, `review`, `adopt`, `deliver`, `rollback`, `upload`, `set`, `status`, `drift`, `upgrade`, `starter`, `starter-export`, `deploy-from-hub`, `back-to-git` |
 | `cub secret` | Local / Cloud Hub | Official [`confighub/cub-secret`](https://github.com/confighub/cub-secret) ESO/CSI secret references (plus legacy local-dev `set`, `list`, `files`, `pull`, `pull-key` in an isolated owner-only Space) |
-| `cub inbox` | Local / Cloud Hub | `list`, `approve`, `refuse`, `review` |
+| `cub changeorder` / `cub variant approve` | Local / Cloud Hub | `cub changeorder list`, `cub changeorder get`, `cub variant approve --change-order BASE/ORDER [--reject --note WHY]` |
 | `cub local` | Local ↔ Cloud | `start`, `stop`, `status`, `uninstall`, `connect`, `offer`, `copy`, `to-hub` |
 
-*Compatibility note: `cub mini ...` remains a silent compatibility alias for every command above ([7-noun CLI & plain `cub`](docs/cub-mini-and-cub.md)).*
+*Compatibility note: `cub mini ...` remains a silent compatibility alias for the plugin commands above ([`cub` CLI & plain `cub`](docs/cub-mini-and-cub.md)).*
 
 ## Commands in Claude Code
 
