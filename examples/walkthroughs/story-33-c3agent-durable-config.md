@@ -2,18 +2,18 @@
 id: story-33-c3agent-durable-config
 starts_with: plugin
 story: "33. Keep c3agent workstreams from undoing each other's config (Zero Hub → Cloud Hub)"
-needs: [ConfigHub plugin (Zero Hub v0.99.51), existing c3agent image or repo]
+needs: [ConfigHub plugin (Zero Hub v0.99.52), existing c3agent image or repo]
 budget_seconds: 180
 -->
 # Keep `c3agent` Workstreams From Undoing Each Other’s Config
 
 On **Monday**, a `c3agent` workstream in Slack bumps `TIMEOUT=30` (or `CACHE=on`) to survive a traffic spike. On **Thursday**, a fresh workstream spins up in a new pod to clean up the service—it has zero memory of Monday’s Slack thread, sees the setting looks odd, and quietly reverts it or runs a direct production CLI command.
 
-Drop ConfigHub’s ~7 MB MIT Claude Code plugin (**Zero Hub `v0.99.51`**, zero server, zero Postgres, zero network calls) into a `c3agent` workstream—**starting on the existing Docker image with zero `Dockerfile` changes**—so every config edit records *what changed + why*, Claude’s `PreToolUse` hook stops silent reverts and direct prod commands before they run, and teams can optionally add out-of-band `cub variant approve --change-order` later.
+Drop ConfigHub’s ~7 MB MIT Claude Code plugin (**Zero Hub `v0.99.52`**, zero server, zero Postgres, zero network calls) into a `c3agent` workstream—**starting on the existing Docker image with zero `Dockerfile` changes**—so every config edit records *what changed + why*, Claude’s `PreToolUse` hook stops silent reverts and direct prod commands before they run, and teams can optionally add out-of-band `cub variant approve --change-order` later.
 
 ## Quick start
 
-You need: an existing `c3agent` workstream (or test repo) and the MIT ConfigHub plugin (**`v0.99.51`**, zero server).
+You need: an existing `c3agent` workstream (or test repo) and the MIT ConfigHub plugin (**`v0.99.52`**, zero server).
 
 | | By hand | Ask your agent |
 |---|---|---|
@@ -34,7 +34,7 @@ Without ConfigHub: `c3agent` pods are disposable and Slack threads don’t give 
 ### What you need
 
 - Any existing `c3agent` setup or Linux container running Claude Code (no image rebuild required to test)
-- ConfigHub Zero-Hub MIT plugin (`v0.99.51`, ~7 MB gzipped per platform, zero server, zero Postgres)
+- ConfigHub Zero-Hub MIT plugin (`v0.99.52`, ~7 MB gzipped per platform, zero server, zero Postgres)
 - Optional (only when you want server-side production gates): a Cloud or VPC Hub (`hub.confighub.com` or self-hosted Helm)
 
 ### Clean boundary: `c3agent` vs. ConfigHub
@@ -90,12 +90,13 @@ Without ConfigHub: `c3agent` pods are disposable and Slack threads don’t give 
    ```
 
 5. **Optional — only after testing on the existing image, bake the plugin into `Dockerfile`:**
-   If you want every non-bare `c3agent` workstream to get the plugin offline with zero marketplace fetch, download `confighubai/confighub-mini-plugin@v0.99.51` in `Dockerfile`, verify `confighub-linux-{arm64,amd64}.gz` against `SHA256SUMS`, unpack into `/usr/local/lib/confighub-plugin`, and pass `--plugin-dir /usr/local/lib/confighub-plugin` (with `C3_DISABLE_CONFIGHUB_PLUGIN=1` as an instant kill switch):
+   If you want every non-bare `c3agent` workstream to get the plugin offline with zero marketplace fetch, download `confighubai/confighub-mini-plugin@v0.99.52` in `Dockerfile`, verify `confighub-linux-{arm64,amd64}.gz` against `SHA256SUMS`, unpack into `/usr/local/lib/confighub-plugin`, and pass `--plugin-dir /usr/local/lib/confighub-plugin` (with `C3_DISABLE_CONFIGHUB_PLUGIN=1` as an instant kill switch):
    <!-- run: c3agent-dockerfile-optional -->
    ```sh
    cd ~/c3agent-demo
    cat > Dockerfile.snippet <<'EOF'
-   ARG CONFIGHUB_PLUGIN_VERSION=v0.99.51
+   ARG CONFIGHUB_PLUGIN_VERSION=v0.99.52
+   # Pin the exact arm64/amd64 digests from the v0.99.52 release SHA256SUMS
    ARG CONFIGHUB_PLUGIN_SHA256_ARM64=32d0a689bfe7970d27714f14b9b133b41845adaf82c3da2f32b9ab2b40a30e0d
    ARG CONFIGHUB_PLUGIN_SHA256_AMD64=22ce455ff1b8058f3e573346e10cd8a76134c482e9535a3ae36e68b53bd4112d
    RUN set -eux; \
@@ -133,7 +134,7 @@ When operating inside a `c3agent` workstream with ConfigHub enabled:
 ## Testing
 
 <!-- agent-task: c3agent-durable-config -->
-> Set up a zero-Dockerfile-change test workspace in ~/c3agent-demo/workstream with .claude/settings.json (CUB_MINI_MODE=team), a sample .env, and an optional SHA-256-verified v0.99.51 Dockerfile.snippet.
+> Set up a zero-Dockerfile-change test workspace in ~/c3agent-demo/workstream with .claude/settings.json (CUB_MINI_MODE=team), a sample .env, and an optional SHA-256-verified v0.99.52 Dockerfile.snippet.
 <!-- agent-check c3agent-durable-config: test -f ~/c3agent-demo/workstream/.claude/settings.json && test -f ~/c3agent-demo/workstream/.env && grep -q "sha256sum -c" ~/c3agent-demo/Dockerfile.snippet -->
 <!-- next-step boundary=same-tier: wire Google AX sandboxes with Zero Hub + Gateway fencing | Your c3agent workstreams can now test Zero-Hub config memory and undo guards on the existing image. Want to see the same pattern in Google AX sandboxes in Story 34? -->
 
