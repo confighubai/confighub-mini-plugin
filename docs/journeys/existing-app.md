@@ -55,7 +55,7 @@ Works with any `.env`, Compose, Terraform, or Kustomize repository:
 
 ## What it takes
 
-- **Local hub download:** Downloaded once into `~/.confighub/mini` ([package size](../install-mini.md#the-current-release)); runs ConfigHub and PostgreSQL as two local `127.0.0.1` processes. No Docker, no account.
+- **Local Hub download:** Installed via official **`confighub/cub-server`** (`cub plugin install confighub/cub-server && cub server local up` or `/confighub:staging` / `cub local start`), **Apple Silicon Macs only**, Evaluation License (free for local development and evaluation; not for production hosting; full terms shown on install), loopback `127.0.0.1`, stored in `~/.confighub/local` (**~125 MB download; ~490 MB on disk after first start including download cache**; [details](../install-mini.md#the-current-release)). Linux and Intel Mac users use **Cloud Hub** (`cub auth login`) or a local `kind` cluster.
 - **Repository footprint:** Your existing config files are **not modified**. Only `.confighub-app` is tracked in Git; `.claude/settings.local.json` (which scopes Claude sessions to the agent key) is added to `.git/info/exclude`.
 - **Kustomize requirement:** Needs `kubectl` or `kustomize` on `PATH` to render overlays.
 
@@ -73,7 +73,7 @@ You have unchanged source files, `base` / `staging` / `live` copies in your loca
 Try next in the same repo:
 1. Ask the agent to raise a limit for production → run `cub inbox list` in your terminal to approve or refuse it.
 2. Type `/confighub:why SETTING_NAME` in Claude Code to see every change and prompt behind it.
-3. Run `cub repo receipts APP --setup` to inspect copies, keys, rules, and overrides.
+3. Run `cub repo status APP` (or `cub agent card`) to inspect copies, keys, rules, and overrides.
 
 More walkthroughs: [Your first hour](../../examples/walkthroughs/story-13-first-hour.md) · [Staging-only memory bump](../../examples/walkthroughs/story-20-noors-staging.md) · [Web starter](../../examples/walkthroughs/starter-web.md) · [Argo CD](../../examples/walkthroughs/starter-kustomize-argocd.md) · [Flux](../../examples/walkthroughs/starter-kustomize-flux.md) · [Going back / uninstall](going-back.md) · [Glossary](../README.md#words).
 
@@ -128,7 +128,7 @@ Each hub copy holds `base/` resources with overlay value overrides. Overlays tha
 - **A secret-looking value was skipped:** Keep secrets out of `.env` and set them with `cub secret set` in your own terminal.
 - **Values in the hub don't match files:** Re-run `cub repo adopt APP-FOLDER --dry-run` or export hub copies with `cub repo copies APP --to DIR`.
 - **Agent asks for production write access or your login:** Say **no**—that would bypass the approval gate. Paste the `CLAUDE.md` / `AGENTS.md` instructions printed by `cub agent require-approval` so the agent proposes via change orders instead.
-- **Undo everything:** Your original files were never modified. Run `confighub mini undo` to revert only config edits, or follow [going back](going-back.md) to export plain files and delete `.confighub-app`.
+- **Undo everything:** Your original files were never modified. Run `cub agent undo` to revert only config edits, or follow [going back](going-back.md) to export plain files and delete `.confighub-app`.
 </details>
 
 ## Deploy to any service next
