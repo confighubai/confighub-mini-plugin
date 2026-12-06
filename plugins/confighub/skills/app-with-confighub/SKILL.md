@@ -29,7 +29,7 @@ Daytona runs the app. ConfigHub keeps its settings and can bring an experiment
 back for review. Reuse the chosen sandbox and its access and auto-stop settings.
 For a new sandbox, keep it private and leave its auto-stop interval in place. Check the app’s
 actual response before saying it is running. For a new local hub attachment on Apple Silicon Mac, use
-`cub local start` (which delegates to official `confighub/cub-server`'s `cub server local up`, Evaluation License, `~/.confighub/local`); on Linux or Intel Mac, connect to a **Cloud Hub** (`cub auth login`) or local `kind` cluster. Respect the connection of an already attached app.
+`cub local start` (which delegates to official `confighub/cub-server`'s `cub server local up`, OSS, `~/.confighub/local`); on Linux or Intel Mac, connect to a **Cloud Hub** (`cub auth login`) or local `kind` cluster. Respect the connection of an already attached app.
 
 When the plugin offers to keep a preview, find the setting for the requested change
 before asking. Explain that the preview can be reopened in a fresh chat. Finish with

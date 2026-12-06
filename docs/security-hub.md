@@ -6,7 +6,7 @@ A **hub** is a ConfigHub server and PostgreSQL database that stores your apps' s
 
 ## Network surface
 
-- **Local Hub (`confighub/cub-server`):** Apple Silicon Macs only, [Evaluation License](https://github.com/confighub/cub-server/blob/main/EVALUATION-LICENSE.txt) (free for local development and evaluation; not for production hosting; full terms shown on install). The ConfigHub server, Web UI, and bundled PostgreSQL listen on loopback (`127.0.0.1`) only, stored in `~/.confighub/local` (**~125 MB download; ~490 MB on disk after first start including download cache**). Nothing listens on external network interfaces, no Docker daemon is required, and no account or outbound cloud connection is needed once downloaded. Linux and Intel Mac users use **Cloud Hub** (`cub auth login`) or a local `kind` cluster.
+- **Local Hub (`confighub/cub-server`):** Apple Silicon Macs only, OSS ([`confighub/confighub`](https://github.com/confighub/confighub)). The ConfigHub server, Web UI, and bundled PostgreSQL listen on loopback (`127.0.0.1`) only, stored in `~/.confighub/local` (**~125 MB download; ~490 MB on disk after first start including download cache**). Nothing listens on external network interfaces, no Docker daemon is required, and no account or outbound cloud connection is needed once downloaded. Linux and Intel Mac users use **Cloud Hub** (`cub auth login`) or a local `kind` cluster.
 - **Self-hosted hub in Kubernetes:**
   - **Install:** Packaged [Helm chart (`charts/confighub-hub/`)](../charts/confighub-hub/README.md) ([install, upgrade, and backup guide](self-hosted-helm.md)).
   - **Runtime:** Non-root container behind your Ingress/TLS with a `PersistentVolumeClaim` for PostgreSQL.
@@ -20,7 +20,7 @@ A **hub** is a ConfigHub server and PostgreSQL database that stores your apps' s
   - `Approval` attestations recording who approved a change order and revision.
   - `PullRequestReview` attestations (`cub repo record-pr`) recording repository, PR number, base and head commits, author, GitHub approvers, changed file/value counts, redacted summary note, and the SHA-256 digest of the redacted review.
   - `AgentRecord` and `ModelUse` attestations (when turned on) recording signed agent session digests and token counts.
-- **Data location (Local Hub):** All state for the Local Hub lives under `~/.confighub/local` (PostgreSQL data directory, server logs, PID files, download cache, and `EVALUATION-LICENSE.txt`). Your repository files are not rewritten.
+- **Data location (Local Hub):** All state for the Local Hub lives under `~/.confighub/local` (PostgreSQL data directory, server logs, PID files, and download cache). Your repository files are not rewritten.
 
 ## Credential redaction and boundaries
 

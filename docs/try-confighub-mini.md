@@ -1,6 +1,6 @@
 # A first run of the Local Hub
 
-This page is for someone trying the Local Hub for the first time, on their own machine. A **hub** is a ConfigHub server and database that stores your app's settings, the reason for each value, and who approved each change. The Local Hub comes exclusively from official **`confighub/cub-server`** (Apple Silicon Macs only, Evaluation License, loopback `127.0.0.1`, stored in `~/.confighub/local` — ~125 MB download / ~490 MB on disk after first start; Linux and Intel Mac users use **Cloud Hub** via `cub auth login` or a local `kind` cluster). You install it, try one short story, put your agents' record into the hub if you have one, and tell us how it went.
+This page is for someone trying the Local Hub for the first time, on their own machine. A **hub** is a ConfigHub server and database that stores your app's settings, the reason for each value, and who approved each change. The Local Hub comes exclusively from official **`confighub/cub-server`** (Apple Silicon Macs only, OSS, loopback `127.0.0.1`, stored in `~/.confighub/local` — ~125 MB download / ~490 MB on disk after first start; Linux and Intel Mac users use **Cloud Hub** via `cub auth login` or a local `kind` cluster). You install it, try one short story, put your agents' record into the hub if you have one, and tell us how it went.
 
 The words on this page are explained in [the glossary](README.md#words).
 
