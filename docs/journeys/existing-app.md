@@ -1,6 +1,6 @@
 # Bring your own app: change settings safely, preview live, and deploy anywhere
 
-Connect an app you already have without rewriting its config files, fighting fiddly env variables, or changing how it deploys. ConfigHub keeps separate `base`, `staging`, and `live` (production) copies in a local hub so your agent can make changes without breaking things, you can deploy to any service easily, and you can always go back cleanly ([Learn step by step](../learn.md) · [Going back](going-back.md)).
+Connect an app you already have without rewriting its config files, fighting fiddly env variables, or changing how it deploys. ConfigHub keeps separate `base`, `staging`, and `live` (production) copies in a **Cloud Hub** (`hub.confighub.com` or self-hosted Helm—works identically on macOS, Linux, sandboxes, and `c3agent` pods) or an optional offline **Local Hub** (`confighub/cub-server`, OSS on Apple Silicon Macs) so your agent can make changes without breaking things, you can deploy to any service easily, and you can always go back cleanly ([Learn step by step](../learn.md) · [Going back](going-back.md)).
 
 ---
 
@@ -16,7 +16,7 @@ To see staging and production in the app as it already runs, step by step with a
    ```text
    Try “Evening collection” as the heading. Keep the usual board as it is. I’d like to open the preview again tomorrow.
    ```
-   Pick a setting your app already reads. Say **yes** when your agent offers to attach the app locally. The first download can take a minute ([package size](../install-mini.md#the-current-release)); it runs two local `127.0.0.1` processes (ConfigHub and PostgreSQL, no Docker), and `cub local uninstall --delete-data` removes them and their data cleanly.
+   Pick a setting your app already reads. Connect to a **Cloud Hub** (`cub auth login`, universal on macOS, Linux, sandboxes, and `c3agent` pods), or—on an Apple Silicon Mac—say **yes** when your agent offers to start the optional offline Local Hub locally. The first Local Hub download can take a minute ([package size](../install-mini.md#the-current-release)); it runs local `127.0.0.1` processes (ConfigHub and PostgreSQL, zero Docker, zero account), and `cub local uninstall --delete-data` removes them and their data cleanly.
 2. Open the address your agent gives you in this chat. It has checked the page with the app’s preview settings. Codex may ask for permission to run the setup command or read the local address.
 3. Later, open a fresh chat in the same app folder and ask **“Where’s the preview, and what does it say?”** Your agent checks the running process and reads the page. You can ask it to stop the preview when you’re finished.
 
@@ -55,7 +55,8 @@ Works with any `.env`, Compose, Terraform, or Kustomize repository:
 
 ## What it takes
 
-- **Local Hub download:** Installed via official **`confighub/cub-server`** (`cub plugin install confighub/cub-server && cub server local up` or `/confighub:staging` / `cub local start`), **Apple Silicon Macs only**, OSS, loopback `127.0.0.1`, stored in `~/.confighub/local` (**~125 MB download; ~490 MB on disk after first start including download cache**; [details](../install-mini.md#the-current-release)). Linux and Intel Mac users use **Cloud Hub** (`cub auth login`) or a local `kind` cluster.
+- **Cloud Hub (universal next step):** Sign in to [`hub.confighub.com`](https://hub.confighub.com) or a [self-hosted Helm hub](../self-hosted-helm.md) via `cub auth login` — works identically across **macOS (Apple Silicon & Intel), Linux, sandboxes, and `c3agent` pods** with zero local database.
+- **Local Hub (optional offline laptop mode, Apple Silicon Macs):** Installed via official **`confighub/cub-server`** (`cub plugin install confighub/cub-server && cub server local up` or `/confighub:staging` / `cub local start`), OSS, zero account, zero Docker, loopback `127.0.0.1`, stored in `~/.confighub/local` (**~125 MB download; ~490 MB on disk after first start including download cache**; [details](../install-mini.md#the-current-release)). Linux and Intel Mac users use **Cloud Hub** (`cub auth login`) or a local `kind` cluster (`cub server install -i`).
 - **Repository footprint:** Your existing config files are **not modified**. Only `.confighub-app` is tracked in Git; `.claude/settings.local.json` (which scopes Claude sessions to the agent key) is added to `.git/info/exclude`.
 - **Kustomize requirement:** Needs `kubectl` or `kustomize` on `PATH` to render overlays.
 
@@ -68,7 +69,7 @@ Edit files with your agent as usual. Your agent uploads changes with `cub repo u
 
 ## What you have now & what to try next
 
-You have unchanged source files, `base` / `staging` / `live` copies in your local hub, a scoped `APP-agent` key that can propose but never approve production, and a local prompt history record.
+You have unchanged source files, `base` / `staging` / `live` copies in your hub (Cloud Hub or optional offline Local Hub), a scoped `APP-agent` key that can propose but never approve production, and a local prompt history record.
 
 Try next in the same repo:
 1. Ask the agent to raise a limit for production → run `cub changeorder list` in your terminal to approve or refuse it.

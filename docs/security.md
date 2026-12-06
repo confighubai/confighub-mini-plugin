@@ -96,11 +96,14 @@ The words you type after a slash command are passed to the plugin's program as y
 
 This MIT-licensed plugin (`confighubai/confighub-mini-plugin`) ships `SHA256SUMS`-verified binaries for macOS and Linux (arm64/amd64). `bin/confighub` verifies the compressed archive against `SHA256SUMS` before unpacking (**failing closed** if `SHA256SUMS` or `shasum`/`sha256sum` is absent unless `CONFIGHUB_SKIP_CHECKSUM=1` is set; if the plugin folder is read-only, the unpacked cache under `~/.confighub/plugin-programs` is keyed by SHA-256). Note that `hooks.json` appends `|| true` so a hook error never blocks normal Claude Code sessions — to verify checksum enforcement directly, run `./plugins/confighub/bin/confighub agent changes --help` (which exits non-zero on mismatch). Release asset checksum verification plus opt-in `stable` tag promotion run in `.github/workflows/release-attest.yml` (actions pinned by commit SHA, least-privilege split jobs).
 
-**Prove it sends zero bytes (30-second offline test on macOS):** Run the hook and query under macOS `sandbox-exec` with all network access denied (on Linux, prefix with `unshare -rn`):
+**Prove it sends zero bytes (30-second self-contained offline test on macOS or Linux):** Clone the release tag once (first invocation verifies `SHA256SUMS` before unpacking), then run the hook or query under macOS `sandbox-exec` with all network access denied (on Linux, swap `sandbox-exec -p '...'` for `unshare -rn`):
 
 ```sh
+git clone --depth 1 --branch v0.99.52 https://github.com/confighubai/confighub-mini-plugin.git /tmp/ch-verify
 sandbox-exec -p '(version 1)(allow default)(deny network*)' \
-  ./plugins/confighub/bin/confighub agent changes --why CACHE --dir /path/to/app
+  /tmp/ch-verify/plugins/confighub/bin/confighub agent changes --why CACHE --dir /path/to/app
+# Linux equivalent:
+# unshare -rn /tmp/ch-verify/plugins/confighub/bin/confighub agent changes --why CACHE --dir /path/to/app
 ```
 
 Every local hook (`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`) and query (`agent changes`, `agent why`, `agent lock`, `agent undo`, `repo inventory`) succeeds with zero network access.
@@ -158,7 +161,7 @@ Redaction is pattern-based (implemented in the Go client source for [`confighub/
 
 ## Team rollout: pinning versions and enforcing off switches
 
-For a team or enterprise rollout in Claude Code, set `"CUB_MINI_MODE": "team"` (or any individual switches above) centrally via your organization's managed Claude Code `env` settings or shell profile, and pin a specific release tag (such as `v0.99.51`, or the rolling `stable` tag) of `confighub-mini-plugin` as your internal marketplace source.
+For a team or enterprise rollout in Claude Code, set `"CUB_MINI_MODE": "team"` (or any individual switches above) centrally via your organization's managed Claude Code `env` settings or shell profile, and pin a specific release tag (such as `v0.99.52`, or the rolling `stable` tag) of `confighub-mini-plugin` as your internal marketplace source.
 
 ## Complete uninstall (plugin + Local Hub + local records)
 
