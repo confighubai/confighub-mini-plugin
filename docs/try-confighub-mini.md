@@ -1,12 +1,12 @@
-# A first run of confighub mini
+# A first run of the Local Hub
 
-This page is for someone trying the local hub for the first time, on their own machine. A **hub** is a ConfigHub server and database that stores your app's settings, the reason for each value, and who approved each change. The local hub (`confighub mini`) is ConfigHub made small enough to run on one machine, with no Docker, no cluster and no account. You install it, try one short story, put your agents' record into the hub if you have one, and tell us how it went.
+This page is for someone trying the Local Hub for the first time, on their own machine. A **hub** is a ConfigHub server and database that stores your app's settings, the reason for each value, and who approved each change. The Local Hub comes exclusively from official **`confighub/cub-server`** (Apple Silicon Macs only, Evaluation License, loopback `127.0.0.1`, stored in `~/.confighub/local` — ~125 MB download / ~490 MB on disk after first start; Linux and Intel Mac users use **Cloud Hub** via `cub auth login` or a local `kind` cluster). You install it, try one short story, put your agents' record into the hub if you have one, and tell us how it went.
 
 The words on this page are explained in [the glossary](README.md#words).
 
 ## Install it
 
-In a terminal, run `bin/confighub mini get` from the Claude plugin, or follow [the install steps](install-mini.md) up to and including `cub space list`. In Claude Code, `/confighub:staging`, typed in an app's folder, installs and starts the hub too, and also gives that app a staging and a production copy of its settings. To type `cub` yourself, put the package's folder first on your path: `export PATH="$HOME/.confighub/mini/confighub-mini-VERSION-OS-ARCH/bin:$PATH"`.
+In a terminal (Apple Silicon Mac), run `cub plugin install confighub/cub-server && cub server local up` (or `cub local start`), or follow [the install steps](install-mini.md) up to and including `cub space list`. In Claude Code, `/confighub:staging`, typed in an app's folder, starts the Local Hub too and gives that app a staging and a production copy of its settings. On Linux or Intel Mac, sign in to a **Cloud Hub** with `cub auth login` or deploy into a local `kind` cluster with `cub server install -i`.
 
 ## Try one story
 

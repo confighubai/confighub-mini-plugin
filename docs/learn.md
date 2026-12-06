@@ -54,7 +54,7 @@ curl -sSfL https://raw.githubusercontent.com/confighubai/confighub-mini-plugin/m
    ```text
    Why is the cache on?
    ```
-   *(You can also type `/confighub:why cache` in Claude Code, or run `~/.codex/confighub/bin/confighub mini changes` in Codex.)*
+   *(You can also type `/confighub:why cache` in Claude Code, or run `~/.codex/confighub/bin/confighub agent changes` in Codex.)*
 
 **What you’ll see:**
 ```text
@@ -205,9 +205,9 @@ Every ConfigHub status card uses the same three clear states:
 - **Move an existing app to a new host:** Connect your new host target and deliver your approved durable config 1:1—keeping every environment (`staging` / `production`), value, and reason intact. *(See [Moving from Heroku to Fly or Vercel](heroku.md).)*
 - **Launch your next app—or let a colleague fork yours:** Run:
   ```sh
-  cub local start-from EXISTING_APP
+  cub repo adopt FOLDER --pattern EXISTING_APP
   ```
-  *(Or `cub repo adopt FOLDER --pattern EXISTING_APP` / `cub repo starter` for a team starter.)*
+  *(Or `cub repo starter` for a team starter.)*
   Your new app (or a colleague’s fork of your app) inherits the shared baseline defaults and their reasons while keeping its own overrides cleanly separated—so when you ship updates later, they get your improvements without losing their customizations. *(See [Starters](starters.md) · [Colleague forks your app walkthrough](../examples/walkthroughs/story-02-keep-your-changes.md).)*
 
 **What you just learned:** Your configuration belongs to **your app**, not to one platform’s dashboard. Migrating across services or spinning up your next app becomes fast, clean, and repeatable.
@@ -252,7 +252,7 @@ Every ConfigHub status card uses the same three clear states:
 | Add previews, staging, and gated production | `/confighub:staging` (Zero → Local Hub) |
 | Review & approve changes waiting for you | `cub inbox list --card` / `cub inbox approve` |
 | Check live host vs. approved config (1:1 drift) | `cub repo deliver --compare --card` |
-| Start a new app inheriting shared defaults | `cub local start-from APP` or `cub repo starter` |
+| Start a new app inheriting shared defaults | `cub repo adopt FOLDER --pattern APP` or `cub repo starter` |
 | Map an unfamiliar GitOps repo (read-only) | `/confighub:inventory` |
 | Copy local history into a Cloud Hub | `/confighub:to-hub` (Zero/Local → Cloud Hub) |
 | Remove everything cleanly if you ever stop | `cub local uninstall --delete-data` ([Going back](journeys/going-back.md)) |

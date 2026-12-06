@@ -53,7 +53,7 @@ Ask **“Build a small catalog service using greeter’s ConfigHub setup. Let it
 - `catalog` inherits `greeter`’s shared settings and reasons immediately in staging, keeps its own app-specific settings separate, and requires its own production approval.
 - Later improvements on `greeter` can flow to `catalog` via `cub repo upgrade greeter-base/app` ([walkthrough with every command](../../examples/walkthroughs/story-18-dev-intent.md)).
 
-If you already have the catalog app and a settings file such as `.env`, open that folder and run `cub local start-from greeter` (or `cub repo adopt . --pattern greeter`) to link it. In an empty folder, use the request above to build the app first.
+If you already have the catalog app and a settings file such as `.env`, open that folder and run `cub repo adopt . --pattern greeter` to link it. In an empty folder, use the request above to build the app first.
 
 ## Deploy to any service easily (and go back anytime)
 
@@ -65,17 +65,18 @@ Once your app works locally, connect a real host target—no clicking through fi
 - **Unikraft Cloud:** [Unikraft walkthrough](../../examples/walkthroughs/starter-unikraft.md)
 - **Kubernetes / Argo CD / Flux:** [GitOps app guide](gitops-app.md)
 
-**Need to go back?** Run `confighub mini undo` to revert only config edits while leaving your code untouched, refuse any pending production change with `cub inbox refuse`, or export plain files and remove ConfigHub anytime ([Going back](going-back.md)).
+**Need to go back?** Run `cub agent undo` to revert only config edits while leaving your code untouched, refuse any pending production change with `cub inbox refuse`, or export plain files and remove ConfigHub anytime ([Going back](going-back.md)).
 
 ## What it takes & what you have
 
-- **Download & permissions:** First use downloads the local hub (~300 MB on disk, ~70 MB RAM; [details](../install-mini.md#the-current-release)) into `~/.confighub/mini` and runs ConfigHub + PostgreSQL on `127.0.0.1` only (**no Docker, no account**). Setup writes `.claude/settings.local.json` (auto-excluded from Git) to bind the staging-only key, enable Claude Code’s sandbox (`autoAllowBashIfSandboxed: true`), and deny agent reads of `~/.confighub/keys`.
+- **Zero Hub vs. terminal CLI:** In Zero Hub (plugin-only), use the 6 Claude slash commands (`/confighub:why`, `/confighub:changes`, `/confighub:help`, `/confighub:inventory`, `/confighub:staging`, `/confighub:to-hub`) — no separate `cub` install needed. To run CLI commands directly in your terminal, install the full `cub` CLI (`v0.11+`, see [docs.confighub.com](https://docs.confighub.com)) **or** run the plugin's bundled `confighub` binary (or link it with `confighub local shim`).
+- **Local Hub download & permissions:** Local Hub comes exclusively from official **`confighub/cub-server`** (`cub plugin install confighub/cub-server && cub server local up` — or `/confighub:staging` / `cub local start`), **Apple Silicon Macs only**, [Evaluation License](https://github.com/confighub/cub-server/blob/main/EVALUATION-LICENSE.txt) (free for local development and evaluation; not for production hosting; full terms shown on install), loopback `127.0.0.1`, stored in `~/.confighub/local` (**~125 MB download; ~490 MB on disk after first start including download cache**; [details](../install-mini.md#the-current-release)). Linux and Intel Mac users use **Cloud Hub** (`cub auth login`) or a local `kind` cluster. Setup writes `.claude/settings.local.json` (auto-excluded from Git) to bind the staging-only key, enable Claude Code’s sandbox (`autoAllowBashIfSandboxed: true`), and deny agent reads of `~/.confighub/keys`.
 - **Files vs. hub after approval:** Your repo’s `.env` stays untouched when you approve production changes; use `cub secret pull` if you want to write the approved hub copy back to files. Both **approval** (`cub inbox approve BASE/ORDER`) and **delivery** (`cub repo deliver`) to Vercel, Fly, Heroku, or Unikraft are person steps in your own terminal, and rolling back production is also approval-gated.
 - **Connecting real deployment:** Local setup prepares hub copies and local runs; connect delivery when deploying to a cloud host, VM, or cluster ([where the app runs](../agent-workflow.md#where-the-app-runs) · [verify live state](../approvals.md#verify-the-result)).
 
 **Inspect anytime:**
 - In Claude Code: `/confighub:why GREETING` (every change, prompt, and agent rationale).
-- In Terminal: `cub repo receipts APP-live` (who changed, why, who approved) or `cub repo receipts APP --setup`.
+- In Terminal: `cub repo status APP` or `cub agent why GREETING` (who changed, why, and current status).
 
 Next steps: [Your first hour](../../examples/walkthroughs/story-13-first-hour.md) · [`cub mini` tour](../../examples/walkthroughs/tool-cub-mini.md) · [Add Postgres/Redis/S3](../from-plugin-to-confighub.md#a-service-the-app-needs) · [Live secrets agents can't read](../from-plugin-to-confighub.md#a-secret-for-live-that-no-agent-can-read) · [Move to a shared team hub](../from-plugin-to-confighub.md#step-3-your-organizations-confighub) · [Going back / recovery](going-back.md) · [Glossary](../README.md#words).
 
@@ -85,7 +86,7 @@ Next steps: [Your first hour](../../examples/walkthroughs/story-13-first-hour.md
 <summary><strong>Under the hood: what the agent runs during Step 2</strong></summary>
 
 1. Writes the app and `.env` (shared), `.env.staging`, and `.env.production`.
-2. Runs `confighub mini get` if no local hub is running (verifies release checksums, starts the hub on loopback, signs `cub` in; auto-start in other folders stays off unless you enable it).
+2. Runs `cub local start` (which delegates to official `confighub/cub-server`'s `cub server local up` on Apple Silicon Macs, or connects to your signed-in Cloud Hub on Linux/Intel Mac) if no hub is running.
 3. Runs `cub repo adopt`, creating `APP-base`, `APP-staging`, and `APP-live` plus baseline `pattern-web` rules (such as rejecting secret-shaped values in plain settings; separate from optional [starters](../starters.md)).
 4. Runs `cub agent require-approval APP --variant live --agent APP-agent --try preview`, creating the preview slot and scoping the folder's agent key.
 5. Prints the exact `cub inbox approve APP-base/adopt` command for your terminal. Until you approve, `cub secret pull`, `pull-key`, and `deploy-from-hub` refuse production delivery.
@@ -94,7 +95,7 @@ Next steps: [Your first hour](../../examples/walkthroughs/story-13-first-hour.md
 <details>
 <summary><strong>Troubleshooting (<code>cub: command not found</code>, restarts, secrets, Linux)</strong></summary>
 
-- **`cub: command not found`:** Paste the full binary path printed by the agent, or add it to your shell: `export PATH="$HOME/.confighub/mini/confighub-mini-VERSION-OS-ARCH/bin:$PATH"`.
+- **`cub: command not found`:** In Zero Hub (plugin-only), use the 6 Claude slash commands (`/confighub:why`, `/confighub:changes`, `/confighub:help`, `/confighub:inventory`, `/confighub:staging`, `/confighub:to-hub`). To run CLI commands in your terminal, install the full `cub` CLI (`v0.11+`, see [docs.confighub.com](https://docs.confighub.com)) **or** run the plugin's bundled `confighub` binary (or link it with `confighub local shim`).
 - **Hub stopped after reboot:** Type `/confighub:staging` in Claude Code in the app folder (or ask the agent to start the hub); all data and pending orders persist.
 - **Agent wrote a bash setup script or asked for login:** Confirm the plugin is active with `claude plugin list`, start a fresh session, and include `"using ConfigHub"` in your prompt.
 - **`reads no settings adopt can find`:** Ask the agent to move configurable values into `.env` (or rename custom env files like `api.env` to `.env`).
