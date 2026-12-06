@@ -79,7 +79,7 @@ claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin
 **Try this (2 minutes):**
 
 1. **See earlier work stay protected:** In that fresh chat, ask your agent to turn `cache` back to `false`. In Claude Code, ConfigHub surfaces the earlier value and your Saturday sale reason *before* overwriting it. *(Across the 190-session silent-undo subset of our 440-session vendor-run eval, ConfigHub recorded `0` silent undos vs `144` without it—[see evidence & method](evidence.md#why-not-just-git--claudemd-440-agent-sessions-10-hostile-inputs-each).)*
-2. **Approve production on your terms:** The plugin alone refuses direct production secret/env commands (`fly secrets set`, `heroku config:set`, `vercel env add ... production`, `unikraft instances run -e`) once so the agent pauses and asks you (plain `fly deploy` / `vercel --prod` are not blocked by hooks); adding a hub in Part 2 enforces a hard server-side approval gate where the agent proposes and **you approve (`cub inbox approve BASE/ORDER`) and deliver (`cub repo deliver`) in your terminal**.
+2. **Approve production on your terms:** The plugin alone refuses direct production secret/env commands (`fly secrets set`, `heroku config:set`, `vercel env add ... production`, `unikraft instances run -e`) once so the agent pauses and asks you (plain `fly deploy` / `vercel --prod` are not blocked by hooks); adding a hub in Part 2 enforces a hard server-side approval gate where the agent proposes and **you approve (`cub variant approve --change-order BASE/ORDER`) and deliver (`cub repo deliver`) in your terminal**.
 3. **Lock sensitive keys:** Freeze any key you want untouched until you say otherwise:
    ```sh
    cub agent lock STRIPE_MODE --reason "Keep test mode"
@@ -141,14 +141,14 @@ claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin
 2. Now ask your agent to promote that change to `production`. Instead of writing straight to production, ConfigHub queues it cleanly at `⏳ waiting`.
 3. Review the exact diff and reason, then approve it yourself:
    ```sh
-   cub inbox list --card
+   cub changeorder list
    ```
 
 Every ConfigHub status card uses the same three clear states:
 
 | Badge | What it means | What you do |
 |---|---|---|
-| `⏳ waiting` | Ready for **your yes** (prod approval, sandbox promotion, upgrade) | Review & approve (`cub inbox list --card`) |
+| `⏳ waiting` | Ready for **your yes** (prod approval, sandbox promotion, upgrade) | Review & approve (`cub changeorder list`) |
 | `↻ syncing` / `⚠ drifted` | Delivering to your host, or live host differs from approved config | Inspect 1:1 check (`cub repo deliver --compare --card`) |
 | `✓ recorded` / `✓ in sync` | Saved to memory or matching your live host | Nothing—you’re good |
 
@@ -251,7 +251,7 @@ Every ConfigHub status card uses the same three clear states:
 | Lock a sensitive key against agent edits | `cub agent lock KEY --reason "..."` |
 | Undo only config edits (leave code untouched) | `cub agent undo --dry-run` |
 | Add previews, staging, and gated production | `/confighub:staging` (Zero → Local Hub) |
-| Review & approve changes waiting for you | `cub inbox list --card` / `cub inbox approve` |
+| Review & approve changes waiting for you | `cub changeorder list` / `cub variant approve --change-order` |
 | Check live host vs. approved config (1:1 drift) | `cub repo deliver --compare --card` |
 | Start a new app inheriting shared defaults | `cub repo adopt FOLDER --pattern APP` or `cub repo starter` |
 | Map an unfamiliar GitOps repo (read-only) | `/confighub:inventory` |

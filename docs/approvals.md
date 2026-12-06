@@ -29,16 +29,16 @@ In Claude Code, in the folder of the app your agents work on:
 
 1. Type `/confighub:staging`. It starts a Local Hub (via official `confighub/cub-server` on Apple Silicon Macs, or connects to your signed-in Cloud Hub on Linux/Intel Mac) and gives the app a staging and a production copy of its settings, with production behind your approval. Your agent's next sessions in the folder get a key of their own, which can change staging and only propose for production. It approves nothing: where production's first settings wait for you, it ends with the one command to approve them in a terminal of your own. It reads `.env`-style settings files (`.env`, `app.env`, `.env.staging`, `.env.production`, `.env.prod`). For other files, such as Kubernetes manifests, start the hub with `cub local start` (`cub plugin install confighub/cub-server && cub server local up`) in a terminal, then ask in your own words: *"Make changes to production wait for my approval; agents may only propose them."*
 2. Start a new Claude Code session in the folder. From then on, every Claude Code session there runs on the agent's own key: it can propose, and it cannot approve.
-3. Ask for changes as you always have. The agent edits the files, then proposes them. At the end of its turn you see one line: *"A change to production (APP-live) waits for your approval: … To approve it: cub inbox approve …"*. Run the command as printed in a terminal of your own.
-4. In a terminal, approve it: `cub inbox approve`. It shows what the change would do and asks you first. Asking stops an agent's ordinary shell, but it is not what keeps the agent out: an agent on your own sign-in could pass `--yes` or fake a terminal. What does is the key of its own from step 1, whose approval the hub refuses. Or refuse it: `cub inbox refuse --reason "why"`. This updates the approved configuration. Production uses it when its deployment path reads that revision; verify the running service as described below.
+3. Ask for changes as you always have. The agent edits the files, then proposes them. At the end of its turn you see one line: *"A change to production (APP-live) waits for your approval: … To approve it: cub variant approve --change-order …"*. Run the command as printed in a terminal of your own.
+4. In a terminal, approve it: `cub variant approve --change-order BASE/ORDER`. It shows what the change would do and asks you first. Asking stops an agent's ordinary shell, but it is not what keeps the agent out: an agent on your own sign-in could pass `--yes` or fake a terminal. What does is the key of its own from step 1, whose approval the hub refuses. Or reject it: `cub variant approve --change-order BASE/ORDER --reject --note "why"`. This updates the approved configuration. Production uses it when its deployment path reads that revision; verify the running service as described below.
 
 You learn no command until the moment you need it. The steps below are the same, by hand.
 
-Several agents can propose against one app at once. Each upload makes a change order of its own that describes only its own change, two in the same second included, and `cub inbox list` shows what each proposes apart from what promoting it would also carry. An upload proposes only what its folder changed: `.confighub-app`, which `cub repo adopt` writes and you commit with the app, notes what the files last matched in the hub, so a clone taken before other agents' uploads proposes what it changed and sets nothing of theirs back ([the app you have](from-plugin-to-confighub.md#the-app-you-have)). A copy that needs no approval, such as staging, takes the upload's changed values at once, apart from any change order still open for another copy. `cub repo upload --dry-run` says what an upload would propose, and changes nothing.
+Several agents can propose against one app at once. Each upload makes a change order of its own that describes only its own change, two in the same second included, and `cub changeorder list` shows what each proposes apart from what promoting it would also carry. An upload proposes only what its folder changed: `.confighub-app`, which `cub repo adopt` writes and you commit with the app, notes what the files last matched in the hub, so a clone taken before other agents' uploads proposes what it changed and sets nothing of theirs back ([the app you have](from-plugin-to-confighub.md#the-app-you-have)). A copy that needs no approval, such as staging, takes the upload's changed values at once, apart from any change order still open for another copy. `cub repo upload --dry-run` says what an upload would propose, and changes nothing.
 
 To see a change before anyone proposes it, ask for it *"in a copy first, without touching production"*: `cub env try APP NAME` makes a copy of staging of its own, and `cub env try APP NAME --keep` later gives staging the change and puts it behind a change order for live, the same as an upload ([try a change in a copy first](from-plugin-to-confighub.md#try-a-change-in-a-copy-first)).
 
-A service the app needs works the same way. `cub repo need APP postgres` gives staging the settings of the provider registered for it at once, and proposes live's with a change order that `cub inbox list` lists and `cub inbox approve` puts in. A provider registered again with new values is proposed to live again; live keeps what you approved until then. You register the providers with `cub repo provide`: the agent's key can propose with `need`, and cannot register a provider or approve ([a service the app needs](from-plugin-to-confighub.md#a-service-the-app-needs)).
+A service the app needs works the same way. `cub repo need APP postgres` gives staging the settings of the provider registered for it at once, and proposes live's with a change order that `cub changeorder list` lists and `cub variant approve --change-order` puts in. A provider registered again with new values is proposed to live again; live keeps what you approved until then. You register the providers with `cub repo provide`: the agent's key can propose with `need`, and cannot register a provider or approve ([a service the app needs](from-plugin-to-confighub.md#a-service-the-app-needs)).
 
 A secret for live, such as a database password, is yours to set, in a terminal: `cub secret set APP KEY --variant live --change-desc "WHY"`, with the value read from standard input. It is kept where an agent's key has no right to read it, the app's settings name it as `KEY_FILE=/run/secrets/APP/KEY`, and `cub secret files` writes it where the app runs ([a secret for live](from-plugin-to-confighub.md#a-secret-for-live-that-no-agent-can-read)). An agent asked to rotate it gives you that command, and never the value. That the command needs a terminal stops an agent's ordinary shell, and is no guarantee, since an agent on your own sign-in can fake one; what holds is the agent's key, which may not read or write the secret.
 
@@ -107,7 +107,7 @@ Each `cub mini` command here is plain `cub` with the rest filled in ([which](cub
      Deployment/api/spec.replicas: 2 → 4
 
    Production keeps its current settings until you approve this change. To see the change and approve it:
-     cub inbox approve api-base/upload-20261112-055043-twx5
+     cub variant approve --change-order api-base/upload-20261112-055043-twx5
    ```
 
    If the agent tries to approve its own change, or to write `api-live`, it is refused:
@@ -119,7 +119,7 @@ Each `cub mini` command here is plain `cub` with the rest filled in ([which](cub
 7. You approve it, with a note that says why:
 
    ```bash
-   cub inbox approve api-live --note "Checked: four is right for the sale"
+   cub variant approve --change-order api-live --note "Checked: four is right for the sale"
    ```
 
    It shows what the change would do to `api-live`, asks you, and then approves and promotes it:
@@ -136,7 +136,7 @@ Each `cub mini` command here is plain `cub` with the rest filled in ([which](cub
 
    What you were shown is kept with the approval, and the promotion is refused if `api-live` changed after you read it. `api-live` now runs 4 replicas. A later change by the agent waits for an approval of its own.
 
-   To say no instead: `cub inbox refuse api-live --reason "Two is enough"`. The agent can read your reason.
+   To say no instead: `cub variant approve --change-order api-live --reject --note "Two is enough"`. The agent can read your reason.
 
 ### Several worktrees, background agents, and your own sign-in out of reach
 
@@ -227,7 +227,7 @@ These are the same steps with `cub` alone, for an app you put on a shared hub wi
      --change-workflow workflows/api-live-approval --description "Four for the sale"
    ```
 
-   Its own `cub inbox approve` is refused, and so is a write to `api-live`.
+   Its own `cub variant approve --change-order` is refused, and so is a write to `api-live`.
 
 6. You read the change:
 
@@ -238,7 +238,7 @@ These are the same steps with `cub` alone, for an app you put on a shared hub wi
 7. You approve it, with a note that says why:
 
    ```bash
-   cub inbox approve api-base/sale-4 --note "Checked: four is right for the sale"
+   cub variant approve --change-order api-base/sale-4 --note "Checked: four is right for the sale"
    ```
 
 8. You promote it. Until you approve, the promotion is refused.
@@ -278,7 +278,7 @@ cub agent ask notes --to settings-bot --set RATE_LIMIT_PER_MINUTE=600 --note "Pl
 
 The hub keeps the request under `launch-bot`'s own key, and the command prints its ID. `settings-bot` edits its files and proposes them with `cub repo upload notes --asked-by ID --change-desc "WHY"`. Before anything is set, the upload checks the request against the hub. It refuses, and changes nothing, unless the request was made by that key, for this app and this agent, covers every value the files change, and was neither used before nor withdrawn (`cub agent ask --withdraw ID`).
 
-`cub inbox list` then shows who asked, who acted, the request's words, and what was checked:
+`cub changeorder list` then shows who asked, who acted, the request's words, and what was checked:
 
 ```
 A change to production waits for your approval: Raise the request limit to 600 for Friday's launch, as launch-bot asked. It was made just now; its name is notes-base/upload-20261112-060407-w9c3.
@@ -291,14 +291,14 @@ A change to production waits for your approval: Raise the request limit to 600 f
 …
 ```
 
-The request was made with the asking agent's own key, and it covers the one value the change makes. An order that names a request the hub cannot back is marked `REFUSED`, with why, and `cub inbox approve` does not approve it. After you approve, `cub repo status notes-live` (and the hub revision history) keeps who asked and who proposed. This works on one hub only, and only `cub mini` checks it ([limits](limits.md)).
+The request was made with the asking agent's own key, and it covers the one value the change makes. An order that names a request the hub cannot back is marked `REFUSED`, with why, and `cub variant approve --change-order` does not approve it. After you approve, `cub repo status notes-live` (and the hub revision history) keeps who asked and who proposed. This works on one hub only, and only `cub mini` checks it ([limits](limits.md)).
 
 ## What you are told, and nothing else
 
 With the gate on and the agent on a key of its own, the Claude plugin tells you four things, each one line that Claude Code shows you at the end of the agent's turn and does not give the agent:
 
-- **A change is waiting for you.** The agent's turn ended with a change order not yet approved: the value from what to what, the copy it is headed for, the agent's reason, and the command that approves it. Once per change order. `cub inbox list` lists what waits, for later.
-- **An agent is proposing again what was refused.** You refused a change order (`cub inbox refuse BASE/ORDER --reason WHY`), or the hub refused the agent a write; a later change order for the same path is told once, naming the path, the refusal it repeats, and the agent. You decide. `cub inbox list` and `cub inbox approve` also mark a value you refused before, with the order it was in and your reason, so that you do not approve it by accident inside a later change.
+- **A change is waiting for you.** The agent's turn ended with a change order not yet approved: the value from what to what, the copy it is headed for, the agent's reason, and the command that approves it. Once per change order. `cub changeorder list` lists what waits, for later.
+- **An agent is proposing again what was refused.** You refused a change order (`cub variant approve --change-order BASE/ORDER --reject --note WHY`), or the hub refused the agent a write; a later change order for the same path is told once, naming the path, the refusal it repeats, and the agent. You decide. `cub changeorder list` and `cub variant approve --change-order` also mark a value you refused before, with the order it was in and your reason, so that you do not approve it by accident inside a later change.
 - **What the hub kept for you**. The agent's turn ended with the hub having kept something you asked for: a value kept with its reason, so a later version will not overwrite it; a new version taken with your own values kept; the copies written out as files with their reasons; or a copy made into another hub. One line says what and where, such as "ConfigHub plugin: gpu-operator-customer took the new version and kept version 580.105.08, with its reason." It comes whether the agent ran `cub` or an app that runs it, and the first time in a week for each kind in a folder.
 - **Something elsewhere needs a hub it can reach.** One sentence from `cub secret pull-key`, `pull` or `copy` when the hub listens on this machine only and a VM or another machine needs it.
 
@@ -306,9 +306,9 @@ Nothing else is said of a change within the agent's rights. Nothing is said of a
 
 ## Approving from Slack
 
-Where your team asks for work in Slack, the person who approves can be told there too. A small cub plugin, `confighub-slack`, in the confighub mini package, reads what waits with `cub inbox list -o json` and posts it in the thread where the work was asked for: what the change would do to production, the reason, who asked, which agent made it, and who may approve it, with an Approve button.
+Where your team asks for work in Slack, the person who approves can be told there too. A small cub plugin, `confighub-slack`, in the confighub mini package, reads what waits with `cub changeorder list -o json` and posts it in the thread where the work was asked for: what the change would do to production, the reason, who asked, which agent made it, and who may approve it, with an Approve button.
 
-A press of Approve does not approve anything by itself. The approver is handed one command, `cub inbox approve ORDER --from-slack CHANNEL/TIMESTAMP/DIGEST --yes`, to run under her own sign-in. The hub records the approval as hers, with a note that it was given from Slack and what the message showed. It refuses the command if what waits has changed since the message was posted, and the cub plugin posts what waits now. Anyone else who presses Approve is told who may approve, and the hub would refuse the command for them too. An agent that says "Priya said yes on Slack" approves nothing, since it has no approval of its own to give.
+A press of Approve does not approve anything by itself. The approver is handed one command, `cub variant approve --change-order ORDER --from-slack CHANNEL/TIMESTAMP/DIGEST --yes`, to run under her own sign-in. The hub records the approval as hers, with a note that it was given from Slack and what the message showed. It refuses the command if what waits has changed since the message was posted, and the cub plugin posts what waits now. Anyone else who presses Approve is told who may approve, and the hub would refuse the command for them too. An agent that says "Priya said yes on Slack" approves nothing, since it has no approval of its own to give.
 
 The press does not count with nothing to run because the hub records an approval only from a person's own sign-in, and it does not know which Slack account is which person. The cub plugin holds no sign-in that can approve. [The walkthrough](../examples/walkthroughs/story-22-priya-slack.md) runs it on your computer with a Slack stand-in; it has not been run against a real Slack workspace.
 

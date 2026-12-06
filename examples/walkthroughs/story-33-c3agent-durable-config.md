@@ -9,7 +9,7 @@ budget_seconds: 180
 
 On **Monday**, a `c3agent` workstream in Slack bumps `TIMEOUT=30` (or `CACHE=on`) to survive a traffic spike. On **Thursday**, a fresh workstream spins up in a new pod to clean up the service—it has zero memory of Monday’s Slack thread, sees the setting looks odd, and quietly reverts it or runs a direct production CLI command.
 
-Drop ConfigHub’s ~7 MB MIT Claude Code plugin (**Zero Hub `v0.99.51`**, zero server, zero Postgres, zero network calls) into a `c3agent` workstream—**starting on the existing Docker image with zero `Dockerfile` changes**—so every config edit records *what changed + why*, Claude’s `PreToolUse` hook stops silent reverts and direct prod commands before they run, and teams can optionally add out-of-band `cub inbox approve` later.
+Drop ConfigHub’s ~7 MB MIT Claude Code plugin (**Zero Hub `v0.99.51`**, zero server, zero Postgres, zero network calls) into a `c3agent` workstream—**starting on the existing Docker image with zero `Dockerfile` changes**—so every config edit records *what changed + why*, Claude’s `PreToolUse` hook stops silent reverts and direct prod commands before they run, and teams can optionally add out-of-band `cub variant approve --change-order` later.
 
 ## Quick start
 
@@ -20,7 +20,7 @@ You need: an existing `c3agent` workstream (or test repo) and the MIT ConfigHub 
 | Try on existing `c3agent` image | Add `.claude/settings.json` enabling `confighub@confighub` with `CUB_MINI_MODE=team` (step 1) | "Enable the ConfigHub plugin in `.claude/settings.json` with `CUB_MINI_MODE=team` for this repo." |
 | Test Monday → Thursday undo guard | Change `.env` in session 1, then try to revert it in a fresh session (step 2) | "Check why `TIMEOUT` changed before reverting `.env`." |
 | Inspect config history anytime | Run `cub agent changes` or `/confighub:why TIMEOUT` (step 3) | "Show every recorded config change and reason in this workstream." |
-| Optional: add hard prod approvals | Give the pod a scoped non-prod `cub` key; human runs `cub inbox approve` (step 4) | "Propose the production change to ConfigHub and show the `cub inbox approve` command." |
+| Optional: add hard prod approvals | Give the pod a scoped non-prod `cub` key; human runs `cub variant approve --change-order` (step 4) | "Propose the production change to ConfigHub and show the `cub variant approve --change-order` command." |
 
 Without ConfigHub: `c3agent` pods are disposable and Slack threads don’t give the next Claude session a structured config memory or a pre-write stop before it reverts an earlier fix or runs a production command.
 
@@ -41,7 +41,7 @@ Without ConfigHub: `c3agent` pods are disposable and Slack threads don’t give 
 
 - **`c3agent` owns:** Slack threads, workstreams, pods, git worktrees, and live task coordination.
 - **ConfigHub Zero Hub owns:** Recording *what config value changed and why* (`<workDir>/.confighub/agent-changes`) and enforcing Claude Code’s `PreToolUse` undo and production-command holds (~20 ms locally, zero daemon, zero code changes inside `c3agent`).
-- **ConfigHub Cloud Hub (optional later):** Hard server-side approvals (`cub inbox approve`) so a casual `"yes"` in Slack never replaces an out-of-band production gate.
+- **ConfigHub Cloud Hub (optional later):** Hard server-side approvals (`cub variant approve --change-order`) so a casual `"yes"` in Slack never replaces an out-of-band production gate.
 
 ### Steps
 
@@ -84,9 +84,9 @@ Without ConfigHub: `c3agent` pods are disposable and Slack threads don’t give 
    Keep live production credentials out of the pod and give the workstream only a scoped non-production `cub` token. Staging updates apply immediately; production changes wait until a human approves out of band:
    <!-- run: c3agent-approve -->
    ```sh
-   cub inbox list --card
+   cub changeorder list
    # After reviewing the exact diff and reason:
-   # cub inbox approve BASE/ORDER
+   # cub variant approve --change-order BASE/ORDER
    ```
 
 5. **Optional — only after testing on the existing image, bake the plugin into `Dockerfile`:**
@@ -128,7 +128,7 @@ When operating inside a `c3agent` workstream with ConfigHub enabled:
 - Test with `.claude/settings.json` (or a mounted plugin directory) on the existing image before proposing `Dockerfile` changes.
 - Keep live Slack chatter, heartbeats, and workstream state in `c3agent`—never put them in ConfigHub.
 - Never run a Local Hub Postgres instance inside a Linux `c3agent` pod; use the MIT Zero-Hub plugin locally and point `cub` at a Cloud or VPC Hub over HTTPS when server-side approvals are needed.
-- Treat a Slack `"yes"` message as conversation context only—surface the exact `cub inbox approve BASE/ORDER` command for the human owner.
+- Treat a Slack `"yes"` message as conversation context only—surface the exact `cub variant approve --change-order BASE/ORDER` command for the human owner.
 
 ## Testing
 
@@ -137,6 +137,6 @@ When operating inside a `c3agent` workstream with ConfigHub enabled:
 <!-- agent-check c3agent-durable-config: test -f ~/c3agent-demo/workstream/.claude/settings.json && test -f ~/c3agent-demo/workstream/.env && grep -q "sha256sum -c" ~/c3agent-demo/Dockerfile.snippet -->
 <!-- next-step boundary=same-tier: wire Google AX sandboxes with Zero Hub + Gateway fencing | Your c3agent workstreams can now test Zero-Hub config memory and undo guards on the existing image. Want to see the same pattern in Google AX sandboxes in Story 34? -->
 
-This proves: a `c3agent` workstream can test Zero-Hub config memory, silent-undo holds, and strict production command blocks on the existing Docker image in 2 minutes (~7 MB MIT client binary, zero Postgres, zero `c3agent` code changes) before deciding whether to bake it in or add Cloud Hub `cub inbox approve` gates.
+This proves: a `c3agent` workstream can test Zero-Hub config memory, silent-undo holds, and strict production command blocks on the existing Docker image in 2 minutes (~7 MB MIT client binary, zero Postgres, zero `c3agent` code changes) before deciding whether to bake it in or add Cloud Hub `cub variant approve --change-order` gates.
 
 </details>

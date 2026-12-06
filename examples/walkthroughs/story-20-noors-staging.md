@@ -17,8 +17,8 @@ You need: an unpacked confighub mini package (from the [releases page](https://g
 |---|---|---|
 | Write each copy's file | `cub repo copies image-processor --to deploy` | Your agent can run the same command. |
 | Change staging only | Edit `deploy/staging/app.env`, then `cub repo copies image-processor --from deploy --change-desc "WHY"` | "image-processor keeps getting OOMKilled in staging since we raised the batch size. Give it 1Gi of memory." |
-| Check production | `cub inbox list` | Your agent can run the same command. |
-| Decide on production | `cub inbox refuse BASE/ORDER --reason WHY` (step 8) | You approve it yourself. |
+| Check production | `cub changeorder list` | Your agent can run the same command. |
+| Decide on production | `cub variant approve --change-order BASE/ORDER --reject --note WHY` (step 8) | You approve it yourself. |
 
 Staging takes the edit at once. An edit to production's file waits for Noor's approval.
 
@@ -64,7 +64,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    <!-- run: adopt -->
    ```sh
    cub repo adopt image-processor >/dev/null
-   cub inbox approve image-processor-base/adopt --note "What runs today" --yes >/dev/null
+   cub variant approve --change-order image-processor-base/adopt --note "What runs today" --yes >/dev/null
    cub agent require-approval image-processor --variant live --agent bot >/dev/null
    ```
 
@@ -94,7 +94,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    <!-- run: check -->
    ```sh
    cub unit data --space image-processor-live app | grep MEMORY_LIMIT
-   cub inbox list
+   cub changeorder list
    ```
    ```text
    MEMORY_LIMIT=512Mi
@@ -106,7 +106,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    ```sh
    sed -i.bak 's/MEMORY_LIMIT=512Mi/MEMORY_LIMIT=1Gi/' deploy/live/app.env && rm deploy/live/app.env.bak
    cub --context bot mini copies image-processor --from deploy --change-desc "Production will see the same batch size"
-   cub inbox list
+   cub changeorder list
    ```
    ```text
    Taken from deploy: Production will see the same batch size
@@ -120,12 +120,12 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 8. Noor wants production left alone until staging has run with the new size for a while. She refuses the change, with a reason the next agent is told:
    <!-- run: refuse -->
    ```sh
-   orders=$(cub inbox list --commands | sed -nE 's|^[[:space:]]*cub inbox approve (image-processor-file-proposals/file-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (image-processor-file-proposals/file-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub inbox refuse "$orders" --reason "Production keeps 512Mi until staging has run a week at 1Gi"
+   orders=$(cub changeorder list | sed -nE 's|^[[:space:]]*cub variant approve --change-order (image-processor-file-proposals/file-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (image-processor-file-proposals/file-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub variant approve --change-order BASE/ORDER --reject "$orders" --reason "Production keeps 512Mi until staging has run a week at 1Gi"
    cub unit data --space image-processor-live app | grep MEMORY_LIMIT
    ```
    ```text
    …
-   Production (image-processor-live) does not get it, and the next production change proposed from the app's files starts again from what production holds. If the value is proposed again, `cub inbox list` shows it as refused, with your reason. Review the exact order and its diff; use `cub inbox refuse BASE/ORDER --reason WHY` only for that order, never the no-order shorthand.
+   Production (image-processor-live) does not get it, and the next production change proposed from the app's files starts again from what production holds. If the value is proposed again, `cub changeorder list` shows it as refused, with your reason. Review the exact order and its diff; use `cub variant approve --change-order BASE/ORDER --reject --note WHY` only for that order, never the no-order shorthand.
    MEMORY_LIMIT=512Mi
    ```
 

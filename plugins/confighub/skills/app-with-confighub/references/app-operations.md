@@ -59,7 +59,7 @@ same pods keep running.
 Changing an app a starter connected: the app's files are the person's repository. Make the change
 in the repository's base, so staging takes it too, and commit it. Then `cub repo upload APP-FOLDER
 --component APP --change-desc WHY` proposes it: staging takes it at once and production waits.
-Give the person `cub inbox approve`, which `upload` prints. To undo, revert the commit, upload again
+Give the person `cub variant approve --change-order`, which `upload` prints. To undo, revert the commit, upload again
 and hand over the approval again. Do not set a value in production directly, or edit only the
 production overlay, for a change the person wants everywhere.
 
@@ -94,7 +94,7 @@ approval rules in the `workflows` Space, and the folder's `.confighub-app`.
 Check before you hand it over, with your own commands: `cub repo adopt APP-FOLDER
 --kube-context CONTEXT --source NAME --dry-run` shows the starter's plan and needs no hub.
 After the adopt line, read with the key it made for you, using the `CUB_CONFIG` and
-`CUB_CONTEXT` it printed: `cub space list`, `cub inbox list`, `cub local status`, `cub unit
+`CUB_CONTEXT` it printed: `cub space list`, `cub changeorder list`, `cub local status`, `cub unit
 data`, `cub repo deploy-from-hub ... --dry-run` and `kubectl get` answer you as they answer
 the person. Do not hand the person a command that only reads; the approval is the only
 command that has to be theirs.
@@ -266,10 +266,10 @@ cub repo set APP KEY=VALUE --variant base --change-desc "WHY"         # shared; 
 cub repo set APP KEY=VALUE --variant live --change-desc "WHY"         # production's own; it waits
 cub repo promote APP-live                                             # production behind the shared settings: proposed
 cub repo upload APP-FOLDER --component APP --change-desc "WHY"        # the files as edited; staging now, live waits
-cub inbox list                                                      # what waits, and the approve command
+cub changeorder list                                                      # what waits, and the approve command
 ```
 
-The person approves in a terminal with `cub inbox approve APP-base/ORDER`, which `cub inbox list` prints, and delivers to live hosts with `cub repo deliver`. Never run `cub inbox approve` yourself, and never ask for the right to write
+The person approves in a terminal with `cub variant approve --change-order APP-base/ORDER`, which `cub changeorder list` prints, and delivers to live hosts with `cub repo deliver`. Never run `cub variant approve --change-order` yourself, and never ask for the right to write
 `APP-live`.
 
 To undo a change production already took: `cub repo rollback APP-live --change-order
@@ -290,8 +290,8 @@ A service the app needs (a Postgres, a Redis, an S3 bucket, a mail sender):
 `cub repo need APP KIND`, with KIND one of `postgres`, `redis`, `s3`, `mail`. If the hub has a
 provider of it, its settings (`DATABASE_URL`, `REDIS_URL`, ...) land in staging at once, as its
 own, each copy from the provider registered for it; live, or any copy behind approval, takes
-them only when the person approves the change order `need` prints (`cub inbox list` lists it),
-so tell the person it waits and give them that `cub inbox approve` command. Otherwise the copies
+them only when the person approves the change order `need` prints (`cub changeorder list` lists it),
+so tell the person it waits and give them that `cub variant approve --change-order` command. Otherwise the copies
 say what they need, and `cub repo needs APP` lists it. Do not write the service's address into
 `.env` yourself, and never its password: that is the person's, with `cub secret set`.
 
@@ -353,7 +353,7 @@ commands above.
 
 Tell the person, in a few lines: the app's three copies (`APP-base`, `APP-staging`,
 `APP-live`) and the value each holds that differs; and that live changes only when they run
-the `cub inbox approve ...` command, given with `cub`'s full path so that it runs in a
+the `cub variant approve --change-order ...` command, given with `cub`'s full path so that it runs in a
 terminal of their own as printed. Give no `export PATH` line.
 
 When the person asks how this works or what comes next, give them the page for what they

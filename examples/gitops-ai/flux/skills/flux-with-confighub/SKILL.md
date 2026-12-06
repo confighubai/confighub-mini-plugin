@@ -22,7 +22,7 @@ Use this skill when working in a Kubernetes GitOps repository deployed by Flux.
      ```sh
      cub repo upload APP --component APP --change-desc "Why this change is needed"
      ```
-  3. Staging takes the update; production waits as a change order. Hand the exact printed `cub inbox approve BASE/ORDER` command to the person.
+  3. Staging takes the update; production waits as a change order. Hand the exact printed `cub variant approve --change-order BASE/ORDER` command to the person.
 
 ## 3. Show a compact status card
 
@@ -34,12 +34,12 @@ Summarize both Flux and ConfigHub state clearly:
 │ ├── Flux MCP    ✓ prod synced (rev main@a1b2c3d)               │
 │ ├── Staging     ✓ updated by agent   ORDER_LIMIT: 100 → 250    │
 │ └── Production  ⏳ waiting for you   prod stays at 100         │
-│                 └── your gate: cub inbox approve BASE/ORDER     │
+│                 └── your gate: cub variant approve --change-order BASE/ORDER     │
 ╰────────────────────────────────────────────────────────────────╯
 ```
 
 ## 4. Strict boundaries
 
-- Never run `cub inbox approve`, `cub repo deploy-from-hub`, or `cub repo back-to-git` yourself.
+- Never run `cub variant approve --change-order`, `cub repo deploy-from-hub`, or `cub repo back-to-git` yourself.
 - Never bypass Flux with `kubectl apply` or `kubectl edit` on a production cluster.
 - Never put plaintext Kubernetes `Secret` values in manifests or change descriptions.

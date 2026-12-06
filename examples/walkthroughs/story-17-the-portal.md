@@ -65,7 +65,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    ```sh
    for app in api worker; do
      cub repo adopt $app >/dev/null
-     cub inbox approve $app-base/adopt --note "What runs today" --yes >/dev/null
+     cub variant approve --change-order $app-base/adopt --note "What runs today" --yes >/dev/null
      cub agent require-approval $app --variant live --agent bot >/dev/null
    done
    ```
@@ -154,7 +154,7 @@ For an AI agent acting as Sam's portal, on its own key: run `cub` as `cub --cont
 
 - The request: "Which of my services breaks one of the team's rules? Fix it, and tell me why it was broken."
 - Ask the hub, not your memory: `cub unit list --space '*' --where "LEN(ApplyGates) > 0" --columns Space.Slug,Unit.ApplyGates,Unit.LastChangeDescription`. Read the rule's name and the last change's reason.
-- Fix the value in the file it came from, here `worker/.env.staging`, and send it: `cub repo upload worker --component worker --change-desc "WHY"`. A fix production needs waits for Sam; tell him `cub inbox list` shows it.
+- Fix the value in the file it came from, here `worker/.env.staging`, and send it: `cub repo upload worker --component worker --change-desc "WHY"`. A fix production needs waits for Sam; tell him `cub changeorder list` shows it.
 - Never approve, never write a `-live` copy, never change or turn off a rule to make a value pass.
 - Done when the same query lists nothing, and you have told Sam which rule, which copy, and the reason the value was set.
 

@@ -73,7 +73,7 @@ Each can be undone: way 3 by [handing the app back to Git](#hand-it-back-to-git)
 
 After way 1:
 
-1. Ask the agent to raise production's replicas. Its turn ends with one line: a change waits for you. Run `cub inbox list`, then the `cub inbox approve` command it prints.
+1. Ask the agent to raise production's replicas. Its turn ends with one line: a change waits for you. Run `cub changeorder list`, then the `cub variant approve --change-order` command it prints.
 2. In Claude Code, type `/confighub:inventory`: what the repository deploys, and what deploys each part.
 3. Run `cub repo drift --dir DIR` on the checkout the controller deploys: each field on the cluster that Git does not set, with who set it. It only reads.
 

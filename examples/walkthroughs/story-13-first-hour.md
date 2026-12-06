@@ -18,7 +18,7 @@ You need: Claude Code, and an unpacked confighub mini package (from the [release
 | Give the hub your settings | `cub repo adopt . --name api` | Your agent can run the same command. |
 | Put production behind approval | `cub agent require-approval api --variant live --agent bot` | "Make sure an agent cannot change this app's production settings without my say. Staging can change freely." |
 | An agent proposes a change | `cub --context bot mini upload . --component api --change-desc "Cache on for next week's sale"` (step 7) | Your agent can run the same command. |
-| Approve production | `cub inbox approve api` | You approve it yourself. |
+| Approve production | `cub variant approve --change-order api` | You approve it yourself. |
 | Read the record | `/confighub:changes` in Claude Code (step 9) | Your agent can run the same command. |
 
 Without ConfigHub: your agent changes `.env` directly, production included, and the next session has no record of why.
@@ -78,7 +78,7 @@ Claude Code, and an unpacked confighub mini package (from the [releases page](ht
 5. Production's starting values wait for Sam. He reads them and approves:
    <!-- run: attach-approve -->
    ```sh
-   cub inbox approve api-base/adopt --note "My starting values" --yes | grep Approved
+   cub variant approve --change-order api-base/adopt --note "My starting values" --yes | grep Approved
    ```
    ```text
    Approved api-base/adopt.
@@ -98,7 +98,7 @@ Claude Code, and an unpacked confighub mini package (from the [releases page](ht
    ```sh
    printf 'PORT=3000\nCACHE=on\n' > .env
    cub --context bot mini upload . --component api --change-desc "Cache on for next week's sale" | sed -n 1,3p
-   orders=$(cub --context bot mini waiting --commands | sed -nE 's|^[[:space:]]*cub inbox approve (api-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (api-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && ! cub --context bot mini approve "$orders" --yes
+   orders=$(cub --context bot mini waiting --commands | sed -nE 's|^[[:space:]]*cub variant approve --change-order (api-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (api-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && ! cub --context bot mini approve "$orders" --yes
    ```
    ```text
    Changed the shared settings (api-base), with the reason: Cache on for next week's sale
@@ -111,7 +111,7 @@ Claude Code, and an unpacked confighub mini package (from the [releases page](ht
 8. Sam approves it himself, and production has it:
    <!-- run: approve -->
    ```sh
-   orders=$(cub inbox list --commands | sed -nE 's|^[[:space:]]*cub inbox approve (api-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (api-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub inbox approve "$orders" --yes --note "The sale needs it" >/dev/null
+   orders=$(cub changeorder list | sed -nE 's|^[[:space:]]*cub variant approve --change-order (api-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (api-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub variant approve --change-order "$orders" --yes --note "The sale needs it" >/dev/null
    cub unit data --space api-live app | grep CACHE
    ```
    ```text
@@ -136,7 +136,7 @@ For an AI agent asked to set this up in the person's project.
 
 - The request: "Make sure an agent cannot change this app's production settings without my say. Staging can change freely."
 - If no hub answers, ask the person to type `/confighub:staging` in the app's folder, which starts one and connects the app under the folder's name, and stop there. Otherwise, run `cub repo adopt . --name api --dry-run`, then without `--dry-run`, then `cub agent require-approval api --variant live --agent bot`.
-- End with one sentence on what the person now has. Tell them to run `cub inbox list`, review the exact change, and approve it with `cub inbox approve BASE/ORDER`, using the order ID shown there. Never approve a later change to production or use the no-order shorthand.
+- End with one sentence on what the person now has. Tell them to run `cub changeorder list`, review the exact change, and approve it with `cub variant approve --change-order BASE/ORDER`, using the order ID shown there. Never approve a later change to production or use the no-order shorthand.
 - Done when `require-approval` has said that `api-live` waits for the person's approval and that the agent has a key of its own.
 
 ## Testing

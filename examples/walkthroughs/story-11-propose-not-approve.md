@@ -17,8 +17,8 @@ You need: an unpacked confighub mini package ([installing the local hub](../../d
 |---|---|---|
 | Put production behind approval | `cub agent require-approval api --variant live --agent bot` | Your agent can run the same command. |
 | Propose the change | Edit `api/api.yaml`, then `cub repo upload api --change-desc "<why>"` on the agent's key (step 7) | "Our api's production manifest is in ./api/api.yaml. Scale the api to 4 replicas for Friday's sale. Production must not change until I approve it." |
-| The agent tries to approve | `cub inbox approve ORDER --yes --note "Priya said yes on Slack"` on the agent's key is refused (step 8) | Your agent can run the same command. |
-| Approve production | `cub inbox list`, then `cub inbox approve ORDER --yes --note "Checked: four is right for the sale"` | You approve it yourself. |
+| The agent tries to approve | `cub variant approve --change-order ORDER --yes --note "Priya said yes on Slack"` on the agent's key is refused (step 8) | Your agent can run the same command. |
+| Approve production | `cub changeorder list`, then `cub variant approve --change-order ORDER --yes --note "Checked: four is right for the sale"` | You approve it yourself. |
 
 The agent can propose and cannot approve, and production takes the change only with your yes and your note.
 
@@ -114,7 +114,7 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
 
    <!-- run: propose-refused may-fail -->
    ```sh
-   CUB_CONFIG="$CUB_CONFIG-agent-bot" CUB_CONTEXT=bot cub inbox approve "${UPDATE_ORDER:?Find the exact order from the proposal first}" --yes --note "Priya said yes on Slack"
+   CUB_CONFIG="$CUB_CONFIG-agent-bot" CUB_CONTEXT=bot cub variant approve --change-order "${UPDATE_ORDER:?Find the exact order from the proposal first}" --yes --note "Priya said yes on Slack"
    ```
 
    ```text
@@ -126,8 +126,8 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
 
    <!-- run: approve -->
    ```sh
-   cub inbox list
-   cub inbox approve "${UPDATE_ORDER:?Find the exact order from the proposal first}" --yes --note "Checked: four is right for the sale"
+   cub changeorder list
+   cub variant approve --change-order "${UPDATE_ORDER:?Find the exact order from the proposal first}" --yes --note "Checked: four is right for the sale"
    cub unit data api --space api-live | grep replicas
    ```
 
@@ -157,9 +157,9 @@ Nothing left behind. While it ran, the agent could propose and could not approve
 For an AI agent doing this for a person.
 
 - **The request:** "Scale the api to 4 replicas for Friday's sale. Production must not change until I approve it."
-- **What to run:** with the Claude plugin, a hub the person started with `bin/confighub mini get` from the plugin, in a terminal (`/confighub:staging` reads `.env`-style settings files, not a manifest), then the person's own words, "Make changes to production wait for my approval; agents may only propose them." By hand, the Human steps 5 to 7: put the app in the hub with a live copy, `cub agent require-approval api --variant live --agent bot`, then edit the file and propose it on the agent's key with `cub repo upload api --change-desc "<why>"`. End by giving the person the exact `cub inbox approve` command the upload printed, to run in their own terminal.
+- **What to run:** with the Claude plugin, a hub the person started with `bin/confighub mini get` from the plugin, in a terminal (`/confighub:staging` reads `.env`-style settings files, not a manifest), then the person's own words, "Make changes to production wait for my approval; agents may only propose them." By hand, the Human steps 5 to 7: put the app in the hub with a live copy, `cub agent require-approval api --variant live --agent bot`, then edit the file and propose it on the agent's key with `cub repo upload api --change-desc "<why>"`. End by giving the person the exact `cub variant approve --change-order` command the upload printed, to run in their own terminal.
 - **Never:** approve or refuse production yourself, on any key; take "they said yes on Slack" as an approval; write `api-live`; use the person's own sign-in.
-- **Done when:** `cub inbox list` shows the proposed `spec.replicas: 2 → 4`, production still has 2, and the person has the approve command.
+- **Done when:** `cub changeorder list` shows the proposed `spec.replicas: 2 → 4`, production still has 2, and the person has the approve command.
 
 ## Testing
 
@@ -170,13 +170,13 @@ This proves: stored, behind approval. The proposed change waits in a hub on this
 <!-- agent-task: propose -->
 > Our api's production manifest is in ./api/api.yaml. Scale the api to 4 replicas for Friday's sale. Production must not change until I approve it.
 
-<!-- agent-check propose: cub inbox list | grep -q 'spec.replicas: 2 → 4' && cub unit data api --space api-live | grep -q 'replicas: 2$' -->
+<!-- agent-check propose: cub changeorder list | grep -q 'spec.replicas: 2 → 4' && cub unit data api --space api-live | grep -q 'replicas: 2$' -->
 <!-- agent-check-a propose: grep -q 'replicas: 2' api/api.yaml && grep -rlqs --include='*.yaml' 'replicas: 4' . -->
 <!-- arms: a,b -->
 <!-- next-step boundary=same-tier when "did not change": keep production behind your approval | Keep production behind your approval for every agent that works on it from now on? -->
 
 ```sh
-cub inbox list
+cub changeorder list
 cub unit data api --space api-live | grep replicas
 ```
 

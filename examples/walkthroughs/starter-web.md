@@ -17,7 +17,7 @@ You need: the [local hub](../../docs/install-mini.md), unpacked, with starters s
 |---|---|---|
 | Connect the app | `cub repo adopt menu` | "Deploy my menu service: keep its settings in a staging and a production copy, and production should change only when I approve." |
 | Change a setting | Edit `menu/.env`, then `cub repo upload menu --change-desc "Warnings alone hide what customers do"` | "Production should log at info, not warn. Make that change for menu." |
-| Approve production | `cub inbox approve menu` (step 5) | You approve it yourself. |
+| Approve production | `cub variant approve --change-order menu` (step 5) | You approve it yourself. |
 | Undo | `cub repo rollback menu --reason "Info logs show customer emails"` | "Undo that log level change in production; info logs show customer emails." |
 
 Staging keeps its own log level, production changes only when you approve, and `cub secret pull` writes production's approved settings to the file your service reads.
@@ -66,12 +66,12 @@ The local hub, unpacked as [installing the local hub](../../docs/install-mini.md
    …
      Leaves PORT alone: it is set already, PORT=5000, by you, in .env.
    …
-     Production takes the shared settings only after you approve them. To see them and approve them, in a terminal of your own: ~/.confighub/mini/cub inbox approve menu-live
+     Production takes the shared settings only after you approve them. To see them and approve them, in a terminal of your own: ~/.confighub/mini/cub variant approve --change-order menu-live
    ```
 4. Deploy it, part two: approve production's first settings, and write them where the service reads them. `cub secret pull` writes live's settings as `menu-running/app.env`; start the service from that file as you do now.
    <!-- run: deploy-live -->
    ```sh
-   cub inbox approve menu-base/adopt --note "First settings for production" --yes
+   cub variant approve --change-order menu-base/adopt --note "First settings for production" --yes
    cub secret pull menu --variant live --dir menu-running
    ```
    ```text
@@ -80,7 +80,7 @@ The local hub, unpacked as [installing the local hub](../../docs/install-mini.md
    …
    app.env written: revision 3: menu's settings, from .env, with .env.staging for staging
    ```
-5. Update it: production should log more. Change the file and upload it with your reason. The commands save the exact order printed by the upload. Staging keeps `debug`. Read the production diff in `cub inbox list` before you proceed.
+5. Update it: production should log more. Change the file and upload it with your reason. The commands save the exact order printed by the upload. Staging keeps `debug`. Read the production diff in `cub changeorder list` before you proceed.
    <!-- run: update-plan -->
    ```sh
    printf 'PORT=5000\nLOG_LEVEL=info\nMENU_SOURCE=kitchen.json\n' > menu/.env
@@ -88,12 +88,12 @@ The local hub, unpacked as [installing the local hub](../../docs/install-mini.md
    printf '%s\n' "$UPDATE"
    UPDATE_ORDER=$(printf '%s\n' "$UPDATE" | sed -nE 's/^.*mini approve (menu-base\/upload-[a-z0-9-]+)[[:space:]]*$/\1/p')
    test -n "$UPDATE_ORDER"
-   cub inbox list
+   cub changeorder list
    ```
    If the order shows `warn → info` and you want that change, approve it and pull the approved settings:
    <!-- run: update -->
    ```sh
-   cub inbox approve "${UPDATE_ORDER:?Review the update first}" --yes --note "Info logs are fine in production"
+   cub variant approve --change-order "${UPDATE_ORDER:?Review the update first}" --yes --note "Info logs are fine in production"
    cub secret pull menu --variant live --dir menu-running
    ```
 6. Undo the update in production. `cub repo rollback` sets back only what the update changed and creates a **new** order. Read that order before you proceed.
@@ -103,12 +103,12 @@ The local hub, unpacked as [installing the local hub](../../docs/install-mini.md
    printf '%s\n' "$ROLLBACK"
    ROLLBACK_ORDER=$(printf '%s\n' "$ROLLBACK" | sed -nE 's/^.*mini approve (menu-base\/upload-[a-z0-9-]+)[[:space:]]*$/\1/p')
    test -n "$ROLLBACK_ORDER"
-   cub inbox list
+   cub changeorder list
    ```
    If the rollback shows `info → warn` and you want that change, approve it and pull the restored settings:
    <!-- run: undo -->
    ```sh
-   cub inbox approve "${ROLLBACK_ORDER:?Review the rollback first}" --yes --note "Back to warnings"
+   cub variant approve --change-order "${ROLLBACK_ORDER:?Review the rollback first}" --yes --note "Back to warnings"
    cub secret pull menu --variant live --dir menu-running
    ```
 7. Move it to your team's shared hub. Sign in once (`auth login` opens a browser). The app's name there, `TEAM_APP`, starts with your user name, so it does not clash with a teammate's.
@@ -156,13 +156,13 @@ Your `menu` folder, unchanged by ConfigHub; `menu-running/app.env`, production's
 
 ## Agent
 For an AI agent doing these jobs for a person: run the Human steps' commands, adjusted to their app.
-- **Deploy:** `cub repo adopt FOLDER`. End your message with one sentence on what the person has now, in their words (for example, that production cannot change without them), and the exact `BASE/ORDER` from `cub inbox list`; tell the person to review that order and use `cub inbox approve BASE/ORDER`. Never use the no-order shorthand.
-- **Update:** change the app's file, then `cub repo upload FOLDER --change-desc "WHY"`. End the same way, with the exact `BASE/ORDER` printed for the reviewed upload, then have the person use `cub inbox approve BASE/ORDER`.
+- **Deploy:** `cub repo adopt FOLDER`. End your message with one sentence on what the person has now, in their words (for example, that production cannot change without them), and the exact `BASE/ORDER` from `cub changeorder list`; tell the person to review that order and use `cub variant approve --change-order BASE/ORDER`. Never use the no-order shorthand.
+- **Update:** change the app's file, then `cub repo upload FOLDER --change-desc "WHY"`. End the same way, with the exact `BASE/ORDER` printed for the reviewed upload, then have the person use `cub variant approve --change-order BASE/ORDER`.
 - **Undo:** put the file back as it was and upload it again, with the reason. End the same way with the exact order ID and diff-specific approval command.
 - **Move:** run step 8 with the shared hub's context, then read live back, and step 9, which only reads, to see that production waits; never make a change there to test it. If it does not, say so plainly.
 - **Delete:** step 10, only once the shared hub holds the app. Never delete the person's files.
 
-Approving production is the person's, so give them the one command and nothing beside it. Never put a password or token in a setting. You are done when `cub unit data app --space APP-live` shows what the person asked for, or, for a change that waits, when `cub inbox list` shows it.
+Approving production is the person's, so give them the one command and nothing beside it. Never put a password or token in a setting. You are done when `cub unit data app --space APP-live` shows what the person asked for, or, for a change that waits, when `cub changeorder list` shows it.
 
 ## Testing
 A fresh-profile run on the published local hub package on 15 November caught two breaks: a stale output quote and a literal `ORDER` placeholder. After the fix, all scripted steps passed in 71 seconds, including update and rollback. The shared-hub step used a second disposable local hub for this run.
@@ -179,9 +179,9 @@ Each task below is given to an agent in the folder that holds `menu`, after the 
 <!-- agent-task: delete -->
 > Remove menu from this computer's hub; the team's hub keeps it. Keep my files.
 
-<!-- agent-person deploy: cub inbox approve menu-base/adopt --yes --note "First settings for production" -->
-<!-- agent-person update: orders=$(cub inbox list --commands | sed -nE 's|^[[:space:]]*cub inbox approve (menu-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (menu-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub inbox approve "$orders" --yes --note "Info logs are fine in production" -->
-<!-- agent-person undo: orders=$(cub inbox list --commands | sed -nE 's|^[[:space:]]*cub inbox approve (menu-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (menu-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub inbox approve "$orders" --yes --note "Back to warnings" -->
+<!-- agent-person deploy: cub variant approve --change-order menu-base/adopt --yes --note "First settings for production" -->
+<!-- agent-person update: orders=$(cub changeorder list | sed -nE 's|^[[:space:]]*cub variant approve --change-order (menu-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (menu-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub variant approve --change-order "$orders" --yes --note "Info logs are fine in production" -->
+<!-- agent-person undo: orders=$(cub changeorder list | sed -nE 's|^[[:space:]]*cub variant approve --change-order (menu-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p; s|^[[:space:]]*cub variant approve [^[:space:]]+ --change-order (menu-base/upload-[A-Za-z0-9-]+)([[:space:]].*)?$|\1|p'); count=$(printf '%s\n' "$orders" | awk 'NF {n++} END {print n+0}'); test "$count" -eq 1 && cub variant approve --change-order "$orders" --yes --note "Back to warnings" -->
 <!-- agent-check deploy: cub unit data app --space menu-live | grep -qx PORT=5000 && cub unit data app --space menu-staging | grep -qx LOG_LEVEL=debug -->
 <!-- agent-check update: cub unit data app --space menu-live | grep -qx LOG_LEVEL=info -->
 <!-- agent-check undo: cub unit data app --space menu-live | grep -qx LOG_LEVEL=warn && test -f menu/.env -->

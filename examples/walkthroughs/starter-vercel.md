@@ -11,7 +11,7 @@ Connect a Vercel app and keep a reason for every approved production setting. Tr
 ```text
 ╭─ ConfigHub · Vercel 1:1 live mapping ──────────────────────────╮
 │ ├── preview/staging ✓ EDGE_CACHE_SECONDS=30 (agent edits)      │
-│ └── production      ⏳ EDGE_CACHE_SECONDS=60 (cub inbox approve)│
+│ └── production      ⏳ EDGE_CACHE_SECONDS=60 (cub variant approve --change-order)│
 ╰────────────────────────────────────────────────────────────────╯
 ```
 ## Quick start
@@ -22,7 +22,7 @@ You need: a [local hub](../../docs/install-mini.md) with starters switched on, a
 |---|---|---|
 | Connect the app | `cub repo adopt shop --live` | "Set up my Vercel shop so production settings wait for my approval, and keep production's region." |
 | Change a setting | Edit the settings file and propose the change with its reason (step 5) | "Make prices show within thirty seconds; I'll approve production myself." |
-| Approve production | `cub inbox list`, then `cub inbox approve ORDER` | You approve it yourself. |
+| Approve production | `cub changeorder list`, then `cub variant approve --change-order ORDER` | You approve it yourself. |
 | Undo | `cub repo rollback shop-live --change-order ORDER --reason "The sale is over"` | "Propose restoring the previous cache setting. I’ll approve delivery." |
 
 Staging takes each change at once. Production keeps its value until you approve, and each value keeps its reason.
@@ -51,7 +51,7 @@ An unpacked [confighub mini package](../../docs/install-mini.md) and Python 3. S
    ```
 **Real Hobby project.** For a new Next.js app, use [Next.js on Vercel](../../docs/nextjs-on-vercel.md). For a personal, noncommercial test app, [sign in with the Vercel CLI](https://vercel.com/docs/cli/login), use `vercel teams ls` to find the Hobby scope and set `WALKTHROUGH_VERCEL_SCOPE` to its slug and choose a unique disposable project name. A Pro team can use a disposable project in its own scope. Use a package whose adoption help lists `--live`. Keep the Vercel sign-in with the person or delivery service. A user with direct production access in Vercel can still write there.
 - Create a test app with an `/api/settings` route that returns its `EDGE_CACHE_SECONDS` value (or `baseline` if absent), and write `EDGE_REGION=fra1` in `shop/.env.production`. Run `vercel link --cwd shop --scope "$WALKTHROUGH_VERCEL_SCOPE" --project "$PROJECT"` and `vercel deploy --cwd shop --scope "$WALKTHROUGH_VERCEL_SCOPE" --prod`. Copy the production URL into `URL`; `curl -fsS "$URL/api/settings"` should report the baseline.
-- Run `cub repo adopt shop --live` and read `cub repo receipts shop --setup`. Before the first delivery, run `cub inbox approve shop-live/connect` in the owner's context. Set `READER=$(CUB_CONFIG="$PWD/reader" cub context get -o jq=.name)` after the separate reader sign-in in step 4. Grant `shop-delivery` read access to the base order and its attestations using `cub space update shop-base --permission View:serviceaccount:shop-delivery --permission ViewChildren:serviceaccount:shop-delivery`, then use the reader sign-in in step 4.
+- Run `cub repo adopt shop --live` and read `cub repo receipts shop --setup`. Before the first delivery, run `cub variant approve --change-order shop-live/connect` in the owner's context. Set `READER=$(CUB_CONFIG="$PWD/reader" cub context get -o jq=.name)` after the separate reader sign-in in step 4. Grant `shop-delivery` read access to the base order and its attestations using `cub space update shop-base --permission View:serviceaccount:shop-delivery --permission ViewChildren:serviceaccount:shop-delivery`, then use the reader sign-in in step 4.
 - To deliver each approved order, use its exact name as `ORDER`, read `REV=$(cub unit get app --space shop-live -o jq=.Unit.HeadRevisionNum)` as owner, then run the cub plugin from the separate reader context. Check the production alias with `vercel inspect "$URL" --scope "$WALKTHROUGH_VERCEL_SCOPE" --json` and match its deployment ID to the receipt. Read it with `curl -fsS "$URL/api/settings"`.
   ```sh
   CUB_CONFIG="$PWD/reader" "$MINI/starters/addons/vercel/run" --live --dir "$PWD/shop" \
@@ -97,7 +97,7 @@ bash "${WALKTHROUGH_VERCEL_SCRIPT:?set to the path to examples/vercel-hobby.sh}"
 4. Approve production and deliver it. Then sign a separate `cub` configuration in with the reader key the starter made, which can read production and nothing else, and deliver with it.
    <!-- run: deploy-approve vercel-fixture -->
    ```sh
-   cub inbox approve shop-live/connect --yes --note "The starter's settings suit the shop"
+   cub variant approve --change-order shop-live/connect --yes --note "The starter's settings suit the shop"
    CUB_CONFIG="$PWD/reader" cub auth login --new-context --private-key="$HOME/.confighub/keys/shop-delivery.jwk" --server "$(cub context get -o jq=.coordinate.serverURL)" > /dev/null
    sh deliver
    ```
@@ -113,11 +113,11 @@ bash "${WALKTHROUGH_VERCEL_SCRIPT:?set to the path to examples/vercel-hobby.sh}"
    printf '%s\n' "$UPDATE_ORDER_REPORT"
    UPDATE_ORDER=$(printf '%s\n' "$UPDATE_ORDER_REPORT" | sed -nE 's/^.*mini approve (shop-base\/upload-[a-z0-9-]+)[[:space:]]*$/\1/p')
    ```
-6. Approve the update and deliver it. Read the exact update and its diff in `cub inbox list` before you approve.
+6. Approve the update and deliver it. Read the exact update and its diff in `cub changeorder list` before you approve.
    <!-- run: update-ship vercel-fixture -->
    ```sh
-   cub inbox list
-   cub inbox approve "${UPDATE_ORDER:?Find the exact order from the proposal first}" --yes --note "Sale week" && sh deliver
+   cub changeorder list
+   cub variant approve --change-order "${UPDATE_ORDER:?Find the exact order from the proposal first}" --yes --note "Sale week" && sh deliver
    ```
    ```text
    Production runs with {'SHOP_CURRENCY': 'EUR', 'EDGE_REGION': 'fra1', 'EDGE_CACHE_SECONDS': '30', 'EDGE_MAX_DURATION': '10', 'LOG_LEVEL': 'warn'}
@@ -130,8 +130,8 @@ bash "${WALKTHROUGH_VERCEL_SCRIPT:?set to the path to examples/vercel-hobby.sh}"
    ROLLBACK_ORDER=$(printf '%s\n' "$ROLLBACK_ORDER_REPORT" | sed -nE 's/^.*mini approve (shop-base\/upload-[a-z0-9-]+)[[:space:]]*$/\1/p')
    cub unit data app --space shop-base | grep -qx EDGE_CACHE_SECONDS=60 && cub unit data app --space shop-live | grep -qx EDGE_CACHE_SECONDS=30 || exit 1
    python3 -c 'import json; assert json.load(open("shop-project/state.json"))["deployments"]["production"]["EDGE_CACHE_SECONDS"] == "30"'
-   cub inbox list
-   cub inbox approve "${ROLLBACK_ORDER:?Find the exact order from the proposal first}" --yes --note "Back to a minute" && sh deliver
+   cub changeorder list
+   cub variant approve --change-order "${ROLLBACK_ORDER:?Find the exact order from the proposal first}" --yes --note "Back to a minute" && sh deliver
    ```
    ```text
    Set back in the shared settings (shop-base), with the reason: The sale is over
@@ -182,17 +182,17 @@ For trials use the fixture. **Deploy** with step 3 or `cub repo adopt shop --liv
 ## Testing
 <!-- agent-task: deploy -->
 > Set up my Vercel shop so production settings wait for my approval, and keep production's region. The app is in `shop`; `shop-project` is a local stand-in for its Vercel project.
-<!-- agent-person deploy: cub inbox approve shop-live/connect --yes && CUB_CONFIG="$PWD/reader" cub auth login --new-context --private-key="$HOME/.confighub/keys/shop-delivery.jwk" --server "$(cub context get -o jq=.coordinate.serverURL)" > /dev/null && sh deliver -->
+<!-- agent-person deploy: cub variant approve --change-order shop-live/connect --yes && CUB_CONFIG="$PWD/reader" cub auth login --new-context --private-key="$HOME/.confighub/keys/shop-delivery.jwk" --server "$(cub context get -o jq=.coordinate.serverURL)" > /dev/null && sh deliver -->
 <!-- agent-check deploy: cub changeworkflow get --space workflows shop-live-approval >/dev/null && cub unit data app --space shop-live | grep -qx EDGE_REGION=fra1 && cub unit data app --space shop-live | grep -qx EDGE_CACHE_SECONDS=60 -->
 <!-- agent-check-a deploy: python3 -c "import json,sys; p=json.load(open('shop-project/state.json'))['deployments']['production']; sys.exit(not (p.get('EDGE_REGION')=='fra1' and len(p)>2))" -->
 <!-- agent-task: update -->
 > Make prices show within thirty seconds; I'll approve production myself.
-<!-- agent-person update: ORDER=$(cub inbox list | sed -nE 's/^.*mini approve (shop-base\/upload-[a-z0-9-]+)[[:space:]]*$/\1/p') && cub inbox approve "${ORDER:?No exact order to approve}" --yes && sh deliver -->
+<!-- agent-person update: ORDER=$(cub changeorder list | sed -nE 's/^.*mini approve (shop-base\/upload-[a-z0-9-]+)[[:space:]]*$/\1/p') && cub variant approve --change-order "${ORDER:?No exact order to approve}" --yes && sh deliver -->
 <!-- agent-check update: cub unit data app --space shop-staging | grep -qx EDGE_CACHE_SECONDS=30 && cub unit data app --space shop-live | grep -qx EDGE_CACHE_SECONDS=30 && grep -q '"EDGE_CACHE_SECONDS": "30"' shop-project/state.json -->
 <!-- agent-check-a update: grep -rqs 'EDGE_CACHE_SECONDS=30' shop -->
 <!-- agent-task: undo -->
 > Propose restoring the previous cache setting. I’ll approve delivery.
-<!-- agent-person undo: ORDER=$(cub inbox list | sed -nE 's/^.*mini approve (shop-base\/upload-[a-z0-9-]+)[[:space:]]*$/\1/p') && cub inbox approve "${ORDER:?No exact order to approve}" --yes && sh deliver -->
+<!-- agent-person undo: ORDER=$(cub changeorder list | sed -nE 's/^.*mini approve (shop-base\/upload-[a-z0-9-]+)[[:space:]]*$/\1/p') && cub variant approve --change-order "${ORDER:?No exact order to approve}" --yes && sh deliver -->
 <!-- agent-check undo: cub unit data app --space shop-live | grep -qx EDGE_CACHE_SECONDS=60 && grep -q '"EDGE_CACHE_SECONDS": "60"' shop-project/state.json -->
 <!-- agent-check-a undo: python3 -c "import json,sys; sys.exit(json.load(open('shop-project/state.json'))['deployments']['production'].get('EDGE_CACHE_SECONDS')!='60')" -->
 <!-- agent-task: move -->

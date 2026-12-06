@@ -18,7 +18,7 @@ You need: the MIT ConfigHub plugin (**Zero Hub `v0.99.48+`**) and the four `ax.i
 | Layer A: Pre-warm Zero Hub in `Workspace` | Add `Workspace.spec.setup.files` (`.claude/settings.json`) + `setup.commands` downloading SHA-256-verified `confighub-linux-<arch>.gz` (step 1) | "Write an `ax.io/v1alpha1` `Workspace` manifest that pre-warms ConfigHub Zero Hub (`v0.99.48`) in `/workspace` with zero Postgres per pod." |
 | Layer B: Host sandbox capture | Run `cub env exec --mode test --capture` with `GOOGLE_AX_HANDOFF_CAPTURE=true` (step 2) | "Wrap the AX sandbox launch in `cub env exec --mode test --capture` so live keys stay out and winning config diffs flush on `SIGTERM`." |
 | Layer C: Cloud Hub `Gateway` fencing | Allow egress only to `hub.confighub.com` and inject the scoped token via `effects.replaceHeaders` (step 3) | "Create an AX `Gateway` manifest that injects the scoped ConfigHub token outside `/workspace` and blocks all other egress." |
-| Layer D: Govern AX manifests as a Component | Package `Workspace`, `Gateway`, and `Model` under `base` → `staging` → `live` (step 4) | "Put our `ax.io/v1alpha1` `Workspace`, `Gateway`, and `Model` manifests under ConfigHub so widening egress or changing a model requires `cub inbox approve`." |
+| Layer D: Govern AX manifests as a Component | Package `Workspace`, `Gateway`, and `Model` under `base` → `staging` → `live` (step 4) | "Put our `ax.io/v1alpha1` `Workspace`, `Gateway`, and `Model` manifests under ConfigHub so widening egress or changing a model requires `cub variant approve --change-order`." |
 
 Without ConfigHub: AX owns ephemeral task and trajectory memory inside a workspace, while operational config across `base`/`staging`/`live`, host drift, and cryptographic human production approvals need a durable control plane that outlives tasks and clusters.
 
@@ -107,7 +107,7 @@ Without ConfigHub: AX owns ephemeral task and trajectory memory inside a workspa
    cat gateway-cloud-hub.yaml
    ```
 4. **Layer D — Package `Workspace`, `Gateway`, and `Model` as a ConfigHub Component (`base` → `staging` → `live`):**
-   When platform engineers update the base workspace image digest, every team keeps its own resource limits automatically, while widening a `Gateway` egress host list or changing a `Model` in `live` triggers a ConfigHub `ChangeOrder` requiring `cub inbox approve`.
+   When platform engineers update the base workspace image digest, every team keeps its own resource limits automatically, while widening a `Gateway` egress host list or changing a `Model` in `live` triggers a ConfigHub `ChangeOrder` requiring `cub variant approve --change-order`.
 5. **Verify both `ax.io/v1alpha1` manifests are ready before applying to an AX cluster:**
    <!-- run: ax-verify -->
    ```sh

@@ -39,7 +39,7 @@ ConfigHub is model- and runtime-agnostic. Plain Gemini / Antigravity, Claude Cod
 |---|---|---|---|
 | **1 machine (shared disk & git worktrees)** | Antigravity / Gemini swarms, Claude Code subagents & teams, Codex parallel worktrees | **Zero Hub** (`v0.99.46+`) → **Local Hub** (`cub-server`, Apple Silicon Mac) | Zero Hub hooks share `~/.confighub/agent-changes` across sibling git worktrees via `--git-common-dir` and watermark peer edits per file so workers see each other's uncommitted config changes and reasons before commit (~20 ms/hook). Step up to Local Hub for 3-way merge, previews, and scoped keys. |
 | **1 laptop + disposable sandboxes** | Local agent spawning Daytona, Unikraft, Docker, or `nono` sandboxes that vanish on exit | **Zero Hub** (`cub env exec --capture`) → **Local Hub** or **Cloud Hub** | `cub env exec --mode test --capture` keeps live credentials out of the sandbox and saves the winning config diff + rationale before teardown. |
-| **2+ machines, cloud sandboxes, or CI fleets** | Remote Daytona workspaces, GitHub Actions matrix agents, `c3agent` pods, `google/ax` Substrate actors, Temporal workers | **Cloud Hub** (`confighub.com` or self-hosted Helm + OIDC) | Local disk (`~/.confighub`) and loopback `127.0.0.1` Local Hub stop at one machine. Cloud Hub gives every remote worker its own scoped key, shared desired state, human prod approvals (`cub inbox approve`), and immutable OCI Config Bundles. |
+| **2+ machines, cloud sandboxes, or CI fleets** | Remote Daytona workspaces, GitHub Actions matrix agents, `c3agent` pods, `google/ax` Substrate actors, Temporal workers | **Cloud Hub** (`confighub.com` or self-hosted Helm + OIDC) | Local disk (`~/.confighub`) and loopback `127.0.0.1` Local Hub stop at one machine. Cloud Hub gives every remote worker its own scoped key, shared desired state, human prod approvals (`cub variant approve --change-order`), and immutable OCI Config Bundles. |
 
 ## What works transparently at Zero Hub (`v0.99.48+`, macOS & Linux)
 
@@ -71,7 +71,7 @@ Keep Zero Hub transparent as long as workers share one machine and only need sha
 | Trigger | Why Zero Hub stops here | Next stage |
 |---|---|---|
 | Parallel workers editing the same app's settings | Warns on undo; no 3-way config merge or isolated preview/staging/live copies | **Local Hub** (`cub server local up`, Apple Silicon Mac) or **Cloud Hub** |
-| Hard production approval gate | Local hooks are advisory when workers share OS credentials | **Local Hub** or **Cloud Hub** with per-worker scoped keys + `cub inbox approve` |
+| Hard production approval gate | Local hooks are advisory when workers share OS credentials | **Local Hub** or **Cloud Hub** with per-worker scoped keys + `cub variant approve --change-order` |
 | Workers across containers, Daytona Cloud, CI, or multiple hosts | `~/.confighub/agent-changes` is local disk only | **Cloud Hub** (`confighub.com` or self-hosted Helm) |
 | Org-wide policy triggers & immutable fleet delivery | Local `--validate-config` only; no org triggers or OCI release lifecycle | **Cloud Hub** + `cub bundle` OCI Config Bundles |
 

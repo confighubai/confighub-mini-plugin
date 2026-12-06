@@ -17,5 +17,5 @@ This repository is synced by **Argo CD** and tracked by **ConfigHub**. Use each 
 2. **Respect the Helm vs. Kustomize boundary.**
    - For **Helm `values-*.yaml` repos**, use ConfigHub read-only (inventory, ignored-key checks, PR review comments, and `cub helm` value tracking) while Argo CD keeps syncing from Git.
    - For **Kustomize repos** (Argo CD 3.1+), you may adopt with the `kustomize-argocd` starter and propose changes via `cub repo upload` with a clear `--change-desc`.
-3. **Never write directly to production clusters.** Do not run `argocd app sync --force`, `kubectl apply`, `kubectl patch`, `cub inbox approve`, or `cub repo deploy-from-hub`. Always leave the printed `cub inbox approve BASE/ORDER` command for the human owner.
+3. **Never write directly to production clusters.** Do not run `argocd app sync --force`, `kubectl apply`, `kubectl patch`, `cub variant approve --change-order`, or `cub repo deploy-from-hub`. Always leave the printed `cub variant approve --change-order BASE/ORDER` command for the human owner.
 4. **Always state why.** Every config edit or `cub repo upload` must include the business or operational reason so the next agent or on-call engineer can trace the change without digging through old chats.

@@ -19,7 +19,7 @@ Local Hub server installation is provided by the official **[`confighub/cub-serv
 
 **Which commands need a hub vs. Zero Hub (plugin alone):**
 - **Zero Hub (plugin alone — offline, zero server, zero account):** `cub env share|join|exec`, `cub bundle init|validate|build|inspect|podspec`, `cub agent why|changes|lock|undo|halt|card`, `cub repo inventory|review|drift|starter-export`.
-- **Local Hub (`cub server local up` / `cub local start`) or Cloud Hub (`hub.confighub.com`):** `cub repo adopt|set|upload|deliver|rollback`, `cub inbox list|approve|refuse`, `cub secret set|list|files`, `cub env preview|try`, `cub local connect|offer`.
+- **Local Hub (`cub server local up` / `cub local start`) or Cloud Hub (`hub.confighub.com`):** `cub repo adopt|set|upload|deliver|rollback`, `cub changeorder list|approve|refuse`, `cub secret set|list|files`, `cub env preview|try`, `cub local connect|offer`.
 
 ## What you are installing
 

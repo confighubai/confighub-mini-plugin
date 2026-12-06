@@ -18,7 +18,7 @@ You need: Claude Code with the [ConfigHub plugin](../../README.md#install), and 
 | Connect the app | `/confighub:staging` in the app's folder | You type it yourself. |
 | Change staging and see it | `cub repo set shop BANNER=autumn --variant staging --change-desc "WHY"`, then `cub env preview --staging` | "Try the autumn banner in staging, and show me the app running with it." |
 | See production before you approve | `cub env preview --production` | "Make the banner say winter in production. I'll approve it." |
-| Approve, and see it again | `cub inbox approve shop`, then `cub env preview --production` | You approve it yourself. |
+| Approve, and see it again | `cub variant approve --change-order shop`, then `cub env preview --production` | You approve it yourself. |
 
 Your app runs the way it already does, with each copy's settings passed in. Your files are not changed.
 
@@ -95,7 +95,7 @@ Claude Code with the ConfigHub plugin, an unpacked [confighub mini package](../.
    <!-- run: propose -->
    ```sh
    cub repo set shop BANNER=winter --variant live --change-desc "Winter banner"
-   cub inbox list
+   cub changeorder list
    ```
 7. See production before you approve. `cub env preview --production` runs the app on this computer with what was approved for production. A change that still waits is not in it. Production itself is unchanged.
    <!-- run: production-before -->
@@ -106,10 +106,10 @@ Claude Code with the ConfigHub plugin, an unpacked [confighub mini package](../.
    ```text
    banner=summer
    ```
-8. Approve it. `cub inbox approve shop` shows the change and asks; answer `y`.
+8. Approve it. `cub variant approve --change-order shop` shows the change and asks; answer `y`.
    <!-- run: approve -->
    ```sh
-   cub inbox approve shop
+   cub variant approve --change-order shop
    ```
    ```text
        BANNER: summer → winter
@@ -151,7 +151,7 @@ For an AI agent doing this for a person.
 
 - The person types `/confighub:staging`; you cannot. After it, work in a fresh session, on the key it gives you.
 - Change staging with `cub repo set APP KEY=VALUE --variant staging --change-desc "WHY"`, then run `cub env preview --staging` and give the person the address it prints.
-- Propose a production change with `--variant live`, and hand the person `cub inbox approve APP` for their own terminal. They can run `cub env preview --production` before and after.
+- Propose a production change with `--variant live`, and hand the person `cub variant approve --change-order APP` for their own terminal. They can run `cub env preview --production` before and after.
 - Never approve production, never edit `.env` to make a change, and never print a secret's value.
 - When the person is done, stop what you started with `cub env preview --staging --stop`.
 

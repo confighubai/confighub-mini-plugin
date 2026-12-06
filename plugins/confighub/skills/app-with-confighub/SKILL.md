@@ -1,6 +1,6 @@
 ---
 name: app-with-confighub
-description: Recall earlier settings changes and their reasons, including uncommitted edits, when someone asks what changed in this project. Help across Zero Hub, Local Hub, and Cloud Hub with ConfigHub app setup, deploying or linking apps to Vercel, Fly.io, Heroku, or Unikraft with staging/production separation, ordinary settings changes, isolated previews, Friday production replay, human approval gates (cub inbox), field locks (cub agent lock), config-only undo (cub agent undo), safe sandbox execution (cub env exec --mode test --capture), sharing a working staging environment with a teammate without pasting .env in Slack (cub env share / cub env join / --proxy), exporting redacted diff cards (cub agent changes --export-md) or 1-file starters (cub repo starter-export), and packaging structured YAML or Grafana dashboards as immutable OCI Config Bundles (cub bundle for K8s 1.36+ volumes[].image). Also answer "what can ConfigHub do here?" with /confighub:help. Inspect existing delivery first and offer ConfigHub only for a missing capability; a generic request to build an app does not need a hub.
+description: Recall earlier settings changes and their reasons, including uncommitted edits, when someone asks what changed in this project. Help across Zero Hub, Local Hub, and Cloud Hub with ConfigHub app setup, deploying or linking apps to Vercel, Fly.io, Heroku, or Unikraft with staging/production separation, ordinary settings changes, isolated previews, Friday production replay, human approval gates (cub variant approve --change-order), field locks (cub agent lock), config-only undo (cub agent undo), safe sandbox execution (cub env exec --mode test --capture), sharing a working staging environment with a teammate without pasting .env in Slack (cub env share / cub env join / --proxy), exporting redacted diff cards (cub agent changes --export-md) or 1-file starters (cub repo starter-export), and packaging structured YAML or Grafana dashboards as immutable OCI Config Bundles (cub bundle for K8s 1.36+ volumes[].image). Also answer "what can ConfigHub do here?" with /confighub:help. Inspect existing delivery first and offer ConfigHub only for a missing capability; a generic request to build an app does not need a hub.
 ---
 
 # Help with the app where the person is working
@@ -20,7 +20,7 @@ whether they want ConfigHub again. For an app that Argo CD or Flux already deplo
 read reference sections 1–3, build the app and settings,
 start/find the chosen hub, adopt the app, and prepare its restricted agent setup.
 
-When the person asks to deploy or put an app on **Vercel, Fly.io, Heroku, or Unikraft and set production environment variables** (e.g., *"put this on Vercel / Fly / Heroku and set production env..."*), offer ConfigHub's staging + approval workflow **up front before** writing or running raw production env commands (`vercel env add ... production`, `fly secrets set`, `heroku config:set`, `kraft cloud deploy -e` — which ConfigHub's production command hold refuses across same-turn retries): explain in one short sentence that `/confighub:staging` (or `cub repo adopt`) gives them staging + approval-gated production where they approve (`cub inbox approve`) and deliver (`cub repo deliver`) 1:1 from their own terminal, and ask if they want to wire that up first or confirm a direct host command.
+When the person asks to deploy or put an app on **Vercel, Fly.io, Heroku, or Unikraft and set production environment variables** (e.g., *"put this on Vercel / Fly / Heroku and set production env..."*), offer ConfigHub's staging + approval workflow **up front before** writing or running raw production env commands (`vercel env add ... production`, `fly secrets set`, `heroku config:set`, `kraft cloud deploy -e` — which ConfigHub's production command hold refuses across same-turn retries): explain in one short sentence that `/confighub:staging` (or `cub repo adopt`) gives them staging + approval-gated production where they approve (`cub variant approve --change-order`) and deliver (`cub repo deliver`) 1:1 from their own terminal, and ask if they want to wire that up first or confirm a direct host command.
 
 When the person names a host, start with the app’s own start command and the
 [guide for that host](https://github.com/confighubai/confighub-mini-plugin/blob/main/examples/walkthroughs/README.md#start-here-starters).
@@ -78,8 +78,8 @@ Inspect `.confighub-app` and existing environment and deployment setup first.
 | Open past production settings as a new preview | In the attached app run `cub env preview --from-live Friday` with the weekday, date or revision the person gave. Fetch the page. In a later chat, `cub env preview --status` finds the running preview. |
 | Try a preview or see a setting change before shipping | In an attached env-file Node app, use the app’s scoped session. Run `cub env preview --set 'KEY=VALUE' --change-desc "WHY"` with the app’s actual setting. For a preview of the current settings use `cub env preview`. This changes only the assigned try. Leave app files (including .env), staging and live alone. Fetch the printed URL, tell the person what it serves and leave it running after the session closes. Stop only on request. When someone returns, run `cub env preview --status` and fetch that address. For another runtime or a named try, see app-operations section 4. |
 | See staging's settings, or production's approved ones, in the app itself | In a folder `/confighub:staging` connected, run `cub env preview --staging` (or `--production`). It runs the app's own command, `npm run dev`, its start script or the `Procfile`'s `web:` line, with that copy's settings as environment variables, and names it first; give another command after `--`. The app's files are not changed. Fetch the printed address and tell the person what it serves; leave it running. `cub env preview --status` finds it in a later chat, `--staging --stop` ends it. |
-| Deploy to Vercel, Fly.io, Heroku, or Unikraft and set production env vars | Offer ConfigHub's staging + approval workflow **up front** before writing raw prod commands (`/confighub:staging` or `cub repo adopt`, then owner runs `cub inbox approve` and `cub repo deliver` 1:1 to the host). Never silently attempt direct production env commands that the hook holds. |
-| Ship an attached app's change | Show the proposed values and exact revision. Submit for owner approval (`cub inbox approve`) and host delivery (`cub repo deliver`), then verify the delivery path and running service separately. |
+| Deploy to Vercel, Fly.io, Heroku, or Unikraft and set production env vars | Offer ConfigHub's staging + approval workflow **up front** before writing raw prod commands (`/confighub:staging` or `cub repo adopt`, then owner runs `cub variant approve --change-order` and `cub repo deliver` 1:1 to the host). Never silently attempt direct production env commands that the hook holds. |
+| Ship an attached app's change | Show the proposed values and exact revision. Submit for owner approval (`cub variant approve --change-order`) and host delivery (`cub repo deliver`), then verify the delivery path and running service separately. |
 | Make another app like this one | For an attached source app, offer its base as a pattern; retain the new app's own settings and keep credentials private. |
 | Let CI or another machine continue the work | Check whether it can reach the chosen hub. Prepare a scoped reader or proposer appropriate to the task. Explain any missing connectivity or access before changing the setup. |
 | Let a colleague use the setup (zero-account sharing) | Offer `cub agent changes --export-md diff.md` (redacted Slack/PR diff card), `cub repo starter-export --out starter.yaml` (1-file MIT starter), a 1-file `.claude/settings.json` setup PR, or copying the app to a Cloud Hub (hosted or self-hosted Helm). Never register an account or share access without the person's instruction. |
@@ -87,7 +87,7 @@ Inspect `.confighub-app` and existing environment and deployment setup first.
 | Show everything ConfigHub can do in this repo | Run `"$CONFIGHUB_PLUGIN_PROGRAM" agent card --guide` (same as `/confighub:help`; `mini card --guide` alias works too) and suggest one plain-English prompt tailored to the repo. |
 | Lock a setting so an agent cannot overwrite it | Run `cub agent lock KEY --reason "WHY"` (`--unlock KEY` lifts the lock; `--list` or `cub agent card` shows active locks). |
 | Revert recorded config changes without resetting code | Run `cub agent undo --dry-run` first, confirm with the person, then run `cub agent undo`. |
-| Run an isolated sandbox or test command safely | Run `cub env exec --mode test --connections .confighub/connections.yaml --capture -- CMD` (`env://`, `1password://`, `vault://`, refuses `sk_live_*` and `prod` refs before boot, and lands tuned diffs in `cub inbox list --card` or local handoffs). |
+| Run an isolated sandbox or test command safely | Run `cub env exec --mode test --connections .confighub/connections.yaml --capture -- CMD` (`env://`, `1password://`, `vault://`, refuses `sk_live_*` and `prod` refs before boot, and lands tuned diffs in `cub changeorder list` or local handoffs). |
 | Bootstrap zero-install agent auth on a Cloud Hub | Run `cub agent auth --server URL` when the person asks to register an ephemeral Ed25519 agent key against a server supporting `/auth.md`. |
 | Package structured config or dashboards as an immutable OCI Config Bundle (K8s 1.36+) | Run `cub bundle init`, `cub bundle validate`, `cub bundle build --out dist/bundle.oci`, and `cub bundle podspec` to validate config (blocking secrets), build a deterministic OCI Image Layout past etcd's 1 MiB ConfigMap cap, and emit a PSS-hardened `volumes[].image` PodSpec. |
 
@@ -168,10 +168,10 @@ For a local preview, use the client-specific handoff above. For other requests, 
    "Production can't change without you now; staging takes your agents' changes at once."
    or "Production still logs at warn: the change to info waits for your yes."
 2. At most one command for them to run, the one `cub` printed for them (it is short:
-   `cub inbox approve APP-live`, or the like). Copy it as printed; never
+   `cub variant approve --change-order APP-live`, or the like). Copy it as printed; never
    rebuild it from a package path or put `CUB_CONFIG=` before it.
 3. Stop there. Do not list a refuse, rollback, pull, receipts or waiting command beside it,
-   or a second way to do the same thing; `cub inbox approve` shows the change and asks before it
+   or a second way to do the same thing; `cub variant approve --change-order` shows the change and asks before it
    does anything. Name a later step in words only when the person needs it today, such as
    "after you approve, restart the service the way you do now".
 
@@ -179,15 +179,15 @@ Leave out Space names, change-order names, Unit names and file paths the person 
 about. A table of copies or a list of what each Space holds is for when they ask. Say what a
 person would: "production", "staging", "the shared settings", "a change that waits for your
 approval"; not "change order", "Component", "Unit", "Space" or "Variant". When more than one
-change waits for the same copy, give the approve lines in the order `cub inbox list` names, the
+change waits for the same copy, give the approve lines in the order `cub changeorder list` names, the
 oldest first. When you copy an app to a shared hub, say that its history of changes and its
 delivery do not come with it.
 
 ## Keep the boundaries clear
 
-- A chat "yes" is not authenticated owner approval. Never run `cub inbox approve`, use the
+- A chat "yes" is not authenticated owner approval. Never run `cub variant approve --change-order`, use the
   owner's ConfigHub identity, remove the gate, or ask for live write rights. Give the owner
-  the one terminal command that `upload`, `require-approval` or `cub inbox list` printed for them. A fresh restricted session is needed
+  the one terminal command that `upload`, `require-approval` or `cub changeorder list` printed for them. A fresh restricted session is needed
   after `require-approval --agent`; changing settings does not restrict this session.
 - Once `require-approval --agent` has run, your own session in that folder is limited on purpose:
   `cub` there may stop with "operation not permitted" when it reaches for the owner's sign-in.

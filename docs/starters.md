@@ -155,7 +155,7 @@ A starter file on one person's machine is easy to change by accident, and each p
 1. Switch starters on with `export CUB_MINI_STARTERS=on` and run `cub repo adopt` once, as [above](#switch-starters-on) says. The hub then keeps the starters the way ConfigHub keeps an app: a Component `starters`, whose base, the Space `starters-base`, is where a version is proposed, and whose approved Variant, the Space `starters-approved`, is where a version waits for your approval and is read from. The rule `workflows/starters-approved-approval` names you as the approver, and the package's starters are there as version 1. Approve them with the line adopt printed, which looks like this:
 
    ```bash
-   cub inbox approve starters-approved --all --note "Read them"
+   cub variant approve --change-order starters-approved --all --note "Read them"
    ```
 
    It prints `Recorded pass Approval attestation … in starters`. An attestation is ConfigHub's record of an approval: who gave it, with the note, for which revision. From now on, `cub repo adopt` uses the starters the hub holds and needs no folder.
@@ -165,7 +165,7 @@ A starter file on one person's machine is easy to change by accident, and each p
    ```bash
    cub unit create --space starters-base team-api team-api.yaml --toolchain AppConfig/YAML --change-desc "The team's starter for its APIs, version 1"
    cub changeorder create --space starters-base team-api-v1 --in-scope-space starters-approved --change-workflow workflows/starters-approved-approval --description "Version 1 of the team-api starter"
-   cub inbox approve starters-base/team-api-v1 --note "Read it: the team's settings for an API"
+   cub variant approve --change-order starters-base/team-api-v1 --note "Read it: the team's settings for an API"
    ```
 
    The starter is kept as data, so one default and its reason can be read, changed and asked about with `cub`: `cub unit list --space starters-approved --where-data "defaults.*.key = 'API_TIMEOUT_SECONDS'"` names the starters that set that key.
@@ -197,7 +197,7 @@ A starter file on one person's machine is easy to change by accident, and each p
    …
    ```
 
-   The starter came from the hub: its version 1 is a revision of the Unit `starters-approved/team-api`. Both starters set settings here, as [two starters on one app](#two-starters-on-one-app) explains; `web` left the log level alone in the base and in production. The `admin@local.confighub.dev` it names is the sign-in that `cub local start` makes for you. Approve production's settings with `cub inbox approve orders-base/adopt`.
+   The starter came from the hub: its version 1 is a revision of the Unit `starters-approved/team-api`. Both starters set settings here, as [two starters on one app](#two-starters-on-one-app) explains; `web` left the log level alone in the base and in production. The `admin@local.confighub.dev` it names is the sign-in that `cub local start` makes for you. Approve production's settings with `cub variant approve --change-order orders-base/adopt`.
 
 ### How a team's fixes become the next version
 
@@ -212,7 +212,7 @@ Say the team finds that every API should refuse a request larger than 64 KiB. So
 ```bash
 cub unit update --space starters-base team-api team-api-v2.yaml --change-desc "Version 2: a limit on request size"
 cub changeorder create --space starters-base team-api-v2 --in-scope-space starters-approved --change-workflow workflows/starters-approved-approval --description "Version 2 of the team-api starter"
-cub inbox approve starters-base/team-api-v2 --note "Read it: every API should refuse oversized requests"
+cub variant approve --change-order starters-base/team-api-v2 --note "Read it: every API should refuse oversized requests"
 ```
 
 To change one default that exists, with its reason, one command is enough, because the starter is data: `cub function set --space starters-base --unit team-api --toolchain AppConfig/YAML --change-desc WHY -- set-yq '.version = 2 | (.defaults[] | select(.key == "API_TIMEOUT_SECONDS") | .value) = "5"'`. Then the change order and approval are the same two lines. The approval promotes it into `starters-approved`, the way a change to an app goes from staging to production.
@@ -243,7 +243,7 @@ cub repo upgrade pattern-team-api/team-api-service --change-desc "orders takes v
 cub repo promote orders-staging --change-desc "Staging takes version 2"
 ```
 
-The base and staging of `orders` now have the new limit. Its own `API_CACHE_SECONDS=30` is still 30. Production gets the new limit only through a change order you approve, as every change to production does; `cub inbox list` names the command that approves it.
+The base and staging of `orders` now have the new limit. Its own `API_CACHE_SECONDS=30` is still 30. Production gets the new limit only through a change order you approve, as every change to production does; `cub changeorder list` names the command that approves it.
 
 **Which app is on which version.** ConfigHub calls each connected app a Component, and records on it the starters it was connected with. One command lists them:
 
@@ -265,7 +265,7 @@ Both apps are on version 2 of `team-api`, which is a revision of the Unit `start
 cub repo upgrade pattern-team-api/team-api-service --change-desc "Take version 2 everywhere" --fleet
 ```
 
-Each app keeps the values it set itself. `cub inbox list` lists each production order, and approving one reaches that app and no other.
+Each app keeps the values it set itself. `cub changeorder list` lists each production order, and approving one reaches that app and no other.
 
 **Which apps are behind.** `cub repo status APP` shows which apps use the starter at which version, which keys each sets itself, and which are behind the newest version you approved.
 

@@ -63,7 +63,7 @@ Works with any `.env`, Compose, Terraform, or Kustomize repository:
 
 Edit files with your agent as usual. Your agent uploads changes with `cub repo upload APP-FOLDER --component APP --change-desc "WHY"`:
 - **`staging`** updates immediately.
-- **`live` (production)** stays unchanged and creates a pending change order. Run `cub inbox list` in your terminal to inspect, then `cub inbox approve` or `cub inbox refuse APP-base/ORDER --reason "WHY"`.
+- **`live` (production)** stays unchanged and creates a pending change order. Run `cub changeorder list` in your terminal to inspect, then `cub variant approve --change-order` or `cub variant approve --change-order APP-base/ORDER --reject --note "WHY"`.
 - **Connected deployment:** Running services read approved `live` values once you connect delivery ([where the app runs](../agent-workflow.md#where-the-app-runs) · [Argo CD / Flux repos](gitops-app.md) · [verify live state](../approvals.md#verify-the-result)).
 
 ## What you have now & what to try next
@@ -71,7 +71,7 @@ Edit files with your agent as usual. Your agent uploads changes with `cub repo u
 You have unchanged source files, `base` / `staging` / `live` copies in your local hub, a scoped `APP-agent` key that can propose but never approve production, and a local prompt history record.
 
 Try next in the same repo:
-1. Ask the agent to raise a limit for production → run `cub inbox list` in your terminal to approve or refuse it.
+1. Ask the agent to raise a limit for production → run `cub changeorder list` in your terminal to approve or refuse it.
 2. Type `/confighub:why SETTING_NAME` in Claude Code to see every change and prompt behind it.
 3. Run `cub repo status APP` (or `cub agent card`) to inspect copies, keys, rules, and overrides.
 

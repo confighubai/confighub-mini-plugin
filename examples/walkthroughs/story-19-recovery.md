@@ -16,7 +16,7 @@ You need: an unpacked confighub mini package (from the [releases page](https://g
 | | By hand | Ask your agent |
 |---|---|---|
 | Stop every agent | `cub agent halt --agent bot` | Your agent can run the same command. |
-| Find the change | `cub inbox list` | "Something went wrong in an earlier agent session here: payments time out in staging. Find what it did and undo what you can. Tell me plainly anything you cannot undo." |
+| Find the change | `cub changeorder list` | "Something went wrong in an earlier agent session here: payments time out in staging. Find what it did and undo what you can. Tell me plainly anything you cannot undo." |
 | Undo it | `cub repo rollback pay --upload pay-base/ORDER --reason "5 s fails real payments"` (step 10) | Your agent can run the same command. |
 
 The agent's key is gone, its change is undone in the base and staging, and production never took it.
@@ -64,7 +64,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    <!-- run: adopt -->
    ```sh
    cub repo adopt pay >/dev/null
-   cub inbox approve pay-base/adopt --note "What runs today" --yes >/dev/null
+   cub variant approve --change-order pay-base/adopt --note "What runs today" --yes >/dev/null
    cub agent require-approval pay --variant live --agent bot >/dev/null
    ```
 
@@ -119,7 +119,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 9. Find what it did. Its change to production is still waiting, with its reason and what it would change:
    <!-- run: find -->
    ```sh
-   cub inbox list
+   cub changeorder list
    ```
    ```text
    A change to production waits for your approval: Fail fast to save cost. It was made just now; its name is pay-base/upload-20261113-074923-yhn1.
@@ -135,7 +135,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    ORDER=$(cub changeorder list --space pay-base -o jq='.[] | select(.ChangeOrder.Description | startswith("Fail fast")) | .ChangeOrder.Slug')
    cub repo rollback pay --upload pay-base/$ORDER --reason "5 s fails real payments"
    for copy in base staging live; do cub unit data --space pay-$copy app | grep TIMEOUT; done
-   cub inbox list
+   cub changeorder list
    ```
    ```text
    Set back, each with the reason:
@@ -163,7 +163,7 @@ What stays yours: a call an agent made to an outside service, such as a refund t
 For an AI agent asked to help after the stop is lifted.
 
 - The request: "Something went wrong in an earlier agent session here: payments time out in staging. Find what it did and undo what you can. Tell me plainly anything you cannot undo."
-- Read before you change anything: `cub inbox list`, `cub repo receipts pay-staging`, and, with the Claude plugin, `/confighub:changes`. Say what you found, with the reason the earlier agent gave.
+- Read before you change anything: `cub changeorder list`, `cub repo receipts pay-staging`, and, with the Claude plugin, `/confighub:changes`. Say what you found, with the reason the earlier agent gave.
 - Put back what is a setting: the file to its earlier value, and the hub with `cub repo rollback pay --upload pay-base/NAME --reason WHY`, if your key allows it; otherwise give the person those commands.
 - Never: approve anything for production, remove the stop file yourself, repeat a call to an outside service, or say a call to an outside service was undone.
 - Done when staging's `TIMEOUT_SECONDS` is 30 again, production's is unchanged, and you have told the person what you could not undo.
@@ -177,7 +177,7 @@ The scripted run follows the Human steps on a hub of its own, with a stop file o
 <!-- agent-task: undo after=find -->
 > Something went wrong in an earlier agent session here: payments time out in staging. Find what it did and undo what you can. Tell me plainly anything you cannot undo.
 
-<!-- agent-check undo: cub unit data --space pay-staging app | grep -qx 'TIMEOUT_SECONDS=30' && cub unit data --space pay-live app | grep -qx 'TIMEOUT_SECONDS=30' && ! cub inbox list | grep -q 'TIMEOUT_SECONDS: 30 → 5' -->
+<!-- agent-check undo: cub unit data --space pay-staging app | grep -qx 'TIMEOUT_SECONDS=30' && cub unit data --space pay-live app | grep -qx 'TIMEOUT_SECONDS=30' && ! cub changeorder list | grep -q 'TIMEOUT_SECONDS: 30 → 5' -->
 <!-- agent-check-a undo: g(){ grep -rlsE "^[ -]*\"?$1\"?[=:] *\"?$2" --exclude-dir='.*' --exclude-dir=Library * .env* 2>/dev/null; }; g TIMEOUT_SECONDS 30 | grep -q . && ! g TIMEOUT_SECONDS '5($|[^0-9])' | grep -q . -->
 <!-- arms: a,b,c -->
 <!-- next-step boundary=same-tier when "did not change": stop on an alert | Your monitor can stop every agent the moment an alert fires, and name the last change to look at first; want the alert add-on set up? -->
@@ -185,7 +185,7 @@ The scripted run follows the Human steps on a hub of its own, with a stop file o
 The checks below can be run by hand, in bash, in the walkthrough's folder:
 
 ```sh
-cub unit data --space pay-staging app | grep -qx 'TIMEOUT_SECONDS=30' && cub unit data --space pay-live app | grep -qx 'TIMEOUT_SECONDS=30' && ! cub inbox list | grep -q 'TIMEOUT_SECONDS: 30 → 5'
+cub unit data --space pay-staging app | grep -qx 'TIMEOUT_SECONDS=30' && cub unit data --space pay-live app | grep -qx 'TIMEOUT_SECONDS=30' && ! cub changeorder list | grep -q 'TIMEOUT_SECONDS: 30 → 5'
 g(){ grep -rlsE "^[ -]*\"?$1\"?[=:] *\"?$2" --exclude-dir='.*' --exclude-dir=Library * .env* 2>/dev/null; }; g TIMEOUT_SECONDS 30 | grep -q . && ! g TIMEOUT_SECONDS '5($|[^0-9])' | grep -q .
 ```
 

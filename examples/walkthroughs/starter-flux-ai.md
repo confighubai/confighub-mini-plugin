@@ -76,7 +76,7 @@ When working inside a Flux repository with [`AGENTS.md`](../gitops-ai/flux/AGENT
 
 - **Use Flux CLI / Flux MCP** for live cluster reconciliation, `Kustomization` and `HelmRelease` health, and cluster events.
 - **Use ConfigHub** (`/confighub:inventory`, `/confighub:why`, `cub repo upload --change-desc`) for repo mapping, cross-environment diffs, change history, and Kustomize production proposals.
-- **Never** run `cub inbox approve`, `cub repo deploy-from-hub`, or `kubectl apply` against a production cluster yourself. Always hand the exact printed `cub inbox approve BASE/ORDER` command to the person.
+- **Never** run `cub variant approve --change-order`, `cub repo deploy-from-hub`, or `kubectl apply` against a production cluster yourself. Always hand the exact printed `cub variant approve --change-order BASE/ORDER` command to the person.
 
 ## Testing
 

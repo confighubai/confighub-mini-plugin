@@ -25,7 +25,7 @@ You need: `cub` with a local hub ([install the local hub](../../docs/install-min
 | Agent 1 ships to staging | `CUB_CONTEXT=claude-dev cub repo set fx-api FX_POLL_INTERVAL_MS=1000 --variant staging --change-desc "1s live FX ticker"` | "Set `FX_POLL_INTERVAL_MS=1000` in staging with a clear reason." |
 | Agent 2 inspects cold and hardens | `CUB_CONTEXT=codex-ops cub revision list --space fx-api-staging app` then propose hardening to `live` | "Inspect what changed in staging, harden rate limits and cache for prod, and propose it for approval." |
 | Agent 3 fixes 2 AM incident cold | `CUB_CONTEXT=agy-oncall cub revision list --space fx-api-live app` then propose `FX_CACHE_TTL_SEC=15` | "Check `fx-api-live` history for why 429s started and propose a surgical fix without reverting the ticker or touching `FX_SPREAD_BPS`." |
-| Human approves production | `cub inbox approve ORDER` (agents are refused by the hub) | You approve production yourself. |
+| Human approves production | `cub variant approve --change-order ORDER` (agents are refused by the hub) | You approve production yourself. |
 
 Without ConfigHub: each agent only sees its own local chat transcript and static Git files, so an on-call agent at 2 AM has to guess why a setting exists or blindly revert a whole release.
 
@@ -48,7 +48,7 @@ A local hub (`cub local start`) or shared hub, and an app folder with `.env` con
    <!-- run: setup -->
    ```sh
    cub repo adopt . --name fx-api
-   cub inbox approve fx-api --yes
+   cub variant approve --change-order fx-api --yes
    cub agent require-approval fx-api --variant live --agent claude-dev --try staging
    cub agent require-approval fx-api --variant live --agent codex-ops
    cub agent require-approval fx-api --variant live --agent agy-oncall
@@ -75,7 +75,7 @@ A local hub (`cub local start`) or shared hub, and an app folder with `.env` con
 4. Verify that `codex-ops` cannot self-approve any waiting order, then approve the hardened release as the human owner:
    <!-- run: approve -->
    ```sh
-   cub inbox approve fx-api-file-proposals/ORDER --yes
+   cub variant approve --change-order fx-api-file-proposals/ORDER --yes
    ```
 
 5. As `agy-oncall` (2 AM cold start, zero shared chat), read `fx-api-live` history and propose the surgical forward fix `FX_CACHE_TTL_SEC=15`; approve as the human owner and confirm `FX_POLL_INTERVAL_MS=1000`, `FX_RATE_LIMIT_RPM=10`, `FX_CACHE_TTL_SEC=15`, and `FX_SPREAD_BPS=25`:
