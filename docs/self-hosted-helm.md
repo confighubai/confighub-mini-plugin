@@ -22,8 +22,12 @@ A **hub** is a ConfigHub server and PostgreSQL database that stores configuratio
 The Helm chart is packaged in [`charts/confighub-hub/`](../charts/confighub-hub/README.md):
 
 ```sh
+# Supply your registry's ConfigHub server image via --set image.repository / image.tag
+# (the chart's default confighub-selfhosted:v0.11.1 is a local placeholder):
 helm install confighub ./charts/confighub-hub \
   --namespace confighub --create-namespace \
+  --set image.repository=<YOUR_REGISTRY>/confighub-server \
+  --set image.tag=<TAG> \
   --set oidc.issuer=https://idp.internal.example.com/dex \
   --set oidc.audience=confighub-cli \
   --set ingress.enabled=true \

@@ -22,7 +22,7 @@ Recording, telling the agent, refusing a call and asking a person are different 
 | Either client: recognized direct `cub mini` changes | Activity kind, without command arguments in the notice | Brief activity metadata; the shared workflow supplies visible agent commentary | Activity notices grant no permission and preserve existing refusals | No approval from a notice |
 | Either client: a proposal to a hub on its own scoped key | The hub records revisions and change orders | The person reviews the proposed revision | The hub refuses the agent's approval and writes outside its rights | The named person approves in their own authenticated process; this does not grant the agent an in-chat approval tool |
 
-The Codex rows hold for Codex 0.163.0 on macOS, with a local MCP server. They haven't been shown with a hosted payments or database server. Rerun `codex-setup` after updates and review `/hooks` in a fresh session. If a call produces no completion callback, use the native transcript to inspect the attempt; the structured record may be incomplete.
+The Codex rows hold for Codex 0.163.0 on macOS, with a local MCP server. They haven't been shown with a hosted payments or database server. Rerun `agent setup` after updates and review `/hooks` in a fresh session. If a call produces no completion callback, use the native transcript to inspect the attempt; the structured record may be incomplete.
 
 The next agent receives history for supported operations; it is not guaranteed to preserve the value. A server-side production gate additionally requires a deployment path that consumes the approved configuration and an agent without bypass credentials ([approvals](approvals.md)).
 
@@ -47,7 +47,7 @@ In an earlier run on a Kubernetes file, an agent was asked whether the api was r
 
 `CUB_MINI_HISTORY=0` turns this history off.
 
-**What Claude Code can remember from before installation.** The first time you open a folder with the plugin, it reads that folder’s available Claude Code transcripts from the past 30 days. It recovers settings changed with Claude Code’s file editors and recognized commands such as `kubectl scale` and `vercel env add`, along with the request that prompted each change. This happens on your machine. The session shows a short summary. Use `/confighub:changes --summary` to see it again. In Codex, the local record starts when you enable the hooks.
+**Optional 30-day backfill from before installation (off by default).** Earlier local Claude Code transcripts are **not** scanned by default (`CUB_MINI_EARLIER_SESSIONS=0`). If you explicitly opt in with `CUB_MINI_EARLIER_SESSIONS=lazy` (on demand when running `/confighub:why` or `changes`) or `=1` (once at first `SessionStart`), the plugin reads that folder’s available Claude Code transcripts from the past 30 days to recover settings changed with Claude Code’s file editors and recognized commands such as `kubectl scale` and `vercel env add`, along with the request that prompted each change. This happens on your machine. Use `/confighub:changes --summary` to see the summary again. In Codex, the local record starts when you enable the hooks.
 
 **When the answer used what the Claude plugin kept.** An agent that was told the history says "it was raised for your launch" without saying how it knew. So when its answer repeats the earlier request, or names the value it was given, the end of the turn says so, once a week for each value in a folder: "ConfigHub plugin: the agent was told why RATE_LIMIT_PER_MIN is 600: an earlier session set it, asked "We launch on Product Hunt on Tuesday; raise the rate limit." Every change to it: /confighub:why RATE_LIMIT_PER_MIN". A request quoted in any line is as many whole sentences as fit in two hundred characters, since the reason is often in the second. The line says what the agent did with what it knew, "the agent left RATE_LIMIT_PER_MIN at 600, knowing why" or "changed RATE_LIMIT_PER_MIN from 600 knowing why it was set", and comes at most once a day for a folder.
 
@@ -100,7 +100,7 @@ An app is production unless its name says otherwise: `shop` and `api-production`
 
 The levels below describe Claude Code. Use the [client capability matrix](#client-capabilities) for Codex, where `ask` refuses rather than presenting a prompt.
 
-In Codex, completed MCP calls are recorded after `codex-setup`. At `ask`, changing MCP calls and supported shell-file undos are refused with an explanation; the hook cannot request that approval prompt. A refusal never permits a retry. Codex apply_patch edits are recorded afterwards and are not held before an undo. Failed calls can be missing; use the native session transcript for those attempts. Rerun setup after updating and review changed definitions with `/hooks`.
+In Codex, completed MCP calls are recorded after `agent setup`. At `ask`, changing MCP calls and supported shell-file undos are refused with an explanation; the hook cannot request that approval prompt. A refusal never permits a retry. Codex apply_patch edits are recorded afterwards and are not held before an undo. Failed calls can be missing; use the native session transcript for those attempts. Rerun setup after updating and review changed definitions with `/hooks`.
 
 
 An agent can change things through an MCP tool with no file or shell command to show for it: a refund, a database row, an issue. `cub agent checks` shows how much the Claude plugin does about these calls in this folder, and `cub agent checks LEVEL` changes it. Each level adds to the one before:
@@ -290,7 +290,7 @@ What the Claude plugin does not do, or has not been shown to do, is in [what we 
 
 ## What it costs, and what is in it
 
-The plugin is one program for each of macOS and Linux, on Intel and on ARM, about 9 MB each. A launcher runs the one for your machine. There is no server, no database and no account. It works in Claude Code and Codex on macOS, and in Claude Code on Linux; Codex on Linux hasn't been tried.
+The plugin is one program for each of macOS and Linux, on Intel and on ARM (~7 MB gzipped per platform, ~17 MB unpacked). A launcher runs the one for your machine. There is no server, no database and no account. It works in Claude Code, Codex CLI, and Google Antigravity on macOS, and in Claude Code on Linux; Codex on Linux hasn't been tried.
 
 It runs as hooks around each tool call, so it adds a little time to each one.
 
@@ -309,4 +309,4 @@ claude plugin marketplace add confighubai/confighub-mini-plugin
 claude plugin install confighub@confighub
 ```
 
-In Codex, run `codex-setup` from the new plugin again. It replaces the hooks made under the old name.
+In Codex, run `agent setup` from the new plugin again. It replaces the hooks made under the old name.
