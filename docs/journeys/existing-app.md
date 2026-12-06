@@ -55,7 +55,7 @@ Works with any `.env`, Compose, Terraform, or Kustomize repository:
 
 ## What it takes
 
-- **Local Hub download:** Installed via official **`confighub/cub-server`** (`cub plugin install confighub/cub-server && cub server local up` or `/confighub:staging` / `cub local start`), **Apple Silicon Macs only**, Evaluation License (free for local development and evaluation; not for production hosting; full terms shown on install), loopback `127.0.0.1`, stored in `~/.confighub/local` (**~125 MB download; ~490 MB on disk after first start including download cache**; [details](../install-mini.md#the-current-release)). Linux and Intel Mac users use **Cloud Hub** (`cub auth login`) or a local `kind` cluster.
+- **Local Hub download:** Installed via official **`confighub/cub-server`** (`cub plugin install confighub/cub-server && cub server local up` or `/confighub:staging` / `cub local start`), **Apple Silicon Macs only**, OSS, loopback `127.0.0.1`, stored in `~/.confighub/local` (**~125 MB download; ~490 MB on disk after first start including download cache**; [details](../install-mini.md#the-current-release)). Linux and Intel Mac users use **Cloud Hub** (`cub auth login`) or a local `kind` cluster.
 - **Repository footprint:** Your existing config files are **not modified**. Only `.confighub-app` is tracked in Git; `.claude/settings.local.json` (which scopes Claude sessions to the agent key) is added to `.git/info/exclude`.
 - **Kustomize requirement:** Needs `kubectl` or `kustomize` on `PATH` to render overlays.
 

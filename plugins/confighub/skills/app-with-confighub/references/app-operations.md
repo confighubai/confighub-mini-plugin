@@ -121,7 +121,7 @@ the installed program's absolute path.
 Inspect the current cub context and `.confighub-app` before choosing a target. A reachable
 hub is not necessarily the hub for this app. Use an explicitly chosen context; do not
 redirect writes to another hub when a command fails. If no suitable hub answers:
-- On **Apple Silicon Macs**, explain the Local Hub download via official `confighub/cub-server` (~125 MB download; ~490 MB on disk after first start in `~/.confighub/local`, Evaluation License, loopback `127.0.0.1`). Start it only if the person already asked for ConfigHub, or accepted this setup:
+- On **Apple Silicon Macs**, explain the Local Hub download via official `confighub/cub-server` (~125 MB download; ~490 MB on disk after first start in `~/.confighub/local`, OSS, loopback `127.0.0.1`). Start it only if the person already asked for ConfigHub, or accepted this setup:
   ```
   cub local start
   # (delegates to: cub plugin install confighub/cub-server && cub server local up)
