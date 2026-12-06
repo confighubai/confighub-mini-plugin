@@ -9,7 +9,7 @@
       "description": "Durable config for Claude Code, Codex & Google Antigravity (.env, YAML, Helm, Terraform, kubectl, fly, vercel, heroku). Remembers why every value changed across sessions and sibling worktrees (/confighub:why, /confighub:changes, cub agent lock/undo/halt), adds isolated previews, human-approved prod gates (cub inbox), memory-only staging env sharing (cub env share), safe sandboxes (cub env exec), and immutable OCI Config Bundles (cub bundle). Run /confighub:help anytime. Works offline — zero server or account required.",
       "name": "confighub",
       "source": "./plugins/confighub",
-      "version": "0.99.51"
+      "version": "0.99.52"
     }
   ]
 }

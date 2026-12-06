@@ -97,8 +97,8 @@ Without ConfigHub: `c3agent` pods are disposable and Slack threads don’t give 
    cat > Dockerfile.snippet <<'EOF'
    ARG CONFIGHUB_PLUGIN_VERSION=v0.99.52
    # Pin the exact arm64/amd64 digests from the v0.99.52 release SHA256SUMS
-   ARG CONFIGHUB_PLUGIN_SHA256_ARM64=32d0a689bfe7970d27714f14b9b133b41845adaf82c3da2f32b9ab2b40a30e0d
-   ARG CONFIGHUB_PLUGIN_SHA256_AMD64=22ce455ff1b8058f3e573346e10cd8a76134c482e9535a3ae36e68b53bd4112d
+   ARG CONFIGHUB_PLUGIN_SHA256_ARM64=591d7fa813b31b12d06890eec680309b5c4fbe9e3c49189543b291dc5dcac54c
+   ARG CONFIGHUB_PLUGIN_SHA256_AMD64=fd3dc2c5d9951cb2358ed0b757c59bb6e5414316848e90ddf6bee2db01212f41
    RUN set -eux; \
      arch="$(dpkg --print-architecture)"; \
      case "$arch" in arm64) sum="$CONFIGHUB_PLUGIN_SHA256_ARM64" ;; amd64) sum="$CONFIGHUB_PLUGIN_SHA256_AMD64" ;; *) exit 1 ;; esac; \
