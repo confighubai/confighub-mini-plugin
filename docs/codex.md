@@ -61,7 +61,7 @@ See [normal app workflow behavior](agent-workflow.md) and the [client capability
 
 ## Read the record
 
-Inspect what Codex sessions changed and why from your Terminal inside any project folder (`codex-setup` places the CLI at `~/.codex/confighub/bin/confighub`):
+Inspect what Codex sessions changed and why from your Terminal inside any project folder (`agent setup` places the CLI at `~/.codex/confighub/bin/confighub`):
 
 ```sh
 ~/.codex/confighub/bin/confighub agent changes
