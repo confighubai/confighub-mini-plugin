@@ -60,7 +60,7 @@ Without ConfigHub: `c3agent` pods are disposable and Slack threads don’t give 
      "enabledPlugins": { "confighub@confighub": true },
      "env": {
        "CUB_MINI_MODE": "team",
-       "CUB_MINI_CHANGES_DIR": ".confighub/agent-changes"
+       "CUB_MINI_RECORD_IN_REPO": "1"
      }
    }
    EOF
@@ -78,7 +78,7 @@ Without ConfigHub: `c3agent` pods are disposable and Slack threads don’t give 
    ```
 
 3. **Keep config memory attached to the workstream (or commits) across pod restarts:**
-   Point `CUB_MINI_CHANGES_DIR` inside the mounted workstream directory (`.confighub/agent-changes`), or set `CUB_MINI_RECORD_IN_REPO=1` so redacted `.cub-mini/changes/*.record` files travel with git commits across completely separate pods.
+   The plugin stores its local journal in `${CUB_CONFIG:-$HOME/.confighub}/agent-changes`. Inside ephemeral `c3agent` pods, either symlink `${CUB_CONFIG:-$HOME/.confighub}/agent-changes` to `<workspace>/work/.confighub/agent-changes` on the mounted workstream volume (the pattern used by a `c3agent` role wrapper), or set `CUB_MINI_RECORD_IN_REPO=1` so redacted `.cub-mini/changes/*.record` files travel with git commits across completely separate pods.
 
 4. **Optional — add hard production approvals when a team connects a Cloud Hub:**
    Keep live production credentials out of the pod and give the workstream only a scoped non-production `cub` token. Staging updates apply immediately; production changes wait until a human approves out of band:
