@@ -6,10 +6,10 @@ If you want to see what the plugin's program does before anyone installs it, [ru
 
 ## Evaluator quick summary (forward this section to Security)
 
-- **Cost, source & license:** The plugin repository (`confighubai/confighub-mini-plugin`, MIT) contains hooks, skills, docs, and the launcher, and ships prebuilt binaries built from ConfigHub's private Go source repo alongside `SHA256SUMS` (verified before unpacking). The optional **Local Hub** comes exclusively from official [`confighub/cub-server`](https://github.com/confighub/cub-server) (Apple Silicon Macs only, [Evaluation License](https://github.com/confighub/cub-server/blob/main/EVALUATION-LICENSE.txt) — free for local development and evaluation; not for production hosting; full terms shown on install). Hosted team hubs on `confighub.com` are a separate commercial product (or self-host with Helm).
-- **Zero-network default:** Nothing leaves the machine in ordinary sessions. Prove it yourself in 30 seconds under a network-denied sandbox below.
+- **Cost, source & license:** The plugin (`confighubai/confighub-mini-plugin`, MIT) ships hooks, skills, docs, launcher, and `SHA256SUMS`-verified binaries (checked before unpacking). The optional **Local Hub** comes exclusively from official [`confighub/cub-server`](https://github.com/confighub/cub-server) (Apple Silicon Macs only, [Evaluation License](https://github.com/confighub/cub-server/blob/main/EVALUATION-LICENSE.txt) — free for local development and evaluation; not for production hosting; full terms shown on install). Hosted team hubs on `confighub.com` are a separate commercial product (or self-host with Helm).
+- **Zero-network, privacy-first default:** Nothing leaves the machine in ordinary sessions, earlier chat transcripts are **not** scanned by default (opt-in via `CUB_MINI_EARLIER_SESSIONS=1` or `lazy`), and `/confighub:staging` keeps Claude Code's Bash prompts enabled (`autoAllowBashIfSandboxed: false` by default). Prove zero network traffic yourself in 30 seconds under a network-denied sandbox below.
 - **Measured hook latency:** Over 30 runs each on Apple Silicon (`confighub-darwin-arm64`), hooks complete in **16–25 ms median** (**17–25 ms p95**, **< 30 ms max**): `PreToolUse (Read)` 16.2 ms, `PostToolUse (Edit)` 17.6 ms, `PreToolUse (Bash)` 21.6 ms, `UserPromptSubmit` 24.9 ms. The 120-second value in `hooks.json` is an upper Claude Code safety timeout, not typical runtime.
-- **One-switch Team Mode (`CUB_MINI_MODE=team`):** Disables 30-day transcript backfill, disables local flow counting, enforces strict production holds (refuses direct prod secret/env commands on *every* attempt, even after chat confirmation), and sets `autoAllowBashIfSandboxed: false` when `/confighub:staging` writes `.claude/settings.local.json`.
+- **One-switch Team Mode (`CUB_MINI_MODE=team`):** Enforces strict production holds (refuses direct prod secret/env commands on *every* attempt, even after chat confirmation), turns off local flow counting, and keeps earlier-session transcript backfill and `autoAllowBashIfSandboxed` off.
 - **Two-week pilot:** Install with `--scope project` on one non-production repo, pin a release tag (or `stable`), set `CUB_MINI_MODE=team`, and report any findings to `security@confighub.com`.
 
 ## What the plugin is
@@ -23,9 +23,9 @@ The plugin has three parts:
 ## What it reads
 
 - **The files the agent works on**, in the folder Claude Code is open in. When the agent reads or edits a configuration file, the plugin reads that file to see which values changed.
-- **Earlier Claude Code sessions in the same folder, once.** By default, the first time the plugin works in a folder, it reads Claude Code's own transcripts of that folder's sessions from the last 30 days (`~/.claude/projects`) to recover earlier config changes and their reasons.
-  - Set `CUB_MINI_EARLIER_SESSIONS=lazy` to **skip scanning at `SessionStart`** and backfill only on demand when you run `/confighub:why` or `cub agent changes`.
-  - Set `CUB_MINI_EARLIER_SESSIONS=0` (or `CUB_MINI_MODE=team`) before first opening a folder to disable transcript reading completely.
+- **Earlier Claude Code sessions in the same folder (off by default, opt-in only).** By default, the plugin **does not** read older `~/.claude/projects` transcripts — it only records config changes starting from sessions where the plugin is installed.
+  - Set `CUB_MINI_EARLIER_SESSIONS=lazy` if you want to backfill the last 30 days on demand only when running `/confighub:why` or `cub agent changes`.
+  - Set `CUB_MINI_EARLIER_SESSIONS=1` to scan once at first `SessionStart`.
 - **The current session's transcript**, at the end of each turn, to count the tokens and note the model used.
 - **Claude Code's `settings.json`**, when a person runs `cub agent permissions`. That command reads earlier transcripts only after the person agrees.
 - **The name of the current Kubernetes context**, from the `current-context:` line of your Kubernetes configuration, so the record can say which cluster a `kubectl` command was aimed at. It does not read credentials from that file. It does not contact a cluster unless you turn that on (see the list below).
@@ -56,7 +56,7 @@ In an ordinary session, it sends nothing. The record stays on the computer. It s
 
 **When the person types a command:**
 
-- `/confighub:staging` and `cub local start` install and start the Local Hub via official **`confighub/cub-server`** (`cub plugin install confighub/cub-server && cub server local up` — Apple Silicon Macs only, Evaluation License, loopback `127.0.0.1`, stored in `~/.confighub/local`, **~125 MB download; ~490 MB on disk after first start including download cache**; Linux and Intel Mac users use **Cloud Hub** via `cub auth login` or a local `kind` cluster). They also write `.claude/settings.local.json` in that folder (auto-excluded via `.git/info/exclude`) to bind the agent's staging-only key, enable **Claude Code's sandbox** with `autoAllowBashIfSandboxed: true` (set `CUB_MINI_AUTO_ALLOW_BASH=0` or `CUB_MINI_MODE=team` to write `autoAllowBashIfSandboxed: false` and keep Bash confirmation prompts on), and add deny rules blocking agent access to `~/.confighub/keys`. For an app on Vercel, Fly.io, Heroku or Unikraft, they read the app's settings with that service's own command-line tool.
+- `/confighub:staging` and `cub local start` install and start the Local Hub via official **`confighub/cub-server`** (`cub plugin install confighub/cub-server && cub server local up` — Apple Silicon Macs only, Evaluation License, loopback `127.0.0.1`, stored in `~/.confighub/local`, **~125 MB download; ~490 MB on disk after first start including download cache**; Linux and Intel Mac users use **Cloud Hub** via `cub auth login` or a local `kind` cluster). They also write `.claude/settings.local.json` in that folder (auto-excluded via `.git/info/exclude`) to bind the agent's staging-only key, enable **Claude Code's sandbox** with `autoAllowBashIfSandboxed: false` by default (keeping Bash confirmation prompts on; set `CUB_MINI_AUTO_ALLOW_BASH=1` to opt in to auto-allowing sandboxed Bash), and add deny rules blocking agent access to `~/.confighub/keys`. For an app on Vercel, Fly.io, Heroku or Unikraft, they read the app's settings with that service's own command-line tool.
 - `/confighub:to-hub --yes` sends the record to the hub `cub` is signed in to.
 
 **Only when you turn it on:**
@@ -94,7 +94,7 @@ The words you type after a slash command are passed to the plugin's program as y
 
 ## Checking the program and proving zero network traffic
 
-This plugin repository (`confighubai/confighub-mini-plugin`, MIT) ships prebuilt binaries built from ConfigHub's private Go source repo beside a `SHA256SUMS` file. The same file is in the plugin's `bin` folder, and `bin/confighub` verifies the compressed archive against `SHA256SUMS` before unpacking (**failing closed** if `SHA256SUMS` or `shasum`/`sha256sum` is absent unless `CONFIGHUB_SKIP_CHECKSUM=1` is set; if the plugin folder is read-only, the unpacked cache under `~/.confighub/plugin-programs` is keyed by SHA-256). Note that `hooks.json` appends `|| true` so a hook error never blocks normal Claude Code sessions — to verify checksum enforcement directly, run `./plugins/confighub/bin/confighub agent changes --help` (which exits non-zero on mismatch). Release asset checksum verification plus opt-in `stable` tag promotion run in `.github/workflows/release-attest.yml` (actions pinned by commit SHA, least-privilege split jobs).
+This MIT-licensed plugin (`confighubai/confighub-mini-plugin`) ships `SHA256SUMS`-verified binaries for macOS and Linux (arm64/amd64). `bin/confighub` verifies the compressed archive against `SHA256SUMS` before unpacking (**failing closed** if `SHA256SUMS` or `shasum`/`sha256sum` is absent unless `CONFIGHUB_SKIP_CHECKSUM=1` is set; if the plugin folder is read-only, the unpacked cache under `~/.confighub/plugin-programs` is keyed by SHA-256). Note that `hooks.json` appends `|| true` so a hook error never blocks normal Claude Code sessions — to verify checksum enforcement directly, run `./plugins/confighub/bin/confighub agent changes --help` (which exits non-zero on mismatch). Release asset checksum verification plus opt-in `stable` tag promotion run in `.github/workflows/release-attest.yml` (actions pinned by commit SHA, least-privilege split jobs).
 
 **Prove it sends zero bytes (30-second offline test on macOS):** Run the hook and query under macOS `sandbox-exec` with all network access denied (on Linux, prefix with `unshare -rn`):
 
@@ -123,11 +123,11 @@ Every local hook (`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse
 |---|---|
 | `CUB_MINI_MODE=team` | Bundle: `EARLIER_SESSIONS=0`, `COUNT=0`, `HOLD_PRODUCTION=strict`, `AUTO_ALLOW_BASH=0` (explicit individual env vars override) |
 | `CUB_MINI_RECORD=0` | Turns off everything the hooks do |
-| `CUB_MINI_EARLIER_SESSIONS=lazy` / `0` | `lazy`: skip eager `SessionStart` scan and backfill only on demand; `0`: never read earlier Claude Code sessions |
+| `CUB_MINI_EARLIER_SESSIONS=1` / `lazy` | **Off by default (`0`).** Opt in with `lazy` (backfill last 30 days on demand when running `/confighub:why` or `cub agent changes`) or `1` (scan once at first `SessionStart`) |
 | `CUB_MINI_HISTORY=0` | Turns off telling the agent what earlier sessions changed |
 | `CUB_MINI_STOP_BEFORE_UNDO=0` | Turns off the pre-write undo hold (default: refuses silent undos across same-turn retries until you confirm in your next message) |
 | `CUB_MINI_HOLD_PRODUCTION=strict` / `0` | `strict`: refuse direct production env commands on *every* attempt even after chat confirmation; `0`: turn the hold off (default: refuses across all same-turn retries until you confirm in your next message) |
-| `CUB_MINI_AUTO_ALLOW_BASH=0` | Keeps Claude Code Bash confirmation prompts enabled (`autoAllowBashIfSandboxed: false`) when `/confighub:staging` configures the sandbox |
+| `CUB_MINI_AUTO_ALLOW_BASH=1` | **Off by default (`false`).** Set to `1` only if you want `/confighub:staging` to write `autoAllowBashIfSandboxed: true` in `.claude/settings.local.json` |
 | `CUB_MINI_USAGE=0` | Turns off adding token counts to a hub the agent changed |
 | `CUB_MINI_TELL=0` | Turns off reading back a change the agent proposed on a hub |
 | `CUB_MINI_TIPS=0` | Turns off the offer to install the local hub, and the lines about it |
@@ -158,7 +158,7 @@ Redaction is pattern-based (`internal/journal/values.go` and `scrub.go`): any va
 
 ## Team rollout: pinning versions and enforcing off switches
 
-For a team or enterprise rollout in Claude Code, set `"CUB_MINI_MODE": "team"` (or any individual switches above) centrally via your organization's managed Claude Code `env` settings or shell profile, and pin a specific release tag (such as `v0.99.37`, or the rolling `stable` tag) of `confighub-mini-plugin` as your internal marketplace source.
+For a team or enterprise rollout in Claude Code, set `"CUB_MINI_MODE": "team"` (or any individual switches above) centrally via your organization's managed Claude Code `env` settings or shell profile, and pin a specific release tag (such as `v0.99.50`, or the rolling `stable` tag) of `confighub-mini-plugin` as your internal marketplace source.
 
 ## Complete uninstall (plugin + Local Hub + local records)
 
