@@ -10,7 +10,7 @@ Connect a Rails app on Fly (or ask Claude to spin up a tiny test app first). Giv
 
 Prerequisites: the [ConfigHub plugin](../README.md#install), a signed-in `flyctl` (`flyctl auth whoami`), and a `fly.toml` (with non-secret settings in `.env` or `[env]`, for example `APP_SUPPORT_HOURS = "Weekdays"` — keep Fly-reserved `FLY_*` env vars out of adopted app config). Delivery keeps your exact running Machine image digest and rolls settings across Machines one at a time while leaving stopped standbys stopped. *(Scope note: verified live runs in [Testing](#testing) cover both Rails (`shop` and `cart`) and two-app Node/Express (`node-stg` + `node-prd`) on `0.11.24-mini.53`; multi-Machine process groups remain untested. If your app keeps config only in `.env` and `fly secrets`, the plugin alone still records edits and holds direct `fly secrets set -a api-production` commands with zero repo changes.)*
 
-1. **Connect in Claude Code.** In the app folder, type `/confighub:staging`. ConfigHub installs and starts the local hub automatically, reads your Fly app's non-secret settings, and writes `.claude/settings.local.json` (auto-excluded from Git) enabling Claude Code's sandbox (`autoAllowBashIfSandboxed: true` by default so sandboxed commands run without repetitive prompts; set `CUB_MINI_AUTO_ALLOW_BASH=0` or `CUB_MINI_MODE=team` to keep Bash prompts enabled) and denying agent reads of `~/.confighub/keys`.
+1. **Connect in Claude Code.** In the app folder, type `/confighub:staging`. ConfigHub installs and starts the local hub automatically, reads your Fly app's non-secret settings, and writes `.claude/settings.local.json` (auto-excluded from Git) enabling Claude Code's sandbox (`autoAllowBashIfSandboxed: false` by default so Bash confirmation prompts stay on; set `CUB_MINI_AUTO_ALLOW_BASH=1` to opt in to auto-allowing sandboxed Bash) and denying agent reads of `~/.confighub/keys`.
 2. **Load the staging-only key.** Open a fresh Claude Code chat in the same folder (Claude Code loads new folder permissions on startup, which locks Claude to staging-only writes for this app).
 3. **Ask Claude for a change:** *"Set `APP_SUPPORT_HOURS` to `Daily` in staging. Propose the same change for production and show me the approval command."* Staging updates immediately; your live Fly app still serves `Weekdays`.
 4. **Approve and deliver in your own terminal.** Because Claude cannot self-approve production, inspect the pending order (`cub inbox list --card`), approve it (`cub inbox approve SPACE/ORDER`), and deliver it (`cub repo deliver APP` — or `cub repo deliver APP --compare --card` to verify 1:1 parity). On first delivery to a Fly app, `cub inbox approve` confirms both the value diff and the Fly target name before pushing live.
@@ -58,19 +58,16 @@ Start with two Rails folders (`shop` and `cart`) with a `Gemfile`, `bin/rails`, 
 | `./cart/.env` | `APP_BANNER=indigo` and `RAILS_LOG_LEVEL=warn` |
 
 <details>
-<summary><strong>Optional: start a disposable local hub before adding the apps</strong></summary>
+<summary><strong>Optional: start a Local Hub before adding the apps</strong></summary>
 
-In a fresh terminal, set `MINI` to the absolute path of the unpacked package. From the folder containing `shop` and `cart`, run:
+In a fresh terminal, install and start the Local Hub via official `confighub/cub-server` (Apple Silicon Mac) or sign in to a Cloud Hub (`cub auth login`):
 
 ```sh
-unset CUB_CONTEXT
-export CUB_CONFIG="$(mktemp -d "$HOME/.confighub-rails-example.XXXXXX")"
-"$MINI/bin/confighub-mini-app" mini install-plugin "$CUB_CONFIG"
-cub() { "$MINI/bin/cub" "$@"; }
-cub local start --name rails-fly-example --use
+cub plugin install confighub/cub-server
+cub server local up
 ```
 
-(In the unpacked package, `"$MINI/bin/confighub-mini-app"` is the bundled CLI that installs the `mini` plugin into `$CUB_CONFIG` before the `cub()` shell helper wraps `"$MINI/bin/cub"`—matching `cub mini` / `confighub mini` once installed.) Continue below in this terminal so both apps use the same hub.
+Continue below in this terminal so both apps use the same hub.
 </details>
 
 Adopt `shop` first, then start `cart` from `shop`’s setup (your agent can run these, or run them in Terminal):
@@ -105,18 +102,13 @@ With a signed-in `flyctl` and your Fly app, run `cub inbox list` and paste the a
 
 When the shop's folder has a `fly.toml`, the approval carries on: it finds the app's Machines, sends production's approved settings to each, and prints what is now live. The first time, it asks once whether approved settings should go to the Fly app named in `fly.toml` from now on. Credentials and `secret://` settings are left on Fly as they are. `cub repo deliver rails-shop` sends production's approved settings again, and `cub repo deliver rails-shop --compare` checks the Machine without changing it. `--no-deliver` approves only.
 
-### With explicit flags, for a delivery service
+### With explicit flags, for CI or a delivery service
 
-A delivery service that signs in with a reader key, rather than as you, runs the program with every value given. This step needs a build with `bin/fly-settings`, a signed-in `flyctl`, and a test app on Fly with one Machine running a Fly registry image whose digest Fly can report. Use `flyctl machines list --app "$FLY_APP"` to find the Machine ID.
-
-First review the order in ConfigHub. When you approve it, note the new production revision from `cub unit get --space rails-shop-live app -o jq=.Unit.HeadRevisionNum`. Set `FLY_APP`, `MACHINE`, `HUB_CONTEXT`, `ORDER` (the full order name), and `REVISION` to the values for this app. Keep using the same `CUB_CONFIG` as above.
+A delivery service or CI job signed in with a scoped key can deliver approved settings non-interactively with `cub repo deliver` (keeping your exact running Fly Machine image digest and rolling settings one Machine at a time):
 
 ```sh
-"$MINI/bin/fly-settings" apply --cub "$MINI/bin/cub" \
-  --app "$FLY_APP" --machine "$MACHINE" \
-  --context "$HUB_CONTEXT" --space rails-shop-live \
-  --order "$ORDER" --revision "$REVISION" \
-  --keys APP_BANNER,APP_SUPPORT_HOURS,RAILS_LOG_LEVEL
+cub repo deliver rails-shop --compare   # check drift without changing Fly
+cub repo deliver rails-shop             # push approved production settings to Fly
 ```
 
 The command checks the approval before contacting Fly. It changes only the named settings and adds the ConfigHub revision number. It keeps the image and starts the Machine if it was stopped. Use `compare` in place of `apply` to check the Machine without changing it. Open the app afterward to see what it serves.

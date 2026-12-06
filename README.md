@@ -26,9 +26,9 @@ claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin
 ```
 
 > **Before you install (transparency):**
-> - **30-day transcript backfill:** On first use in a folder, the plugin reads the last 30 days of local Claude Code session transcripts (storing prompts and up to 1,500 chars of replies locally) so your very first chat can explain why last week's setting changed. Set `CUB_MINI_EARLIER_SESSIONS=0` **before first opening a folder** to opt out ([Security review](docs/security.md)).
+> - **Privacy-first defaults:** Earlier local Claude Code chat transcripts are **not** scanned by default (opt in via `CUB_MINI_EARLIER_SESSIONS=1` or `lazy` if you want to backfill the last 30 days), and `/confighub:staging` keeps Claude Code's Bash prompts enabled (`autoAllowBashIfSandboxed: false` by default; [Security review](docs/security.md)).
 > - **Project-scoped install & marketplace check:** The command above installs user-wide; add `--scope project` to limit to one repo. If you already installed `confighub-skills`, check `claude plugin marketplace list` first ([migration note](docs/try-the-plugin.md#try-it-in-five-minutes)).
-> - **License & provenance:** The plugin repo (`confighubai/confighub-mini-plugin`) is MIT-licensed and verifies `SHA256SUMS` before unpacking prebuilt binaries built from ConfigHub's private Go source repo. The optional Local Hub (`confighub/cub-server`, Apple Silicon Macs) is governed by the [Evaluation License](https://github.com/confighub/cub-server/blob/main/EVALUATION-LICENSE.txt) ([details](docs/install-mini.md#the-current-release)).
+> - **License & provenance:** The plugin (`confighubai/confighub-mini-plugin`) is MIT-licensed and verifies `SHA256SUMS` before unpacking. The optional Local Hub (`confighub/cub-server`, Apple Silicon Macs) is governed by the [Evaluation License](https://github.com/confighub/cub-server/blob/main/EVALUATION-LICENSE.txt) ([details](docs/install-mini.md#the-current-release)).
 
 <details>
 <summary><strong>Using Codex CLI, standalone Local Hub, or already a team on a Cloud Hub?</strong></summary>
@@ -144,7 +144,7 @@ Every workflow across **Zero Hub**, **Local Hub**, and **Cloud Hub** uses the sa
 
 ## Licensing, security & downloads
 
-- **Open source (MIT):** Plugin repo (`confighubai/confighub-mini-plugin`, [LICENSE](LICENSE)), hooks, YAML starters, [Web UI](https://github.com/confighub/ui), [Go SDK](https://github.com/confighub/sdk), [JS SDK](https://github.com/confighub/js-sdk). Prebuilt plugin binaries are compiled from ConfigHub's private Go source repo and verified against `SHA256SUMS` before unpacking.
+- **Open source (MIT):** Plugin (`confighubai/confighub-mini-plugin`, [LICENSE](LICENSE), `SHA256SUMS`-verified binaries), hooks, YAML starters, [Web UI](https://github.com/confighub/ui), [Go SDK](https://github.com/confighub/sdk), [JS SDK](https://github.com/confighub/js-sdk).
 - **Local Hub:** Official [`confighub/cub-server`](https://github.com/confighub/cub-server) (`cub plugin install confighub/cub-server && cub server local up`; Apple Silicon Macs only, [Evaluation License](https://github.com/confighub/cub-server/blob/main/EVALUATION-LICENSE.txt) — free for local development and evaluation, not for production hosting; loopback `127.0.0.1`, `~/.confighub/local`, ~125 MB download / ~490 MB on disk after first start; [details](docs/install-mini.md#the-current-release)). Remove anytime with `rm -f .claude/settings.local.json`, `cub local uninstall --delete-data`, `claude plugin uninstall confighub@confighub`, and `rm -rf ~/.confighub/agent-changes`.
 - **Cloud / Self-Hosted Hub:** Hosted on [confighub.com](https://docs.confighub.com) or self-hosted via [Helm + OIDC](docs/self-hosted-helm.md) (also the recommended path for Linux and Intel Macs).
 - **Security & limits:** [Security (plugin)](docs/security.md) · [Security (hub)](docs/security-hub.md) · [Limits](docs/limits.md) · Report security issues privately to `security@confighub.com` · [Docs index](docs/README.md) · [Walkthroughs](examples/walkthroughs/README.md) · [Kubernetes Workshop](https://confighub.github.io/helm-expt/site/index.html)
