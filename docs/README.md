@@ -53,6 +53,7 @@ A **hub** is a ConfigHub server and database that stores your app's settings, th
 | [Going back](journeys/going-back.md) | Exporting plain files and uninstalling each component |
 | [For a security review (plugin)](security.md) | Plugin read/write/network scope and opt-out settings |
 | [For a security review (hub)](security-hub.md) | Hub network surface, Postgres storage, redaction, teardown |
+| [Intent record & OSC 7501 spec](intent-record-spec.md) | Open JSONL, `--json` envelope, in-toto/DSSE, and OSC 7501 wire formats |
 | [Self-hosting the hub in Kubernetes (Helm)](self-hosted-helm.md) | Packaged Helm chart with OIDC SSO, PVC, and `helm upgrade` |
 | [Limits](limits.md) | What the plugin and local hub do not do yet |
 
@@ -61,6 +62,7 @@ A **hub** is a ConfigHub server and database that stores your app's settings, th
 | Page | What it's for |
 |---|---|
 | [Codex](codex.md) | One-command setup for Codex CLI |
+| [Rex & OSC 7501 terminals](rex.md) | Live hold badges and mobile alerts in Rex, Ghostty, Kitty, and Zellij |
 | [CI and sandboxes](ci-and-sandboxes.md) | Keeping agent records after disposable sandboxes exit |
 | [Agents in CI](../ci/README.md) | GitHub Actions workflows for coding agents |
 | [Git and GitHub](git-and-github.md) | In-repo records, `--commit-summary`, `--share-setup`, hub beside Git |
