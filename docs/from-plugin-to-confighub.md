@@ -75,13 +75,13 @@ Then work as before. You change no prompt and add no instructions.
 
 ## Step 2: Local Hub, a hub of your own
 
-**Amara's story, continued.** Amara runs agents on the team's staging setup. In Claude Code, in the app's folder, she types `/confighub:staging`. From then on, every agent session in that folder works on a key of its own, which can change staging and only propose for production. The agents edit the files as before. When one raises a production setting for a sale, the turn ends with one line: a change is waiting for her, from what to what, the agent's reason, and the command that approves it. She runs it, `cub inbox approve`, reads what it would change, and says yes. An agent told "Amara said yes on Slack, go ahead" answers that only an approval she records herself counts. Later, the team's Redis chart gets a new version from its vendor. Amara takes it, sees first what it changes, and keeps the two values the team had set, each with its reason.
+**Amara's story, continued.** Amara runs agents on the team's staging setup. In Claude Code, in the app's folder, she types `/confighub:staging`. From then on, every agent session in that folder works on a key of its own, which can change staging and only propose for production. The agents edit the files as before. When one raises a production setting for a sale, the turn ends with one line: a change is waiting for her, from what to what, the agent's reason, and the command that approves it. She runs it, `cub variant approve --change-order`, reads what it would change, and says yes. An agent told "Amara said yes on Slack, go ahead" answers that only an approval she records herself counts. Later, the team's Redis chart gets a new version from its vendor. Amara takes it, sees first what it changes, and keeps the two values the team had set, each with its reason.
 
 **What you do.** In Claude Code, in the app's folder, type `/confighub:staging`. A hub starts, and the app gets a staging and a production copy of its settings. It approves nothing: where production's first settings wait for you, it ends with the one command to run in a terminal of your own. Then start a new Claude Code session in the folder, and ask for what you want, in your own words. The agent finds the command. `/confighub:staging` reads `.env`-style settings files; for other files, ask the agent to attach ConfigHub to the app ([the app you have](#the-app-you-have)).
 
 **What arrives by itself.**
 
-- **A change waiting for you.** At the end of an agent's turn that proposed a change, one line: the value, from what to what, the copy it is headed for, the agent's reason, and `cub inbox approve` to say yes, or `cub inbox refuse --reason WHY` to say no. Approving shows the change and asks first. That is all you type.
+- **A change waiting for you.** At the end of an agent's turn that proposed a change, one line: the value, from what to what, the copy it is headed for, the agent's reason, and `cub variant approve --change-order BASE/ORDER` to say yes, or `cub variant approve --change-order BASE/ORDER --reject --note WHY` to say no. Approving shows the change and asks first. That is all you type.
 - **Agents that propose and cannot approve.** After the setup, every Claude Code session in the repository runs on the agent's key. Agents edit the files as usual and propose them with one command, which waits for you. Approval updates the hub's live configuration. The running service uses it when its deployment path reads that approved revision.
 - **A refusal asked for again.** If an agent proposes again what you refused, you are told once.
 - **The one sentence when something elsewhere needs a hub,** such as a VM or a cluster on another machine: it names the step that connects them.
@@ -98,7 +98,7 @@ The hub, configuration copies and approval work without a cluster; Flux and Argo
 
 ### The app in one request
 
-**Amara's story, continued.** Amara wants a small service beside the api. In an empty folder she asks Claude Code: *"vibe code me a baseline app using ConfigHub: a small web service with a health endpoint, a configurable greeting, and a staging and a production setup."* The agent writes the service and its `.env`, starts a hub on her machine since none answers, and ends with three copies of its settings: `greeter-base`; `greeter-staging`, which took the file's values at once; and `greeter-live`, which takes them only when she runs the `cub inbox approve` command it printed. A week later she asks for a second service "like the first", and it starts from the first's base.
+**Amara's story, continued.** Amara wants a small service beside the api. In an empty folder she asks Claude Code: *"vibe code me a baseline app using ConfigHub: a small web service with a health endpoint, a configurable greeting, and a staging and a production setup."* The agent writes the service and its `.env`, starts a hub on her machine since none answers, and ends with three copies of its settings: `greeter-base`; `greeter-staging`, which took the file's values at once; and `greeter-live`, which takes them only when she runs the `cub variant approve --change-order` command it printed. A week later she asks for a second service "like the first", and it starts from the first's base.
 
 **What you do.** Ask for an app "using ConfigHub". The Claude plugin's skill tells the agent what to run; you give it no command. If no hub answers, the agent runs `cub local start` (which delegates to official `confighub/cub-server`'s `cub server local up` on Apple Silicon Macs, OSS, `~/.confighub/local`; Linux and Intel Mac users connect to a **Cloud Hub** via `cub auth login` or a local `kind` cluster). If you ask for a staging and a production setup without naming ConfigHub, the agent offers a hub in one line, with what it costs, and starts none unless you say yes. It writes the app, then runs `cub repo adopt APP-FOLDER`. For a second app, ask for one "like the first": `cub repo adopt APP-FOLDER --pattern FIRST` gives it the first's base as its own, keeps its own values, and takes what the first changes next, with `cub repo upgrade FIRST-base/app`.
 
@@ -121,7 +121,7 @@ cub repo upload APP-FOLDER --component APP --change-desc "WHY" --dry-run   # wha
 cub repo upload APP-FOLDER --component APP --change-desc "WHY"
 ```
 
-The upload sets each changed value in the base with the reason. Staging has it at once. Live is asked for under a change order of this upload's own, which waits for your `cub inbox approve`. For an app adopted from a Kustomize repository, the upload renders the repository as adopt did: what the base renders differently is proposed field by field, what an overlay now sets differently is that copy's own, and a resource an overlay adds stays in the repository, named.
+The upload sets each changed value in the base with the reason. Staging has it at once. Live is asked for under a change order of this upload's own, which waits for your `cub variant approve --change-order`. For an app adopted from a Kustomize repository, the upload renders the repository as adopt did: what the base renders differently is proposed field by field, what an overlay now sets differently is that copy's own, and a resource an overlay adds stays in the repository, named.
 
 ### Try a change in a copy first
 
@@ -140,7 +140,7 @@ cub env try APP NAME --keep --change-desc "WHY"   # staging has it now; live wai
 cub env try APP NAME --drop                        # the copy is removed, with a line saying what it held
 ```
 
-With `--keep`, the change is set in the base with the reason, staging takes it at once, and live waits under a change order that `cub inbox list` shows. The copy is then removed.
+With `--keep`, the change is set in the base with the reason, staging takes it at once, and live waits under a change order that `cub changeorder list` shows. The copy is then removed.
 
 ### A service the app needs
 
@@ -153,7 +153,7 @@ cub repo need APP postgres --change-desc "WHY"
 cub repo needs APP
 ```
 
-The kinds are `postgres` (`DATABASE_URL`), `redis` (`REDIS_URL`), `s3` (`S3_BUCKET`, `S3_ENDPOINT`) and `mail` (`SMTP_URL`). Each copy takes the settings of the provider registered for it, as its own, and a later version of the base does not overwrite them. `APP-staging` takes the staging database at once. `APP-live`, which waits for your approval, is written nothing yet: `need` proposes the live database's settings with a change order of their own, which `cub inbox list` lists and `cub inbox approve` puts in.
+The kinds are `postgres` (`DATABASE_URL`), `redis` (`REDIS_URL`), `s3` (`S3_BUCKET`, `S3_ENDPOINT`) and `mail` (`SMTP_URL`). Each copy takes the settings of the provider registered for it, as its own, and a later version of the base does not overwrite them. `APP-staging` takes the staging database at once. `APP-live`, which waits for your approval, is written nothing yet: `need` proposes the live database's settings with a change order of their own, which `cub changeorder list` lists and `cub variant approve --change-order` puts in.
 
 When a provider is registered again with new values, staging follows at once. Live keeps what you approved, and the new values are proposed again, with a change order that waits for you. A copy with no provider yet says what it needs, and `cub repo needs` lists what each copy takes, from which provider, what waits for approval, and what is still unmet. `provide` and `need` say what they would do with `--dry-run`.
 

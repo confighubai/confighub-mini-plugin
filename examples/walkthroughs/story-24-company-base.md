@@ -19,7 +19,7 @@ You need: an unpacked confighub mini package (from the [releases page](https://g
 | Change the base once | `cub repo set company KEY=VALUE --variant base --change-desc "WHY"` | "Make warn the default log level for every service on the company base, and give them all HEALTH_PATH=/healthz. Don't touch what any service set for itself." |
 | Every app takes it | `cub repo upgrade company-base/app --dry-run`, then `cub repo upgrade company-base/app --change-desc "WHY"` | Your agent can run the same command. |
 | See where a value came from | `cub unit blame app --space billing-base` | Your agent can run the same command. |
-| Production waits | `cub inbox list` | You approve it yourself. |
+| Production waits | `cub changeorder list` | You approve it yourself. |
 
 Each app keeps the values it set itself.
 
@@ -134,7 +134,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    ```sh
    cub repo promote billing-staging --change-desc "Staging takes company base 2" | tail -1
    cub unit data --space billing-staging app | grep HEALTH_PATH
-   cub inbox list | sed -n 1p
+   cub changeorder list | sed -n 1p
    ```
    ```text
    Done. Each copy kept its own values.
@@ -148,7 +148,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 
 ### What you have now
 
-One base and three apps made from it. One change to the base reached every app, and each app's own values stayed its own, with `cub unit blame` saying which value came from where. Production still waits for Priya's approval, one change order per app; `cub inbox list` lists each change order as it was made, not everything a promotion now would carry.
+One base and three apps made from it. One change to the base reached every app, and each app's own values stayed its own, with `cub unit blame` saying which value came from where. Production still waits for Priya's approval, one change order per app; `cub changeorder list` lists each change order as it was made, not everything a promotion now would carry.
 
 The full story runs ten apps on the team's a shared hub on confighub.com, where the same commands run with `--context` naming the shared hub. [From your laptop to a shared hub](../../docs/from-plugin-to-confighub.md) covers moving there. To share a hardened app's non-secret defaults and reasons across repos without any hosted account, run `confighub mini starter-export --out company-starter.yaml` to write a 1-file MIT starter YAML you can commit straight to Git.
 
@@ -158,7 +158,7 @@ For an AI agent working for the platform team.
 
 - The request: "Make warn the default log level for every service on the company base, and give them all HEALTH_PATH=/healthz. Don't touch what any service set for itself."
 - Change the base once, each value with its reason: `cub repo set company KEY=VALUE --variant base --change-desc "WHY"`. Then `cub repo upgrade company-base/app --dry-run`, read it, and `cub repo upgrade company-base/app --change-desc "WHY"`.
-- Never edit an app's own values to match, approve production, or promote production. Staging can take it with `cub repo promote APP-staging`; production is the person's: tell them `cub inbox list` lists what waits.
+- Never edit an app's own values to match, approve production, or promote production. Staging can take it with `cub repo promote APP-staging`; production is the person's: tell them `cub changeorder list` lists what waits.
 - Done when each app's base (`cub unit data --space APP-base app`) has `HEALTH_PATH=/healthz`, and billing still has `LOG_LEVEL=debug`.
 
 ## Testing

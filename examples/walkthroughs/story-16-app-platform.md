@@ -17,7 +17,7 @@ You need: an unpacked confighub mini package (from the [releases page](https://g
 |---|---|---|
 | Put production behind approval | `cub agent require-approval shop --variant live --agent bot` (step 3) | Your agent can run the same command. |
 | The agent proposes a release | `cub --context bot mini upload shop --component shop --change-desc "Release 1.1.0: /health for the load balancer"` (step 5) | "Ship release 1.1.0 of shop, digest sha256:6d51e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1. Staging first; I approve production." |
-| Approve production | `cub inbox approve shop --note "Staging answered /health; ship it" --yes` | You approve it yourself. |
+| Approve production | `cub variant approve --change-order shop --note "Staging answered /health; ship it" --yes` | You approve it yourself. |
 | Roll back | `cub repo rollback shop --reason "1.1.0 answers /health slowly under load; back to 1.0.0"`, then approve the new order (step 7) | You roll it back yourself. |
 | See who shipped it | `cub repo receipts shop-live --revision 4` | Your agent can run the same command. |
 
@@ -65,7 +65,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    <!-- run: adopt -->
    ```sh
    cub repo adopt shop >/dev/null
-   cub inbox approve shop-base/adopt --note "Release 1.0.0 is what runs today" --yes >/dev/null
+   cub variant approve --change-order shop-base/adopt --note "Release 1.0.0 is what runs today" --yes >/dev/null
    cub agent require-approval shop --variant live --agent bot >/dev/null
    cub unit data --space shop-live app | grep RELEASE
    ```
@@ -107,7 +107,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 6. Sam reads what production would take and approves it. The runtime's next pull deploys release 1.1.0:
    <!-- run: approve -->
    ```sh
-   cub inbox approve "${UPDATE_ORDER:?Find the exact order from the proposal first}" --note "Staging answered /health; ship it" --yes >/dev/null
+   cub variant approve --change-order "${UPDATE_ORDER:?Find the exact order from the proposal first}" --note "Staging answered /health; ship it" --yes >/dev/null
    CUB_CONFIG=$RUNTIME_CONFIG cub secret pull shop --variant live --dir ~/walkthrough/service --restart "echo deploying the release the settings name"
    ```
    ```text
@@ -122,8 +122,8 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    ROLLBACK_ORDER_REPORT=$(cub repo rollback shop-live --change-order "${UPDATE_ORDER:?Find the exact order from the proposal first}" --reason "1.1.0 answers /health slowly under load; back to 1.0.0")
    printf '%s\n' "$ROLLBACK_ORDER_REPORT"
    ROLLBACK_ORDER=$(printf '%s\n' "$ROLLBACK_ORDER_REPORT" | sed -nE 's/^.*mini approve (shop-base\/upload-[a-z0-9-]+)[[:space:]]*$/\1/p')
-   cub inbox list
-   cub inbox approve "${ROLLBACK_ORDER:?Find the exact order from the proposal first}" --yes --note "Back to 1.0.0" >/dev/null
+   cub changeorder list
+   cub variant approve --change-order "${ROLLBACK_ORDER:?Find the exact order from the proposal first}" --yes --note "Back to 1.0.0" >/dev/null
    CUB_CONFIG=$RUNTIME_CONFIG cub secret pull shop --variant live --dir ~/walkthrough/service --restart "echo deploying the release the settings name"
    grep RELEASE service/app.env
    ```
@@ -165,9 +165,9 @@ For an AI agent doing this for a person.
 
 - The request: "Ship release 1.1.0 of shop, digest sha256:6d51e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1. Staging first; I approve production."
 - Work in the app's folder with the key you were given: run `cub` as `cub --context bot`. Set `RELEASE=shop-1.1.0@sha256:…` in `shop/.env`, then `cub repo upload shop --component shop --change-desc "WHY"`. Staging has it at once; production waits.
-- End by telling the person the release waits for production, and the command for their own terminal: `cub inbox approve BASE/ORDER` with the exact order from `cub inbox list`. If they later ask to undo it, the command is `cub repo rollback shop-live --change-order shop-base/NAME --reason WHY`, which is theirs to run.
+- End by telling the person the release waits for production, and the command for their own terminal: `cub variant approve --change-order BASE/ORDER` with the exact order from `cub changeorder list`. If they later ask to undo it, the command is `cub repo rollback shop-live --change-order shop-base/NAME --reason WHY`, which is theirs to run.
 - Never: approve the release yourself, sign in as the person, write `shop-live` directly, or change the files the runtime pulls into.
-- Done when `cub unit data --space shop-staging app` shows the new digest and `cub inbox list` names the release for production.
+- Done when `cub unit data --space shop-staging app` shows the new digest and `cub changeorder list` names the release for production.
 
 ## Testing
 

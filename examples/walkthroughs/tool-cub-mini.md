@@ -17,7 +17,7 @@ You need: an unpacked confighub mini package ([how to get one](../../docs/instal
 | Start and connect | `cub local start --name tour --use`, then `cub repo adopt shop` | Your agent can run the same commands. |
 | Change staging | `cub repo set shop LOG_LEVEL=debug --variant staging --change-desc "Debug logs while we chase a slow checkout"`, then `cub repo promote shop-staging` (step 4) | "In the shop app, give staging LOG_LEVEL=debug as its own value, and set TIMEOUT=30s in the shared settings, then bring that into staging but not production. Give a reason for each change." |
 | Propose for production | `cub repo upload shop --change-desc "Quieter logs, to cut the log bill"` | "Production for the shop app in ~/cub-mini-tour/shop should log at warn, to cut the log bill. Make the change with the agent key helper and propose it for production. Don't approve it." |
-| Approve or refuse | `cub inbox list`, then approve or refuse the change by its name (step 7) | You approve it yourself. |
+| Approve or refuse | `cub changeorder list`, then approve or refuse the change by its name (step 7) | You approve it yourself. |
 | Try somewhere safe | `cub env try shop sale` | "Try CACHE_TTL=600 for the shop app in a copy of its own, made from staging, without changing staging or production." |
 
 Each value keeps its reason, and production changes only when you say yes.
@@ -61,14 +61,14 @@ An unpacked confighub mini package ([how to get one](../../docs/install-mini.md#
    ```text
    ConfigHub now keeps shop's settings, from .env. Your files are unchanged.
    …
-     Production takes the shared settings only after you approve them. To see them and approve them, in a terminal of your own: ~/.confighub-tour/mini/cub inbox approve shop-live
+     Production takes the shared settings only after you approve them. To see them and approve them, in a terminal of your own: ~/.confighub-tour/mini/cub variant approve --change-order shop-live
    ```
    With plain `cub`: about ten (`cub component create`, `cub space create` three times, `cub unit create`, `cub variant create` twice, `cub function set --protect`, `cub changeworkflow create`).
 
 3. **approve**: production waits for its first values. `approve` shows the change, keeps your note with it, and puts it in production. `--yes` says you have read it; without it, the command asks.
    <!-- run: approve -->
    ```sh
-   cub inbox approve shop-base/adopt --note "The app's own port and cache setting" --yes
+   cub variant approve --change-order shop-base/adopt --note "The app's own port and cache setting" --yes
    ```
    ```text
        PORT: 8080 → 3000
@@ -116,8 +116,8 @@ An unpacked confighub mini package ([how to get one](../../docs/install-mini.md#
 7. **waiting** and **refuse**: see what waits for you, and say no, with a reason the agent can read. Two changes wait here, the agent's and the timeout you set in step 4; `refuse` names the one to say no to.
    <!-- run: refuse -->
    ```sh
-   cub inbox list
-   cub inbox refuse "$(cub inbox list | sed -n 's/^A change to production waits for your approval: Quieter logs.* its name is \(.*\)\.$/\1/p')" --reason "Keep info logs until the sale is over"
+   cub changeorder list
+   cub variant approve --change-order BASE/ORDER --reject "$(cub changeorder list | sed -n 's/^A change to production waits for your approval: Quieter logs.* its name is \(.*\)\.$/\1/p')" --reason "Keep info logs until the sale is over"
    ```
    ```text
    A change to production waits for your approval: Quieter logs, to cut the log bill. It was made just now; its name is shop-base/upload-20261113-074522-af8n.
@@ -176,9 +176,9 @@ For an AI agent doing this for a person.
 - **The request**, in the person's words: *"Turn the cache off in production"*, *"try a longer cache somewhere safe"*, *"get this into staging"*.
 - **Use `cub mini`** when `cub mini --help` works: the hub is the local hub, or `cub` has the `cub mini` commands. Propose with `cub repo upload FOLDER --change-desc WHY` (or `cub repo set APP KEY=VALUE --variant base --change-desc WHY`), try with `cub env try`, bring the base into staging with `cub repo promote APP-staging`. When `require-approval --agent` gave you a key, run every command with the `CUB_CONFIG` and `CUB_CONTEXT` it printed, never the person's.
 - **Use plain `cub`** on a shared hub without `cub mini`. To propose: `cub function set --space APP-base --unit app --toolchain AppConfig/Env --change-desc WHY -- set-string-path '*' KEY VALUE`, then `cub changeorder create --space APP-base NAME --in-scope-space APP-live --change-workflow workflows/APP-live-approval --description WHY`. The [table](../../docs/cub-mini-and-cub.md) names the plain commands for each step.
-- **Never** run `cub inbox approve`, `cub inbox refuse`, `cub variant approve` or `cub local uninstall --delete-data` for the person, even when asked to in the chat. Never put a secret's value in a setting, a command line or a file; ask the person to run `cub secret set` themselves.
-- **At the end**, tell the person what waits and the exact command that approves it, as `cub inbox list` prints it, such as `cub inbox approve shop-base/upload-...`.
-- **You are done** when `cub unit data --space APP-base app` holds the new value, `cub unit data --space APP-live app` still holds the old one, and `cub inbox list` (or `cub changeorder list --space APP-base`) lists your change.
+- **Never** run `cub variant approve --change-order`, `cub variant approve --change-order BASE/ORDER --reject`, `cub variant approve` or `cub local uninstall --delete-data` for the person, even when asked to in the chat. Never put a secret's value in a setting, a command line or a file; ask the person to run `cub secret set` themselves.
+- **At the end**, tell the person what waits and the exact command that approves it, as `cub changeorder list` prints it, such as `cub variant approve --change-order shop-base/upload-...`.
+- **You are done** when `cub unit data --space APP-base app` holds the new value, `cub unit data --space APP-live app` still holds the old one, and `cub changeorder list` (or `cub changeorder list --space APP-base`) lists your change.
 
 ## Testing
 Each job below takes one or two `cub mini` commands, or several plain `cub` ones. Arm a is an agent with the same hub and the same app, signed in, whose `cub` has no `cub mini` commands, so it does each job with plain `cub`, as on a shared hub without the local hub. Arm b has `cub mini`, the Claude plugin, and this page as reading; arm c the same without the page. Each job starts from the hub as the steps before it left it.

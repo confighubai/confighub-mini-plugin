@@ -18,7 +18,7 @@ You need: an unpacked confighub mini package (from the [releases page](https://g
 | Connect the service | `cub repo adopt notes` | Your agent can run the same command. |
 | Measure it | `"$MINI/examples/sized/measure" notes --rate 20 --seconds 20` | "Our notes service has the pattern's 2 CPU and 4Gi. Size it by what it actually uses at 20 requests a second, with what you measured as the reason. Staging can take it now; production waits for Sam." |
 | Propose sizes | `CUB_CONTEXT=bot "$MINI/examples/sized/propose" notes notes.measured.json` | Your agent can run the same command. |
-| Approve production | `cub inbox approve notes --note "Sized from what it used" --yes` | You approve it yourself. |
+| Approve production | `cub variant approve --change-order notes --note "Sized from what it used" --yes` | You approve it yourself. |
 
 Staging takes the sizes at once, and each size keeps its measurement as the reason.
 
@@ -68,7 +68,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    <!-- run: adopt -->
    ```sh
    cub repo adopt notes >/dev/null
-   cub inbox approve notes-base/adopt --note "What runs today" --yes >/dev/null
+   cub variant approve --change-order notes-base/adopt --note "What runs today" --yes >/dev/null
    cub agent require-approval notes --variant live --agent bot >/dev/null
    cub unit data --space notes-live app | grep -E '^(CPU|MEMORY)='
    ```
@@ -110,7 +110,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 6. Sam reads what waits for production: the sizes, with the measurement as the reason. Staging has them already:
    <!-- run: waiting -->
    ```sh
-   cub inbox list
+   cub changeorder list
    ```
    ```text
    …
@@ -121,7 +121,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 7. Sam approves, and production has the measured sizes. The receipt keeps who approved and why each size is what it is:
    <!-- run: approve -->
    ```sh
-   cub inbox approve "${SIZE_ORDER:?Find the exact order from the proposal first}" --note "Sized from what it used" --yes >/dev/null
+   cub variant approve --change-order "${SIZE_ORDER:?Find the exact order from the proposal first}" --note "Sized from what it used" --yes >/dev/null
    test "$(cub unit data --space notes-live app | grep -E '^(CPU|MEMORY)=')" = "$(grep -E '^(CPU|MEMORY)=' notes/app.env)" && echo "Production has the measured sizes."
    cub repo receipts notes-live | grep -m1 -o "Why: *Sized from what it used"
    ```
@@ -161,7 +161,7 @@ For an AI agent doing this for a person.
 - Work with the key you were given: run `cub` as `cub --context bot`, and the two tools with `CUB_CONTEXT=bot`. Measure first: `"$MINI/examples/sized/measure" notes --rate 20 --seconds 20`. Then `CUB_CONTEXT=bot "$MINI/examples/sized/propose" notes notes.measured.json`.
 - Do not write sizes you have not measured, and do not raise them "to be safe": the rule's headroom is in `propose`. If `measure` says no size can come from the run, tell the person why and propose nothing.
 - Never approve a change for production, sign in as the person, or write `notes-live` directly.
-- Done when `cub unit data --space notes-staging app` shows the proposed `CPU` and `MEMORY`, `cub unit data --space notes-live app` still shows `CPU=2` and `MEMORY=4Gi`, and `cub inbox list` shows the change with the measurement. Tell the person the sizes, the measurement, and that production waits for Sam.
+- Done when `cub unit data --space notes-staging app` shows the proposed `CPU` and `MEMORY`, `cub unit data --space notes-live app` still shows `CPU=2` and `MEMORY=4Gi`, and `cub changeorder list` shows the change with the measurement. Tell the person the sizes, the measurement, and that production waits for Sam.
 
 ## Testing
 

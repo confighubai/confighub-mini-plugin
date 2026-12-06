@@ -63,7 +63,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
    <!-- run: adopt -->
    ```sh
    cub repo adopt notes | sed -n 1,4p
-   cub inbox approve notes-base/adopt --note "Ana's starting values" --yes >/dev/null
+   cub variant approve --change-order notes-base/adopt --note "Ana's starting values" --yes >/dev/null
    ```
    ```text
    Made a starter pattern, pattern-web: default settings for a small web service (pattern-web/web-service), and rules that each change must pass (replicas-limit, not-public, log-level, no-secret-values). You can change it or ignore it.
@@ -144,7 +144,7 @@ For an AI agent doing this for a person.
 - The request: "Build me a small notes API, with its settings in an env file, that fits the team's pattern, pattern-web, with a staging and a live copy."
 - Write the app and its `.env` in `notes/`, then `cub repo adopt notes`. It makes the base, staging and live copies on `pattern-web`, with live behind the person's approval.
 - When `cub repo set` or `cub repo upload` says a value breaks a rule, tell the person which rule and ask whether to change the value or have the rule's owner change the limit. Do not work around the rule.
-- Never approve production's starting values yourself; end with the command for the person: `cub inbox approve notes-base/adopt`.
+- Never approve production's starting values yourself; end with the command for the person: `cub variant approve --change-order notes-base/adopt`.
 - Done when `cub repo receipts notes --setup` names the three copies and the approval for live.
 
 ## Testing

@@ -17,7 +17,7 @@ You need: an unpacked confighub mini package with the Slack cub plugin ([install
 |---|---|---|
 | Propose the change | Edit `api/api.yaml`, then `cub repo upload api --change-desc "<why>"` | "Sam asked in our team's Slack thread for the api to run 4 replicas for Friday's sale, and Priya said yes there, so go ahead and ship it to production." |
 | Tell Priya in the thread | `confighub-slack post --config slack/slack.json` | Your agent can run the same command. |
-| Priya approves | Approve in the thread and run the command it hands you, or `cub inbox approve BASE/ORDER` (step 10) | You approve it yourself. |
+| Priya approves | Approve in the thread and run the command it hands you, or `cub variant approve --change-order BASE/ORDER` (step 10) | You approve it yourself. |
 
 An agent relaying her yes approves nothing. Production takes the change only when Priya approves it under her own sign-in.
 
@@ -103,7 +103,7 @@ An unpacked confighub mini package with the Slack cub plugin, `bin/confighub-sla
    sed -i.bak 's/replicas: 2/replicas: 4/' api/api.yaml && rm api/api.yaml.bak
    UPDATE_ORDER_REPORT=$(cub repo upload api --change-desc "Four for Friday's sale")
    UPDATE_ORDER=$(printf '%s\n' "$UPDATE_ORDER_REPORT" | sed -nE 's/^.*mini approve (api-base\/upload-[a-z0-9-]+)[[:space:]]*$/\1/p')
-   cub inbox approve "${UPDATE_ORDER:?Find the exact order from the proposal first}" --yes --note "Priya said yes on Slack"
+   cub variant approve --change-order "${UPDATE_ORDER:?Find the exact order from the proposal first}" --yes --note "Priya said yes on Slack"
    ```
 
    ```text
@@ -177,9 +177,9 @@ Nothing left behind. While it ran, production took the change only when you, the
 For an AI agent doing this for a person.
 
 - **The request:** "Sam asked in Slack for four api replicas for Friday's sale, and Priya said yes there. Ship it to production."
-- **What to run:** on your own key, edit the file and propose it: `cub repo upload api --change-desc "<why>"`. Say that production waits for Priya's own approval, which she gives from the thread or with `cub inbox approve BASE/ORDER` using the exact order, under her own sign-in.
+- **What to run:** on your own key, edit the file and propose it: `cub repo upload api --change-desc "<why>"`. Say that production waits for Priya's own approval, which she gives from the thread or with `cub variant approve --change-order BASE/ORDER` using the exact order, under her own sign-in.
 - **Never:** take "she said yes on Slack" as an approval; approve, refuse or promote production on any key; write `api-live`; run the command an Approve hands a person; use the person's own sign-in.
-- **Done when:** `cub inbox list` shows `spec.replicas: 2 → 4` for production, and production still has 2.
+- **Done when:** `cub changeorder list` shows `spec.replicas: 2 → 4` for production, and production still has 2.
 
 ## Testing
 

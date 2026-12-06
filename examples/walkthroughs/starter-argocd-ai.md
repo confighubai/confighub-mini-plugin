@@ -76,7 +76,7 @@ When working inside an Argo CD repository with [`AGENTS.md`](../gitops-ai/argocd
 
 - **Use Argo CD CLI / Argo CD MCP** for live `Application` sync status, health, and cluster diffs.
 - **Use ConfigHub** (`/confighub:inventory`, `/confighub:why`, `cub repo upload --change-desc`) for repo mapping, cross-environment diffs, change history, and Kustomize production proposals.
-- **Never** run `argocd app sync` on production, `cub inbox approve`, `cub repo deploy-from-hub`, or `kubectl apply` yourself. Always hand the exact printed `cub inbox approve BASE/ORDER` command to the person.
+- **Never** run `argocd app sync` on production, `cub variant approve --change-order`, `cub repo deploy-from-hub`, or `kubectl apply` yourself. Always hand the exact printed `cub variant approve --change-order BASE/ORDER` command to the person.
 
 ## Testing
 

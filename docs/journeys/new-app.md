@@ -33,9 +33,9 @@ Ask Claude for changes in plain words:
 2. **Promote to staging & propose for production:**
    Ask Claude to make the change the shared default (or edit files normally—Claude uploads via `cub repo upload`).
    - **`staging`** takes shared changes immediately (unless `.env.staging` overrides that key).
-   - **`live` (production)** waits until you run `cub inbox approve` in your own terminal (`cub inbox list` lists pending orders).
+   - **`live` (production)** waits until you run `cub variant approve --change-order` in your own terminal (`cub changeorder list` lists pending orders).
    - **Overrides win:** Any key set explicitly in `.env.production` stays production’s own unless `.env.production` itself is updated.
-   - **Refusals are remembered:** `cub inbox refuse APP-base/ORDER --reason "WHY"` blocks the change and warns future agent sessions why that value was rejected.
+   - **Refusals are remembered:** `cub variant approve --change-order APP-base/ORDER --reject --note "WHY"` blocks the change and warns future agent sessions why that value was rejected.
 
 ## A second app from the first
 
@@ -65,13 +65,13 @@ Once your app works locally, connect a real host target—no clicking through fi
 - **Unikraft Cloud:** [Unikraft walkthrough](../../examples/walkthroughs/starter-unikraft.md)
 - **Kubernetes / Argo CD / Flux:** [GitOps app guide](gitops-app.md)
 
-**Need to go back?** Run `cub agent undo` to revert only config edits while leaving your code untouched, refuse any pending production change with `cub inbox refuse`, or export plain files and remove ConfigHub anytime ([Going back](going-back.md)).
+**Need to go back?** Run `cub agent undo` to revert only config edits while leaving your code untouched, refuse any pending production change with `cub variant approve --change-order BASE/ORDER --reject`, or export plain files and remove ConfigHub anytime ([Going back](going-back.md)).
 
 ## What it takes & what you have
 
 - **Zero Hub vs. terminal CLI:** In Zero Hub (plugin-only), use the 6 Claude slash commands (`/confighub:why`, `/confighub:changes`, `/confighub:help`, `/confighub:inventory`, `/confighub:staging`, `/confighub:to-hub`) — no separate `cub` install needed. To run `cub ...` commands in your terminal, install the real, up-to-date `cub` CLI (`v0.11+`, `curl -fsSL https://hub.confighub.com/cub/install.sh | sh` — or answer `y` to `Install ConfigHub open source tools? [y/N]` when prompted).
 - **Local Hub download & permissions:** Local Hub comes exclusively from official **`confighub/cub-server`** (`cub plugin install confighub/cub-server && cub server local up` — or `/confighub:staging` / `cub local start`), **Apple Silicon Macs only**, OSS, loopback `127.0.0.1`, stored in `~/.confighub/local` (**~125 MB download; ~490 MB on disk after first start including download cache**; [details](../install-mini.md#the-current-release)). Linux and Intel Mac users use **Cloud Hub** (`cub auth login`) or a local `kind` cluster. Setup writes `.claude/settings.local.json` (auto-excluded from Git) to bind the staging-only key, enable Claude Code’s sandbox (`autoAllowBashIfSandboxed: false` by default so Bash confirmation prompts stay on), and deny agent reads of `~/.confighub/keys`.
-- **Files vs. hub after approval:** Your repo’s `.env` stays untouched when you approve production changes; use `cub secret pull` if you want to write the approved hub copy back to files. Both **approval** (`cub inbox approve BASE/ORDER`) and **delivery** (`cub repo deliver`) to Vercel, Fly, Heroku, or Unikraft are person steps in your own terminal, and rolling back production is also approval-gated.
+- **Files vs. hub after approval:** Your repo’s `.env` stays untouched when you approve production changes; use `cub secret pull` if you want to write the approved hub copy back to files. Both **approval** (`cub variant approve --change-order BASE/ORDER`) and **delivery** (`cub repo deliver`) to Vercel, Fly, Heroku, or Unikraft are person steps in your own terminal, and rolling back production is also approval-gated.
 - **Connecting real deployment:** Local setup prepares hub copies and local runs; connect delivery when deploying to a cloud host, VM, or cluster ([where the app runs](../agent-workflow.md#where-the-app-runs) · [verify live state](../approvals.md#verify-the-result)).
 
 **Inspect anytime:**
@@ -89,7 +89,7 @@ Next steps: [Your first hour](../../examples/walkthroughs/story-13-first-hour.md
 2. Runs `cub local start` (which delegates to official `confighub/cub-server`'s `cub server local up` on Apple Silicon Macs, or connects to your signed-in Cloud Hub on Linux/Intel Mac) if no hub is running.
 3. Runs `cub repo adopt`, creating `APP-base`, `APP-staging`, and `APP-live` plus baseline `pattern-web` rules (such as rejecting secret-shaped values in plain settings; separate from optional [starters](../starters.md)).
 4. Runs `cub agent require-approval APP --variant live --agent APP-agent --try preview`, creating the preview slot and scoping the folder's agent key.
-5. Prints the exact `cub inbox approve APP-base/adopt` command for your terminal. Until you approve, `cub secret pull`, `pull-key`, and `deploy-from-hub` refuse production delivery.
+5. Prints the exact `cub variant approve --change-order APP-base/adopt` command for your terminal. Until you approve, `cub secret pull`, `pull-key`, and `deploy-from-hub` refuse production delivery.
 </details>
 
 <details>
@@ -99,7 +99,7 @@ Next steps: [Your first hour](../../examples/walkthroughs/story-13-first-hour.md
 - **Hub stopped after reboot:** Type `/confighub:staging` in Claude Code in the app folder (or ask the agent to start the hub); all data and pending orders persist.
 - **Agent wrote a bash setup script or asked for login:** Confirm the plugin is active with `claude plugin list`, start a fresh session, and include `"using ConfigHub"` in your prompt.
 - **`reads no settings adopt can find`:** Ask the agent to move configurable values into `.env` (or rename custom env files like `api.env` to `.env`).
-- **Missing value in `live`:** Shared `.env` values reach `live` only after `cub inbox approve APP-base/adopt` (check `cub inbox list`).
+- **Missing value in `live`:** Shared `.env` values reach `live` only after `cub variant approve --change-order APP-base/adopt` (check `cub changeorder list`).
 - **Passwords / tokens skipped:** Use `cub secret set APP KEY --variant live --change-desc "WHY"` in your own terminal.
 - **Alpine Linux:** Requires glibc; Alpine (`musl`) is unsupported ([install details](../install-mini.md)).
 </details>
