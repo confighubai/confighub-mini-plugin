@@ -1,6 +1,6 @@
 # Agent Config Intent Record & Interop Spec (v1)
 
-This page defines the open, MIT-licensed file, JSON, attestation, and terminal-signal formats shipped by `confighub-plugin` (`v0.99.53+`). Any coding-agent harness, sandbox, terminal multiplexer, or CI check can read, verify, or emit these formats with zero ConfigHub server and zero proprietary SDK.
+This page defines the open, MIT-licensed file, JSON, attestation, and terminal-signal formats shipped by `confighub-plugin` (`v0.99.54+`). Any coding-agent harness, sandbox, terminal multiplexer, or CI check can read, verify, or emit these formats with zero ConfigHub server and zero proprietary SDK.
 
 ## 1. On-disk session journal (`entries.jsonl` / `.cub-mini/changes/<session>.record`)
 
@@ -128,3 +128,24 @@ Starting in `v0.99.53`, whenever a `PreToolUse` hook denies an edit or productio
 - **Opt-out & safety:** Set `CUB_MINI_OSC7501=0` to disable. Emission is automatically suppressed when `CI=true|1|yes` or when no controlling `/dev/tty` exists.
 
 Any terminal or multiplexer implementing OSC 7501 (Superlogical Rex, Ghostty / `libghostty`, Kitty, Zellij) consumes these signals out of the box — see [Rex + OSC 7501](rex.md).
+
+## 5. Three-layer attribution & automatic return address (`v0.99.54+`)
+
+When an operator sees a change in the ConfigHub Web GUI (`hub.confighub.com` or `cub server local open`) or `cub audit get`, answering *who*, *why*, and *where to resume* requires three distinct layers:
+
+| Layer | Question answered | Mechanism |
+|---|---|---|
+| **1. Identity & Auth** | Who is allowed to write? | Cryptographic **ServiceAccount** keypair (or human login). Never a self-declared env var. |
+| **2. Task & Intent** | What human request or task caused the change? | `--change-desc`, `ChangeOrder`/`ChangeSet`, and local `asked` / `reason` / `chose` / `weighed` fields. |
+| **3. Return Address** | Which harness, machine, and session ran it? | `CONFIGHUB_AGENT` (`claude-<host>-<short-session-id>`) and `CONFIGHUB_SESSION_ID` (`<full-session-id>`). |
+
+Starting in `v0.99.54`, Claude Code's `SessionStart` hook writes both return-address variables into `$CLAUDE_ENV_FILE` automatically (when not already set by the user), using Go's `os.Hostname()` so macOS sessions work even when shell `$HOSTNAME` is unset. Any `cub` command (`v0.11.31+`) invoked inside that session then stamps `User-Agent: cub/v0.11.x (agent: claude-<host>-<short-id>)` into `cub revision get`, `cub audit get`, and the ConfigHub Web GUI so an operator can trace a change straight back to the originating machine and session (`claude --resume <CONFIGHUB_SESSION_ID>`).
+
+## 6. Relational operational memory vs. flat markdown notes
+
+Generic agent memory layers and flat `HANDOFF.md` / Obsidian vaults tend to fail across teams for two reasons: prose summaries decay across chained handoffs, and unlinked notes go stale while bloating every context window.
+
+ConfigHub takes a narrower, relational approach:
+- **Git, PRs, and issues** stay the owner of application source code and code design docs.
+- **ConfigHub** stores **operational & configuration memory** — rationales (`reason`), weighed alternatives (`chose` / `weighed`), refused `ChangeOrder` notes, and guardrail intents — **linked directly to the live `Space`, `Component`, `Unit`, and `Field` paths they govern**.
+- Because every record is keyed to a real object in the relational graph, hooks and CLI/MCP lookups surface only the memories attached to the exact `Unit` or file an agent is about to edit (graph-scoped progressive disclosure), and human-gated workflows (`cub draft propose`, `cub inbox list`, ConfigHub Web GUI) promote validated session findings into shared team state.
