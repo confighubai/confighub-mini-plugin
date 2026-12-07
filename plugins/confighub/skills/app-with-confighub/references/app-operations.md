@@ -124,9 +124,9 @@ redirect writes to another hub when a command fails. If no suitable hub answers:
 - On **Apple Silicon Macs**, explain the Local Hub download via official `confighub/cub-server` (~125 MB download; ~490 MB on disk after first start in `~/.confighub/local`, OSS, loopback `127.0.0.1`). Start it only if the person already asked for ConfigHub, or accepted this setup:
   ```
   cub local start
-  # (delegates to: cub plugin install confighub/cub-server && cub server local up)
+  # (delegates to: cub plugin install server && cub server local up)
   ```
-- On **Linux or Intel Macs**, guide the person to connect to a **Cloud Hub** (`cub auth login`) or deploy into a local `kind` cluster (`cub plugin install confighub/cub-server && cub server install -i`).
+- On **Linux or Intel Macs**, guide the person to connect to a **Cloud Hub** (`cub auth login`) or deploy into a local `kind` cluster (`cub plugin install server && cub server install -i`).
 
 Claude Code sets `CLAUDE_PLUGIN_ROOT` for the plugin's hooks and commands only, so it is empty in a
 shell you run yourself. There, the plugin gives each session its bundled program by its full path, as

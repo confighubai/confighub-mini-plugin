@@ -12,7 +12,7 @@ Local Hub server installation is provided by the official **[`confighub/cub-serv
 |---|---|---|
 | **Zero-Hub plugin (Claude Code · Codex · Antigravity)** (`v0.99.53`) | [`confighubai/confighub-mini-plugin/releases`](https://github.com/confighubai/confighub-mini-plugin/releases) (~7 MB gzipped, macOS & Linux, zero server) | MIT |
 | **Cloud / Self-Hosted Hub** *(universal next step)* | [`hub.confighub.com`](https://hub.confighub.com) or [self-hosted Helm](self-hosted-helm.md) (macOS Apple Silicon & Intel, Linux, sandboxes, `c3agent` pods) | OSS ([`confighub/confighub`](https://github.com/confighub/confighub)) / Hosted |
-| **Official Local Hub installer** *(optional offline mode, Apple Silicon Macs)* (`cub-server v0.5.1+`) | `cub plugin install confighub/cub-server` ([`confighub/cub-server`](https://github.com/confighub/cub-server); Apple Silicon Macs only, ~125 MB download / ~490 MB on disk after first start including download cache, loopback `127.0.0.1`, stored in `~/.confighub/local`) | OSS ([`confighub/confighub`](https://github.com/confighub/confighub)) |
+| **Official Local Hub installer** *(optional offline mode, Apple Silicon Macs)* (`cub-server v0.5.1+`) | `cub plugin install server` ([`confighub/cub-server`](https://github.com/confighub/cub-server); Apple Silicon Macs only, ~125 MB download / ~490 MB on disk after first start including download cache, loopback `127.0.0.1`, stored in `~/.confighub/local`) | OSS ([`confighub/confighub`](https://github.com/confighub/confighub)) |
 | **Full `cub` CLI** | `v0.11` or later ([`docs.confighub.com`](https://docs.confighub.com)) | MIT |
 
 ## Using Zero Hub without installing `cub`
@@ -39,7 +39,7 @@ Local Hub server installation is provided by the official **[`confighub/cub-serv
    ```
 2. Install the official `cub-server` plugin and start your Local Hub:
    ```bash
-   cub plugin install confighub/cub-server
+   cub plugin install server
    cub server local up
    ```
    *(Once `cub` is installed, `cub local start`, `cub local status`, `cub local open`, `cub local stop`, and `cub local uninstall --delete-data` delegate directly to `cub server local up|status|open|down|down --purge`.)*
@@ -51,7 +51,7 @@ These commands work directly in any terminal without Claude Code:
 
 ```bash
 # 1. Install the official server plugin for cub
-cub plugin install confighub/cub-server
+cub plugin install server
 
 # 2. Start ConfigHub server + Web UI + PostgreSQL locally (Apple Silicon macOS, ~45s first run)
 cub server local up
@@ -65,16 +65,16 @@ cub server local open
 For Linux or Intel macOS (uses Docker + `kubectl`):
 
 ```bash
-cub plugin install confighub/cub-server
+cub plugin install server
 cub server install -i
 ```
 
 ## Upgrade the Local Hub or plugin
 
-To upgrade the `cub-server` plugin and move your Local Hub instance to the newest ConfigHub release:
+To upgrade the `cub-server` plugin (since `cub plugin install` upgrades an installed plugin in place) and move your Local Hub instance to the newest ConfigHub release:
 
 ```bash
-cub plugin upgrade server
+cub plugin install server
 cub server local up --upgrade
 ```
 
@@ -104,7 +104,7 @@ cub local uninstall --delete-data
 ## In a container or a CI job
 
 - **Zero-Hub CI & PR review (no server needed):** the MIT plugin binary runs offline (`cub bundle validate`, `cub bundle build`, `cub repo inventory`, `cub repo review`).
-- **Hub-backed CI & PR audit:** sign in to a Cloud Hub (`hub.confighub.com` or self-hosted Helm) or deploy an ephemeral cluster with `cub plugin install confighub/cub-server && cub server install -i`. See [CI and sandboxes](ci-and-sandboxes.md).
+- **Hub-backed CI & PR audit:** sign in to a Cloud Hub (`hub.confighub.com` or self-hosted Helm) or deploy an ephemeral cluster with `cub plugin install server && cub server install -i`. See [CI and sandboxes](ci-and-sandboxes.md).
 
 ## What the package contains
 
