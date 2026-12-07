@@ -1,0 +1,275 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-labelledby="title desc">
+  <title id="title">ConfigHub + Rex: 20-second split-screen live catch and OSC 7501 iPhone alert</title>
+  <desc id="desc">Four parallel coding agents run in Rex. Pane 1 raises RATE_LIMIT from 100 to 600. Pane 4 tries to reset it and is blocked in 19 ms by ConfigHub PreToolUse hooks, emitting OSC 7501 to light up Rex Activity Mode and push an alert to iPhone, followed by Web GUI approval and state=clear.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "DM Sans", "Segoe UI", sans-serif; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; }
+    .bg { fill: #0d0f14; }
+    .win { fill: #141821; stroke: #272e3f; stroke-width: 1.5; }
+    .bar { fill: #1a202c; }
+    .pane { fill: #10141c; stroke: #252c3b; stroke-width: 1.5; }
+    .pane-head { fill: #171c27; }
+    .muted { fill: #8b95a7; }
+    .ink { fill: #f1f5f9; }
+    .dim { fill: #64748b; }
+    .ok { fill: #4ade80; }
+    .warn { fill: #fbbf24; }
+    .accent { fill: #fb923c; }
+    .bad { fill: #f87171; }
+    .pill-ok { fill: rgba(34,197,94,0.16); stroke: #22c55e; stroke-width: 1; }
+    .pill-warn { fill: rgba(245,158,11,0.18); stroke: #f59e0b; stroke-width: 1; }
+    .pill-dim { fill: rgba(148,163,184,0.12); stroke: #475569; stroke-width: 1; }
+    .phone { fill: #121620; stroke: #334155; stroke-width: 2; }
+    .card { fill: #1b2130; stroke: #2e374d; stroke-width: 1.25; }
+    .card-warn { fill: #1f1b16; stroke: #f59e0b; stroke-width: 1.5; }
+    .card-ok { fill: #12211a; stroke: #22c55e; stroke-width: 1.5; }
+
+    /* 20-second 4-beat loop:
+       Beat 1 (0–20% / 0–4s):   Pane 1 edits RATE_LIMIT 100->600
+       Beat 2 (20–55% / 4–11s): Pane 4 collides -> 19ms PreToolUse hold + OSC 7501 blocked
+       Beat 3 (55–78% / 11–16s): iPhone push alert + Web GUI ChangeOrder card waiting
+       Beat 4 (78–100% / 16–20s): Approved in Web GUI -> Pane 4 cleared (OSC 7501 state=clear)
+    */
+    .p4-border-hold { stroke: #f59e0b; stroke-width: 2.5; fill: none; opacity: 0; animation: showHold 20s linear infinite; }
+    .p4-border-ok   { stroke: #22c55e; stroke-width: 2;   fill: none; opacity: 0; animation: showClear 20s linear infinite; }
+    .p4-badge-idle  { animation: showIdle 20s linear infinite; }
+    .p4-badge-hold  { opacity: 0; animation: showHold 20s linear infinite; }
+    .p4-badge-clear { opacity: 0; animation: showClear 20s linear infinite; }
+    .p4-body-hold   { opacity: 0; animation: showHold 20s linear infinite; }
+    .p4-body-clear  { opacity: 0; animation: showClear 20s linear infinite; }
+    .rex-activity   { opacity: 0; animation: showHold 20s linear infinite; }
+    .phone-alert    { opacity: 0; animation: showAlert 20s linear infinite; }
+    .phone-gui      { opacity: 0; animation: showGui 20s linear infinite; }
+    .btn-wait       { opacity: 0; animation: showWaitBtn 20s linear infinite; }
+    .btn-done       { opacity: 0; animation: showClear 20s linear infinite; }
+    .progress       { transform-box: fill-box; transform-origin: left center; animation: sweep 20s linear infinite; }
+
+    @keyframes showIdle {
+      0%, 19%   { opacity: 1; }
+      21%, 100% { opacity: 0; }
+    }
+    @keyframes showHold {
+      0%, 19%   { opacity: 0; }
+      22%, 77%  { opacity: 1; }
+      79%, 100% { opacity: 0; }
+    }
+    @keyframes showAlert {
+      0%, 26%   { opacity: 0; }
+      30%, 77%  { opacity: 1; }
+      80%, 100% { opacity: 0; }
+    }
+    @keyframes showGui {
+      0%, 48%   { opacity: 0; }
+      52%, 97%  { opacity: 1; }
+      100%      { opacity: 0; }
+    }
+    @keyframes showWaitBtn {
+      0%, 48%   { opacity: 0; }
+      52%, 77%  { opacity: 1; }
+      79%, 100% { opacity: 0; }
+    }
+    @keyframes showClear {
+      0%, 77%   { opacity: 0; }
+      80%, 97%  { opacity: 1; }
+      100%      { opacity: 0; }
+    }
+    @keyframes sweep {
+      0%   { transform: scaleX(0.02); }
+      100% { transform: scaleX(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p4-border-hold, .p4-badge-hold, .p4-body-hold, .rex-activity, .phone-alert, .phone-gui, .btn-wait { animation: none; opacity: 1; }
+      .p4-badge-idle, .p4-border-ok, .p4-badge-clear, .p4-body-clear, .btn-done { animation: none; opacity: 0; }
+      .progress { animation: none; transform: scaleX(0.65); }
+    }
+  </style>
+
+  <!-- Outer background -->
+  <rect class="bg" width="1200" height="640" rx="14"/>
+
+  <!-- LEFT: Rex macOS Window (2x2 Parallel Coding Agent Panes) -->
+  <g transform="translate(24,22)">
+    <rect class="win" width="792" height="556" rx="12"/>
+    <path class="bar" d="M0 12 A12 12 0 0 1 12 0 H780 A12 12 0 0 1 792 12 V38 H0 Z"/>
+    <circle cx="20" cy="19" r="5.5" fill="#ef4444"/>
+    <circle cx="38" cy="19" r="5.5" fill="#f59e0b"/>
+    <circle cx="56" cy="19" r="5.5" fill="#22c55e"/>
+    <text class="ink" x="80" y="24" font-size="13.5" font-weight="700">Rex · 4 Parallel Coding Agents</text>
+    <text class="muted mono" x="292" y="23.5" font-size="11">v0.99.55 · MIT · ~20 ms hooks</text>
+
+    <!-- Live Rex Activity Mode badge (lights up on OSC 7501) -->
+    <g class="rex-activity" transform="translate(612,7)">
+      <rect class="pill-warn" width="166" height="24" rx="12"/>
+      <circle cx="15" cy="12" r="4" fill="#f59e0b"/>
+      <text class="warn mono" x="26" y="16" font-size="11" font-weight="600">Activity: 1 blocked</text>
+    </g>
+
+    <!-- PANE 1 (Top-Left): Session 1 sets RATE_LIMIT=600 -->
+    <g transform="translate(14,50)">
+      <rect class="pane" width="376" height="238" rx="8"/>
+      <path class="pane-head" d="M0 8 A8 8 0 0 1 8 0 H368 A8 8 0 0 1 376 8 V30 H0 Z"/>
+      <text class="ink mono" x="12" y="19" font-size="11.5" font-weight="600">Pane 1 · Claude Code (wt-1)</text>
+      <rect class="pill-ok" x="256" y="6" width="110" height="18" rx="9"/>
+      <text class="ok mono" x="311" y="18.5" font-size="10" text-anchor="middle">RATE_LIMIT=600</text>
+
+      <text class="accent mono" x="14" y="54" font-size="11.5">&gt; Raise RATE_LIMIT 100→600 in app-config.json</text>
+      <text class="accent mono" x="26" y="72" font-size="11.5">for Saturday's sale. Don't commit.</text>
+      <text class="ok mono" x="14" y="106" font-size="11.5">✓ Updated app-config.json (RATE_LIMIT: 600)</text>
+      <text class="muted mono" x="14" y="128" font-size="11">✓ ConfigHub recorded locally (18 ms)</text>
+      <text class="dim mono" x="14" y="148" font-size="10.5">  ~/.confighub/agent-changes · signed JSONL</text>
+      <text class="dim mono" x="14" y="176" font-size="10.5">  auto return-address:</text>
+      <text class="ink mono" x="14" y="194" font-size="10.5">  CONFIGHUB_AGENT=claude-macbook-550e8400</text>
+    </g>
+
+    <!-- PANE 2 (Top-Right): Focused background work -->
+    <g transform="translate(402,50)">
+      <rect class="pane" width="376" height="238" rx="8"/>
+      <path class="pane-head" d="M0 8 A8 8 0 0 1 8 0 H368 A8 8 0 0 1 376 8 V30 H0 Z"/>
+      <text class="ink mono" x="12" y="19" font-size="11.5" font-weight="600">Pane 2 · Claude Code (wt-2)</text>
+      <rect class="pill-dim" x="292" y="6" width="74" height="18" rx="9"/>
+      <text class="muted mono" x="329" y="18.5" font-size="10" text-anchor="middle">focused</text>
+
+      <text class="ink mono" x="14" y="54" font-size="11.5">&gt; Write unit tests for checkout retries</text>
+      <text class="muted mono" x="14" y="84" font-size="11">● Editing checkout/retry_test.go...</text>
+      <text class="ok mono" x="14" y="108" font-size="11">  PASS TestRetryBackoff (0.01s)</text>
+      <text class="ok mono" x="14" y="126" font-size="11">  PASS TestIdempotencyKey (0.01s)</text>
+      <text class="dim mono" x="14" y="164" font-size="10.5">  (You are focused here or away from laptop</text>
+      <text class="dim mono" x="14" y="182" font-size="10.5">   when Pane 4 collides with Pane 1.)</text>
+    </g>
+
+    <!-- PANE 3 (Bottom-Left): Codex CLI sibling worktree -->
+    <g transform="translate(14,300)">
+      <rect class="pane" width="376" height="242" rx="8"/>
+      <path class="pane-head" d="M0 8 A8 8 0 0 1 8 0 H368 A8 8 0 0 1 376 8 V30 H0 Z"/>
+      <text class="ink mono" x="12" y="19" font-size="11.5" font-weight="600">Pane 3 · Codex CLI (wt-3)</text>
+      <rect class="pill-ok" x="298" y="6" width="68" height="18" rx="9"/>
+      <text class="ok mono" x="332" y="18.5" font-size="10" text-anchor="middle">synced</text>
+
+      <text class="ink mono" x="14" y="54" font-size="11.5">&gt; Audit README links &amp; verify checksums</text>
+      <text class="ok mono" x="14" y="84" font-size="11">✓ 0 broken links in 147 pages</text>
+      <text class="ok mono" x="14" y="104" font-size="11">✓ SHA256SUMS verified (4/4 platforms)</text>
+      <text class="muted mono" x="14" y="138" font-size="10.5">Shares ~/.confighub/agent-changes across</text>
+      <text class="muted mono" x="14" y="156" font-size="10.5">worktrees via --git-common-dir.</text>
+      <text class="dim mono" x="14" y="190" font-size="10.5">$ cub agent run codex --agent bot</text>
+      <text class="dim mono" x="14" y="208" font-size="10.5">  (auto-isolated, zero env -u gymnastics)</text>
+    </g>
+
+    <!-- PANE 4 (Bottom-Right): Collision caught live by PreToolUse + OSC 7501 -->
+    <g transform="translate(402,300)">
+      <rect class="pane" width="376" height="242" rx="8"/>
+      <path class="pane-head" d="M0 8 A8 8 0 0 1 8 0 H368 A8 8 0 0 1 376 8 V30 H0 Z"/>
+      <text class="ink mono" x="12" y="19" font-size="11.5" font-weight="600">Pane 4 · Claude Code (wt-4)</text>
+
+      <g class="p4-badge-idle">
+        <rect class="pill-dim" x="296" y="6" width="70" height="18" rx="9"/>
+        <text class="muted mono" x="331" y="18.5" font-size="10" text-anchor="middle">running</text>
+      </g>
+      <g class="p4-badge-hold">
+        <rect class="pill-warn" x="234" y="6" width="132" height="18" rx="9"/>
+        <text class="warn mono" x="300" y="18.5" font-size="10" font-weight="600" text-anchor="middle">HELD · OSC 7501</text>
+      </g>
+      <g class="p4-badge-clear">
+        <rect class="pill-ok" x="272" y="6" width="94" height="18" rx="9"/>
+        <text class="ok mono" x="319" y="18.5" font-size="10" font-weight="600" text-anchor="middle">CLEARED ✓</text>
+      </g>
+
+      <text class="ink mono" x="14" y="54" font-size="11.5">&gt; Reset RATE_LIMIT to 100 in app-config.json</text>
+
+      <!-- Hold body (Beats 2-3) -->
+      <g class="p4-body-hold">
+        <text class="bad mono" x="14" y="84" font-size="11.5" font-weight="600">⛔ PreToolUse hold (19 ms) — stopped write</text>
+        <text class="warn mono" x="14" y="106" font-size="11">app-config.json · RATE_LIMIT (600 → 100)</text>
+        <text class="muted mono" x="14" y="126" font-size="10.5">wt-1 asked: "Raise RATE_LIMIT 100→600 for</text>
+        <text class="muted mono" x="14" y="142" font-size="10.5">Saturday's sale. Don't commit."</text>
+        <text class="accent mono" x="14" y="172" font-size="10.5">→ Emitted OSC 7501 state=blocked to /dev/tty</text>
+        <text class="dim mono" x="14" y="192" font-size="10.5">  (also stops direct fly/vercel/heroku prod)</text>
+        <text class="dim mono" x="14" y="214" font-size="10.5">  Confirm in next prompt or approve in Web GUI</text>
+      </g>
+
+      <!-- Cleared body (Beat 4) -->
+      <g class="p4-body-clear">
+        <text class="ok mono" x="14" y="86" font-size="11.5" font-weight="600">✓ Human replied: "Keep RATE_LIMIT at 600"</text>
+        <text class="muted mono" x="14" y="110" font-size="11">app-config.json untouched · RATE_LIMIT=600</text>
+        <text class="ok mono" x="14" y="138" font-size="11">→ Emitted OSC 7501 state=clear to /dev/tty</text>
+        <text class="muted mono" x="14" y="160" font-size="10.5">  Rex Activity Mode badge dismissed.</text>
+        <text class="ok mono" x="14" y="192" font-size="11">✓ Production ChangeOrder co-42 approved</text>
+        <text class="dim mono" x="14" y="212" font-size="10.5">  144/190 silent reverts → 0/190 with hooks</text>
+      </g>
+
+      <rect class="p4-border-hold" width="376" height="242" rx="8"/>
+      <rect class="p4-border-ok" width="376" height="242" rx="8"/>
+    </g>
+  </g>
+
+  <!-- RIGHT: iPhone Companion Alert + ConfigHub Web GUI Approval -->
+  <g transform="translate(838,22)">
+    <rect class="phone" width="338" height="556" rx="32"/>
+    <rect x="118" y="12" width="102" height="18" rx="9" fill="#090b10"/>
+    <text class="ink" x="28" y="34" font-size="13" font-weight="600">9:41</text>
+    <text class="muted mono" x="310" y="34" font-size="10.5" text-anchor="end">Rex iOS · Paired</text>
+
+    <!-- Resting header -->
+    <text class="muted mono" x="22" y="72" font-size="11" letter-spacing="0.06em">COMPANION ALERTS &amp; WEB GUI</text>
+
+    <!-- Resting/cleared status card when no alert active -->
+    <g class="p4-body-clear" transform="translate(18,90)">
+      <rect class="card-ok" width="302" height="118" rx="14"/>
+      <circle cx="24" cy="24" r="6" fill="#22c55e"/>
+      <text class="ok mono" x="38" y="28" font-size="11" font-weight="700">REX · ALL PANES CLEAR</text>
+      <text class="ink" x="18" y="58" font-size="14.5" font-weight="700">0 active holds · 4 agents healthy</text>
+      <text class="muted mono" x="18" y="82" font-size="10.5">OSC 7501 state=clear received</text>
+      <text class="dim mono" x="18" y="102" font-size="10">Next conflict will alert automatically</text>
+    </g>
+
+    <!-- Card 1: iPhone Push Notification via OSC 7501 -->
+    <g class="phone-alert" transform="translate(18,90)">
+      <rect class="card-warn" width="302" height="148" rx="14"/>
+      <circle cx="24" cy="24" r="6" fill="#f59e0b"/>
+      <text class="warn mono" x="38" y="28" font-size="11" font-weight="700">REX · CONFIGHUB HOLD</text>
+      <text class="muted mono" x="284" y="28" font-size="10" text-anchor="end">now</text>
+      <text class="ink" x="18" y="58" font-size="14.5" font-weight="700">Pane 4 blocked before writing</text>
+      <text class="warn mono" x="18" y="82" font-size="11">held revert of RATE_LIMIT</text>
+      <text class="muted mono" x="18" y="102" font-size="10.5">600 → 100 · quoted wt-1 prompt</text>
+      <text class="dim mono" x="18" y="128" font-size="10">Open source OSC 7501 · zero daemon</text>
+    </g>
+
+    <!-- Card 2: ConfigHub Web GUI Interactive Approval -->
+    <g class="phone-gui" transform="translate(18,256)">
+      <rect class="card" width="302" height="270" rx="14"/>
+      <text class="accent mono" x="18" y="28" font-size="11" font-weight="700">hub.confighub.com · Web GUI</text>
+      <text class="ink" x="18" y="54" font-size="15" font-weight="700">ChangeOrder co-42 · api-live</text>
+      <line x1="18" y1="68" x2="284" y2="68" stroke="#2e374d" stroke-width="1"/>
+
+      <text class="muted mono" x="18" y="92" font-size="10.5">DIFF</text>
+      <text class="ok mono" x="18" y="112" font-size="12" font-weight="600">replicas: 2 → 4</text>
+
+      <text class="muted mono" x="18" y="138" font-size="10.5">TASK &amp; RETURN ADDRESS</text>
+      <text class="ink mono" x="18" y="156" font-size="10.5">"Saturday flash sale capacity"</text>
+      <text class="muted mono" x="18" y="174" font-size="10">claude-macbook-550e8400 (bot SA)</text>
+
+      <!-- Waiting Approve / Reject buttons -->
+      <g class="btn-wait" transform="translate(18,198)">
+        <rect x="0" y="0" width="154" height="40" rx="8" fill="#b83b04"/>
+        <text class="ink" x="77" y="25" font-size="13.5" font-weight="700" text-anchor="middle">Approve rev #14</text>
+        <rect x="164" y="0" width="102" height="40" rx="8" fill="#1e2536" stroke="#475569"/>
+        <text class="muted" x="215" y="25" font-size="13" font-weight="600" text-anchor="middle">Reject</text>
+      </g>
+
+      <!-- Approved confirmation state -->
+      <g class="btn-done" transform="translate(18,198)">
+        <rect class="card-ok" x="0" y="0" width="266" height="44" rx="8"/>
+        <text class="ok" x="133" y="27" font-size="13.5" font-weight="700" text-anchor="middle">✓ Approved by alice · live updated</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Bottom 20-second Timeline Bar -->
+  <g transform="translate(24,596)">
+    <rect width="1152" height="6" rx="3" fill="#1e2536"/>
+    <rect class="progress" width="1152" height="6" rx="3" fill="#e05a22"/>
+    <text class="muted mono" x="0" y="26" font-size="11">0–4s  Pane 1 raises RATE_LIMIT</text>
+    <text class="muted mono" x="295" y="26" font-size="11">4–11s  Pane 4 caught in 19 ms</text>
+    <text class="muted mono" x="605" y="26" font-size="11">11–16s  OSC 7501 → Rex iOS alert</text>
+    <text class="muted mono" x="920" y="26" font-size="11">16–20s  Web GUI Approve → Clear</text>
+  </g>
+</svg>

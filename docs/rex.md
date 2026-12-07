@@ -4,6 +4,8 @@ Run parallel Claude Code or Codex panes in **Rex** and get live Activity Mode ba
 
 Works out of the box in `v0.99.53+` (and in Ghostty, Kitty, and Zellij) — no extra daemon, no accounts, and nothing to configure.
 
+![ConfigHub + Rex 20-second split-screen demo: 4 parallel panes, 19 ms PreToolUse hold, OSC 7501 iPhone alert, and Web GUI approval](assets/rex-live-catch.svg)
+
 ## 20-Second Split-Screen Demo
 
 *Needs: the ConfigHub plugin installed for Claude Code or Codex, and Rex paired with iPhone/iPad notifications.*
