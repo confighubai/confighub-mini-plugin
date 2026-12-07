@@ -74,7 +74,7 @@ works on (`.env`, `.env.staging`, `.env.production`) as a staging and a producti
 This is off until you say yes to one question at setup.
 
 **The question.** The first time you set up the Local Hub in a terminal, with
-`cub local start` (`cub plugin install confighub/cub-server && cub server local up`) or
+`cub local start` (`cub plugin install server && cub server local up`) or
 `cub agent require-approval --agent`, it asks:
 
 ```

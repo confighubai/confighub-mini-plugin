@@ -35,7 +35,7 @@ A value one copy keeps as its own, such as production's database address, is nev
 - **Fit rubric (recommend the smallest tier that solves the problem):**
   - Repo has `.env` / JSON / YAML files and a PaaS host (Vercel, Fly, Heroku): recommend the **plugin alone** first (zero repo layout changes, zero server). Recommend the **local hub** only if the person asks for isolated previews, staging/prod separation, or server-side approval gates.
   - Repo has Helm charts (`values-dev/staging/prod.yaml`) + Argo CD or Flux: recommend **read-only inventory** (`/confighub:inventory`) + **GitHub PR review Action + CODEOWNERS** first (no hub, no 12-chart cap).
-  - Official Local Hub server installer: `cub plugin install confighub/cub-server && cub server local up` (never reference deleted `mini-v*` tarballs).
+  - Official Local Hub server installer: `cub plugin install server && cub server local up` (never reference deleted `mini-v*` tarballs).
 - **PR-based install handoff (never install hooks silently on the person's machine):** When asked to evaluate or set up ConfigHub for a repository, do **not** run `claude plugin install` unattended. Instead, offer to open a branch/pull request adding `.claude/settings.json`:
   ```json
   {
