@@ -1,46 +1,38 @@
 # ConfigHub + Rex
 
-Run parallel Claude Code or Codex panes in **Rex** and get live Activity Mode badges and alerts whenever ConfigHub pauses a conflicting config edit or production deploy.
-
-Works out of the box in `v0.99.53+` (and in Ghostty, Kitty, and Zellij) — no extra daemon, no accounts, and nothing to configure.
+Run parallel Claude Code or Codex panes in **Rex** — when one agent tries to undo another's config, ConfigHub stops it in ~20 ms, flags the pane, and lets you approve production from your phone or desktop.
 
 ![ConfigHub + Rex 20-second demo: checkout-api flash-sale collision caught in 19 ms, OSC 7501 alert, and ConfigHub Web GUI approval](assets/rex-live-catch.svg)
 
-> **On Android or iPhone?** Interactive ChangeOrder approvals work in **any mobile browser** (Chrome on Android, Safari on iOS) at [`hub.confighub.com`](https://hub.confighub.com) — no mobile app required. Rex's native mobile client is currently iOS/iPadOS only; desktop OSC 7501 badges work on macOS and Linux (Rex, Ghostty, Kitty, Zellij).
+## What happens (20 seconds)
 
-## 20-Second Real-World Example: Black Friday `checkout-api` Collision
+1. **Pane 1** scales `checkout-api` from `2 → 4` replicas for Friday's flash sale and opens prod `ChangeOrder co-42`.
+2. **Pane 4** adds `STRIPE_WEBHOOK_TIMEOUT=30s` from a stale worktree (`replicas: 2`) — blocked in **19 ms** before anything deploys.
+3. **Rex** flags Pane 4 (`Activity: 1 blocked`) and alerts your phone; **ConfigHub Web GUI** shows the exact `2 → 4` diff.
+4. **Pane 4** keeps `replicas: 4` and updates only the timeout; one tap approves prod.
 
-Four parallel agents are working on `checkout-api` across four Rex panes (or four git worktrees):
-
-1. **Pane 1 scales checkout for the sale (0–4s).** You tell Claude Code:
-   `"Scale checkout-api from 2 to 4 replicas for Friday's flash sale. Propose prod."`
-   Staging updates to 4 replicas immediately, `ChangeOrder co-42` opens for production, and ConfigHub records the reason plus the session's automatic return address (`CONFIGHUB_AGENT=claude-macbook-550e8400`).
-2. **Pane 4 collides from a stale worktree (4–11s).** While you are focused on Pane 2 (unit tests) or away from your laptop, Pane 4 is asked:
-   `"Add STRIPE_WEBHOOK_TIMEOUT=30s and deploy checkout-api."`
-   Its stale worktree still says `replicas: 2`. Applying it would silently cut checkout capacity in half right before the sale. ConfigHub's `PreToolUse` hook stops the deploy in **19 ms** before anything runs, quotes Pane 1's flash-sale reason verbatim, and signals Rex via OSC 7501.
-3. **Alert + interactive Web GUI diff (11–16s).** Rex lights up Pane 4 in **Activity Mode** (`Activity: 1 blocked`) and alerts your paired device:
-   ```text
-   ConfigHub: held revert of checkout-api replicas (4 → 2)
-   ```
-   Open [`hub.confighub.com`](https://hub.confighub.com) (in Android Chrome, iOS Safari, or desktop — or run `cub server local open`) to inspect `ChangeOrder co-42`: exact diff (`replicas: 2 → 4`), task (`"Friday flash sale traffic spike"`), and return address (`claude-macbook-550e8400`).
-4. **Self-correct & approve (16–20s).** Pane 4 reads Pane 1's reason and updates *only* `STRIPE_WEBHOOK_TIMEOUT=30s`, keeping `replicas: 4` intact. On the next prompt, ConfigHub clears the Rex badge automatically — and one tap on **Approve** in the ConfigHub Web GUI rolls `checkout-prod` cleanly to 4 replicas.
-
-## Setup (one command)
-
-Install the ConfigHub plugin — Rex alerts turn on automatically:
+## Install (one command)
 
 ```sh
 claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub
 ```
 
-When you connect a Cloud Hub or Local Hub for production approvals:
-- **Approve interactively in the browser (Android, iOS, desktop):** Open [`hub.confighub.com`](https://hub.confighub.com) (Cloud Hub) or run `cub server local open` (Local Hub).
-- **Or check from your terminal:** Run `cub inbox list` to see every pending ChangeOrder waiting on you or your Groups, then `cub variant approve --change-order`.
-- **Launch scoped agents in one command:** `cub agent run claude --agent bot` (or `cub agent run codex --agent bot`).
+Works automatically in Rex, Ghostty, Kitty, and Zellij (`v0.99.53+`) — zero extra setup, zero servers required locally.
 
 ---
 
 ## Now read more
+
+### Mobile approvals (Android Chrome / iPhone) & Hub commands
+
+<details>
+<summary>Show Android/iOS browser approvals, terminal inbox, and scoped launcher</summary>
+
+- **Android & iPhone browser approvals:** Open [`hub.confighub.com`](https://hub.confighub.com) (or `cub server local open`) in Android Chrome, iOS Safari, or desktop — no mobile app required. Rex's own mobile companion app is currently iOS/iPadOS only.
+- **Terminal inbox:** Run `cub inbox list` to see pending ChangeOrders waiting on you or your Groups, then `cub variant approve --change-order`.
+- **One-command scoped agent launch:** `cub agent run claude --agent bot` (or `cub agent run codex --agent bot`).
+
+</details>
 
 ### Optional Rex keybindings (`~/.config/rex/init.lua`)
 
