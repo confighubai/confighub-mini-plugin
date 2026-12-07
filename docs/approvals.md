@@ -91,7 +91,7 @@ Each `cub mini` command here is plain `cub` with the rest filled in ([which](cub
 
    `--agent bot` puts the agent's key in a `cub` configuration of its own, which holds nothing of yours. It also writes the Claude Code settings that start the agent's sessions on that key, in `~/.confighub-agent-bot/claude-settings.json`. For an app that `cub repo adopt` made, it writes the same settings into the app folder's `.claude/settings.local.json` too, keeping what that file already holds. An app made with `cub repo upload`, as here, has no `.confighub-app` note in its folder until its first upload after this step, so the command changes no folder's settings and says so. The settings are the agent's sign-in, and Claude Code's sandbox keeping sessions from reading your own configuration, except the confighub mini package in it, so that they run `cub` and `cub mini` from where `cub local start` put them, with no copy of their own. Git is told to leave the file out. The command also prints a few lines to put in the agent's `CLAUDE.md` or `AGENTS.md`, which tell the agent to propose a change rather than ask you for more access.
 
-5. Start the agent's sessions with that settings file: `env -u CUB_CONFIG -u CUB_CONTEXT claude --settings ~/.confighub-agent-bot/claude-settings.json`, in the repository. Every session started this way runs `cub` as the agent: in one, `cub context get` shows the agent's service account, not your account. It can propose, and cannot approve. You approve in a terminal, outside any agent's reach. For agents in other worktrees or in the background, see [the next section](#several-worktrees-background-agents-and-your-own-sign-in-out-of-reach).
+5. Start the agent's sessions with one command in the repository: `cub agent run claude --agent bot` (or `cub agent run codex --agent bot`; omit `--agent` in an adopted folder to auto-discover its bound profile). Under the hood this unsets any inherited `CUB_CONFIG`/`CUB_CONTEXT` and launches `claude --settings ~/.confighub-agent-bot/claude-settings.json`. Every session started this way runs `cub` as the agent: in one, `cub context get` shows the agent's service account, not your account. It can propose, and cannot approve. You approve in the **ConfigHub Web GUI** (`hub.confighub.com` / `cub server local open`) or your own terminal, outside any agent's reach. For agents in other worktrees or in the background, see [the next section](#several-worktrees-background-agents-and-your-own-sign-in-out-of-reach).
 
 6. The agent proposes a change. It edits the file, as it always would, then proposes it. The proposal sets the changed values in the base, with the reason, and asks for them to reach the live copy; they wait for you. To try it by hand, as the agent:
 
@@ -158,13 +158,13 @@ The same settings in a file outside the repository work in any worktree. `cub ag
 
 For a shared hub on confighub.com, also add its address to `allowedDomains`.
 
-Start every agent session with this file, in whichever worktree:
+Start every agent session with one command, in whichever worktree:
 
 ```bash
-env -u CUB_CONFIG -u CUB_CONTEXT claude --settings ~/.confighub-agent-bot/claude-settings.json
+cub agent run claude --agent bot        # or: cub agent run codex --agent bot
 ```
 
-A `CUB_CONFIG` or `CUB_CONTEXT` set in your shell wins over the file's, so `env -u` leaves them out. If your configuration does reach the agent's session, the sandbox refuses it and the agent stops. In the app's own folder, the Claude plugin gives a new session the agent's settings even when your shell sets `CUB_CONFIG`.
+*(Under the hood, `cub agent run` strips inherited `CUB_CONFIG`/`CUB_CONTEXT` and runs `claude --settings ~/.confighub-agent-bot/claude-settings.json` or `~/.confighub-agent-bot/run-codex`; pass `--dry-run` to inspect the exact command.)* If your owner configuration ever reached the agent's session, the sandbox refuses it and the agent stops. In the app's own folder, the Claude plugin gives a new session the agent's settings even when your shell sets `CUB_CONFIG`.
 
 Started this way, from a folder of its own or from a new worktree, and in auto mode too, the agent runs as its service account. Reading your configuration fails ("Operation not permitted"). The agent proposes with a change order, and its own approval is refused.
 
