@@ -1,6 +1,6 @@
 # Agent Config Intent Record & Interop Spec (v1)
 
-This page defines the open, MIT-licensed file, JSON, attestation, and terminal-signal formats shipped by `confighub-plugin` (`v0.99.54+`). Any coding-agent harness, sandbox, terminal multiplexer, or CI check can read, verify, or emit these formats with zero ConfigHub server and zero proprietary SDK.
+This page defines the open, MIT-licensed file, JSON, attestation, and terminal-signal formats shipped by `confighub-plugin` (`v0.99.55+`). Any coding-agent harness, sandbox, terminal multiplexer, or CI check can read, verify, or emit these formats with zero ConfigHub server and zero proprietary SDK.
 
 ## 1. On-disk session journal (`entries.jsonl` / `.cub-mini/changes/<session>.record`)
 
@@ -129,7 +129,7 @@ Starting in `v0.99.53`, whenever a `PreToolUse` hook denies an edit or productio
 
 Any terminal or multiplexer implementing OSC 7501 (Superlogical Rex, Ghostty / `libghostty`, Kitty, Zellij) consumes these signals out of the box — see [Rex + OSC 7501](rex.md).
 
-## 5. Three-layer attribution & automatic return address (`v0.99.54+`)
+## 5. Three-layer attribution & automatic return address (`v0.99.55+`)
 
 When an operator sees a change in the ConfigHub Web GUI (`hub.confighub.com` or `cub server local open`) or `cub audit get`, answering *who*, *why*, and *where to resume* requires three distinct layers:
 

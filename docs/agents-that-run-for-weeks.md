@@ -27,13 +27,13 @@ cub agent require-approval COMPONENT --variant live --agent bot
 
 With that key, the agent may change the base, ask for a change with a change order, and read the copy that runs. It cannot approve, promote, or write the copy that runs. Its changes are recorded as revisions made by it, not by you. A session that the agent signs in with its key lasts up to 24 hours.
 
-The command also writes the Claude Code settings that start the agent's sessions on that key, with your own sign-in kept out of their reach. Start each agent session with:
+The command also writes the Claude Code settings and Codex launcher that start the agent's sessions on that key, with your own sign-in kept out of their reach. Start each agent session with one command:
 
 ```
-env -u CUB_CONFIG -u CUB_CONTEXT claude --settings ~/.confighub-agent-bot/claude-settings.json
+cub agent run claude --agent bot        # or: cub agent run codex --agent bot
 ```
 
-A `CUB_CONFIG` or `CUB_CONTEXT` set in your shell would win over the file's, which is why `env -u` removes them. If one does reach the agent, the sandbox still refuses it your configuration, and the agent can't use your sign-in. In the app's own folder, the Claude plugin gives a new session the agent's settings even when your shell sets `CUB_CONFIG`.
+`cub agent run` clears any inherited `CUB_CONFIG` or `CUB_CONTEXT` from your shell before launching `claude --settings ~/.confighub-agent-bot/claude-settings.json` (pass `--dry-run` to inspect). If an owner config ever reached the agent, the sandbox still refuses it, and the agent can't use your sign-in. In the app's own folder, the Claude plugin gives a new session the agent's settings even when your shell sets `CUB_CONFIG`.
 
 On a shared hub on confighub.com, the same steps with `cub` alone are in [approvals](approvals.md).
 
