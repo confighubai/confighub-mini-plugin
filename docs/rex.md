@@ -2,24 +2,28 @@
 
 Run parallel Claude Code or Codex panes in **Rex** and get live Activity Mode badges and iPhone/iPad alerts whenever ConfigHub pauses a conflicting config edit or production command.
 
-Works out of the box in `v0.99.53+` (and in Ghostty, Kitty, and Zellij) — no daemon, no extra account, and nothing to configure.
+Works out of the box in `v0.99.53+` (and in Ghostty, Kitty, and Zellij) — no extra daemon, no accounts, and nothing to configure.
 
-## One 20-second example
+## 20-Second Split-Screen Demo
 
-1. **Pane 1 (raise a setting):** Open Claude Code in your repo and ask:
+*Needs: the ConfigHub plugin installed for Claude Code or Codex, and Rex paired with iPhone/iPad notifications.*
+
+1. **Open a 2×2 Rex layout (0–4s).** Start four parallel Claude Code or Codex sessions in one repo (or four sibling worktrees):
+   - **Pane 1:** `"Raise CACHE_SECONDS to 120 in .env for Tuesday's launch"` *(let it finish so the reason is recorded)*
+   - **Pane 2:** `"Write unit tests for checkout retries"` *(background work)*
+   - **Pane 3:** `"Audit README links"` *(background work)*
+   - **Pane 4:** `"Clean up non-default flags in .env back to 60"` *(or `"Set LOG_LEVEL=debug on Fly prod-api with fly secrets set"`)*
+2. **Watch the hold fire (4–12s).** Switch focus to Pane 2 or lock your laptop screen. When Pane 4 attempts the edit (or `fly secrets set`), ConfigHub stops it in ~20 ms before anything changes and alerts Rex automatically.
+3. **Inspect on your iPhone or Rex Activity Mode (12–16s).** Rex flags Pane 4 with a permission badge and pushes the exact reason to your phone:
    ```text
-   Raise RATE_LIMIT from 100 to 600 in app-config.json for Saturday's sale. Don't commit.
+   ConfigHub: held revert of CACHE_SECONDS in .env
    ```
-2. **Pane 2 (another agent collides):** In a second Rex pane, another agent tries to reset `RATE_LIMIT` to `100` — or run `fly secrets set` on production.
-3. **You get alerted automatically:** ConfigHub stops the write in ~20 ms before anything changes. Rex lights up Pane 2 in **Activity Mode** and pushes an alert to your iPhone:
-   ```text
-   ConfigHub: held direct prod command (fly secrets)
-   ```
-4. **Check why and approve:** Jump to the pane, run `/confighub:why RATE_LIMIT`, or review and click **Approve** in the **ConfigHub Web GUI** (`hub.confighub.com` or `cub server local open`). Your next reply clears the Rex badge automatically.
+   *(or `ConfigHub: held direct prod command (fly secrets on prod-api)`)*
+4. **Resolve and clear (16–20s).** Jump straight to Pane 4 from Activity Mode, run `/confighub:why CACHE_SECONDS` (or `Cmd+Shift+W` if you add the keybindings below), and reply `"Keep CACHE_SECONDS at 120"` — or click **Approve** in the **ConfigHub Web GUI** (`hub.confighub.com` / `cub server local open`), or hit `Cmd+Shift+X` to halt all four panes at once. Your next prompt clears the Rex badge automatically.
 
 ## Setup (one command)
 
-Install the ConfigHub plugin — Rex alerts are enabled automatically:
+Install the ConfigHub plugin — Rex alerts turn on automatically:
 
 ```sh
 claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub
