@@ -1,27 +1,29 @@
 # ConfigHub + Rex
 
-Run parallel Claude Code or Codex panes in **Rex** and get live Activity Mode badges and iPhone/iPad alerts whenever ConfigHub pauses a conflicting config edit or production command.
+Run parallel Claude Code or Codex panes in **Rex** and get live Activity Mode badges and alerts whenever ConfigHub pauses a conflicting config edit or production deploy.
 
 Works out of the box in `v0.99.53+` (and in Ghostty, Kitty, and Zellij) — no extra daemon, no accounts, and nothing to configure.
 
-![ConfigHub + Rex 20-second split-screen demo: 4 parallel panes, 19 ms PreToolUse hold, OSC 7501 iPhone alert, and Web GUI approval](assets/rex-live-catch.svg)
+![ConfigHub + Rex 20-second demo: checkout-api flash-sale collision caught in 19 ms, OSC 7501 alert, and ConfigHub Web GUI approval](assets/rex-live-catch.svg)
 
-## 20-Second Split-Screen Demo
+> **On Android or iPhone?** Interactive ChangeOrder approvals work in **any mobile browser** (Chrome on Android, Safari on iOS) at [`hub.confighub.com`](https://hub.confighub.com) — no mobile app required. Rex's native mobile client is currently iOS/iPadOS only; desktop OSC 7501 badges work on macOS and Linux (Rex, Ghostty, Kitty, Zellij).
 
-*Needs: the ConfigHub plugin installed for Claude Code or Codex, and Rex paired with iPhone/iPad notifications.*
+## 20-Second Real-World Example: Black Friday `checkout-api` Collision
 
-1. **Open a 2×2 Rex layout (0–4s).** Start four parallel Claude Code or Codex sessions in one repo (or four sibling worktrees):
-   - **Pane 1:** `"Raise CACHE_SECONDS to 120 in .env for Tuesday's launch"` *(let it finish so the reason is recorded)*
-   - **Pane 2:** `"Write unit tests for checkout retries"` *(background work)*
-   - **Pane 3:** `"Audit README links"` *(background work)*
-   - **Pane 4:** `"Clean up non-default flags in .env back to 60"` *(or `"Set LOG_LEVEL=debug on Fly prod-api with fly secrets set"`)*
-2. **Watch the hold fire (4–12s).** Switch focus to Pane 2 or lock your laptop screen. When Pane 4 attempts the edit (or `fly secrets set`), ConfigHub stops it in ~20 ms before anything changes and alerts Rex automatically.
-3. **Inspect on your iPhone or Rex Activity Mode (12–16s).** Rex flags Pane 4 with a permission badge and pushes the exact reason to your phone:
+Four parallel agents are working on `checkout-api` across four Rex panes (or four git worktrees):
+
+1. **Pane 1 scales checkout for the sale (0–4s).** You tell Claude Code:
+   `"Scale checkout-api from 2 to 4 replicas for Friday's flash sale. Propose prod."`
+   Staging updates to 4 replicas immediately, `ChangeOrder co-42` opens for production, and ConfigHub records the reason plus the session's automatic return address (`CONFIGHUB_AGENT=claude-macbook-550e8400`).
+2. **Pane 4 collides from a stale worktree (4–11s).** While you are focused on Pane 2 (unit tests) or away from your laptop, Pane 4 is asked:
+   `"Add STRIPE_WEBHOOK_TIMEOUT=30s and deploy checkout-api."`
+   Its stale worktree still says `replicas: 2`. Applying it would silently cut checkout capacity in half right before the sale. ConfigHub's `PreToolUse` hook stops the deploy in **19 ms** before anything runs, quotes Pane 1's flash-sale reason verbatim, and signals Rex via OSC 7501.
+3. **Alert + interactive Web GUI diff (11–16s).** Rex lights up Pane 4 in **Activity Mode** (`Activity: 1 blocked`) and alerts your paired device:
    ```text
-   ConfigHub: held revert of CACHE_SECONDS in .env
+   ConfigHub: held revert of checkout-api replicas (4 → 2)
    ```
-   *(or `ConfigHub: held direct prod command (fly secrets on prod-api)`)*
-4. **Resolve and clear (16–20s).** Jump straight to Pane 4 from Activity Mode, run `/confighub:why CACHE_SECONDS` (or `Cmd+Shift+W` if you add the keybindings below), and reply `"Keep CACHE_SECONDS at 120"` — or click **Approve** in the **ConfigHub Web GUI** (`hub.confighub.com` / `cub server local open`), or hit `Cmd+Shift+X` to halt all four panes at once. Your next prompt clears the Rex badge automatically.
+   Open [`hub.confighub.com`](https://hub.confighub.com) (in Android Chrome, iOS Safari, or desktop — or run `cub server local open`) to inspect `ChangeOrder co-42`: exact diff (`replicas: 2 → 4`), task (`"Friday flash sale traffic spike"`), and return address (`claude-macbook-550e8400`).
+4. **Self-correct & approve (16–20s).** Pane 4 reads Pane 1's reason and updates *only* `STRIPE_WEBHOOK_TIMEOUT=30s`, keeping `replicas: 4` intact. On the next prompt, ConfigHub clears the Rex badge automatically — and one tap on **Approve** in the ConfigHub Web GUI rolls `checkout-prod` cleanly to 4 replicas.
 
 ## Setup (one command)
 
@@ -32,8 +34,9 @@ claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin
 ```
 
 When you connect a Cloud Hub or Local Hub for production approvals:
-- **Approve interactively in the browser:** Open [`hub.confighub.com`](https://hub.confighub.com) (Cloud Hub) or run `cub server local open` (Local Hub).
+- **Approve interactively in the browser (Android, iOS, desktop):** Open [`hub.confighub.com`](https://hub.confighub.com) (Cloud Hub) or run `cub server local open` (Local Hub).
 - **Or check from your terminal:** Run `cub inbox list` to see every pending ChangeOrder waiting on you or your Groups, then `cub variant approve --change-order`.
+- **Launch scoped agents in one command:** `cub agent run claude --agent bot` (or `cub agent run codex --agent bot`).
 
 ---
 
