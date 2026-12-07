@@ -33,7 +33,7 @@ A **hub** is a ConfigHub server and PostgreSQL database that stores your apps' s
 
 - **Verification & source:** The Local Hub is installed exclusively from official [`confighub/cub-server`](https://github.com/confighub/cub-server) (`cub plugin install server && cub server local up`; [current release](install-mini.md#the-current-release)). The MIT Zero-Hub plugin (`confighubai/confighub-mini-plugin`) ships prebuilt client binaries verified against `SHA256SUMS` before unpacking and never redistributes the server binary.
 - **macOS note:** macOS binaries are currently not Apple-notarized (downloaded via `curl`, they run without Gatekeeper prompts).
-- **Upgrades (Local Hub):** Run `cub plugin upgrade server && cub server local up --upgrade` to migrate an existing Local Hub's PostgreSQL schema in place, preserving all Spaces, Units, revisions, waiting orders, and attestations.
+- **Upgrades (Local Hub):** Run `cub plugin install server && cub server local up --upgrade` to migrate an existing Local Hub's PostgreSQL schema in place, preserving all Spaces, Units, revisions, waiting orders, and attestations.
 - **Backups and exit:** Export any app back to plain files with `cub local copy APP --variant live --to-dir DIR`, or hand a GitOps app back to Git with `cub repo back-to-git APP --variant live --repo DIR` without restarting pods.
 
 ## Stopping and removing a local hub
