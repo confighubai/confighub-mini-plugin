@@ -18,7 +18,7 @@ You need: an unpacked confighub mini package ([installing the local hub](../../d
 | Put production behind approval | `cub agent require-approval api --variant live --agent bot` | Your agent can run the same command. |
 | Propose the change | Edit `api/api.yaml`, then `cub repo upload api --change-desc "<why>"` on the agent's key (step 7) | "Our api's production manifest is in ./api/api.yaml. Scale the api to 4 replicas for Friday's sale. Production must not change until I approve it." |
 | The agent tries to approve | `cub variant approve --change-order ORDER --yes --note "Priya said yes on Slack"` on the agent's key is refused (step 8) | Your agent can run the same command. |
-| Approve production | `cub changeorder list`, then `cub variant approve --change-order ORDER --yes --note "Checked: four is right for the sale"` | You approve it yourself. |
+| Approve production | Open the **ConfigHub Web GUI** (`hub.confighub.com` or `cub server local open`) to approve interactively, or run `cub inbox list` / `cub changeorder list` then `cub variant approve --change-order ORDER --yes --note "Checked: four is right for the sale"` | You approve it yourself (in the Web GUI or your terminal). |
 
 The agent can propose and cannot approve, and production takes the change only with your yes and your note.
 
@@ -122,7 +122,7 @@ An unpacked confighub mini package, 0.11.1-mini.2 or later ([installing the loca
    cub mini: ConfigHub did not take your approval: only a person named as an approver for production can approve this change, and bot is not one. Nothing was changed
    ```
 
-9. Back as yourself, see what waits for you, and approve it with a note that says why. `approve` shows the change and asks first; `--yes` answers for you:
+9. Back as yourself, see what waits for you, and approve it with a note that says why. You can review the diff and click **Approve** interactively in the **ConfigHub Web GUI** (`hub.confighub.com` for Cloud Hub, or `cub server local open` for Local Hub), list everything waiting on you with `cub inbox list`, or approve from your terminal below (`approve` shows the change and asks first; `--yes` answers for you):
 
    <!-- run: approve -->
    ```sh
