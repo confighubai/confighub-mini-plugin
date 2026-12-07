@@ -15,7 +15,7 @@ You need: an unpacked confighub mini package (from the [releases page](https://g
 
 | | By hand | Ask your agent |
 |---|---|---|
-| See what waits for you | `cub changeorder list` | Your agent can run the same command. |
+| See what waits for you | `cub inbox list` (or `cub changeorder list`, or interactively in the **ConfigHub Web GUI** via `hub.confighub.com` / `cub server local open`) | Your agent can list pending orders; only you can approve or reject. |
 | Refuse it with a reason | `cub variant approve --change-order api-live --reject --note "120 s hides the slow model; fix the model first"` | You refuse it yourself. |
 | The agent proposes again | `cub --context bot mini upload api --component api --change-desc "Raise the timeout to 180 s for the large model"` | "The large model still times out. Raise TIMEOUT_SECONDS to 180 for production." |
 | Ask for a key for a VM | `cub secret pull-key vm api --variant live` | Your agent can run the same command. |
