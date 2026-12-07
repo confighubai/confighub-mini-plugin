@@ -52,7 +52,7 @@ A value one copy keeps as its own, such as production's database address, is nev
     }
   }
   ```
-  (Remove `"env"` for solo defaults, or set `"CUB_MINI_EARLIER_SESSIONS": "lazy"`; security teams can pin a specific release tag—e.g. `"ref": "v0.99.53"` or an internal mirror pinned to `v0.99.53`—matching [`docs/security.md`](docs/security.md#team-rollout-pinning-versions-and-enforcing-off-switches). If Claude Code shows the plugin enabled-but-not-installed on first open, the teammate runs `claude plugin install confighub@confighub --scope project` once.) Paste the **Approval Card** below into the PR description so merging the PR is the human's approval:
+  (Remove `"env"` for solo defaults, or set `"CUB_MINI_EARLIER_SESSIONS": "lazy"`; security teams can pin a specific release tag—e.g. `"ref": "v0.99.54"` or an internal mirror pinned to `v0.99.54`—matching [`docs/security.md`](docs/security.md#team-rollout-pinning-versions-and-enforcing-off-switches). If Claude Code shows the plugin enabled-but-not-installed on first open, the teammate runs `claude plugin install confighub@confighub --scope project` once.) Paste the **Approval Card** below into the PR description so merging the PR is the human's approval:
   ```text
   ConfigHub plugin install summary (project-scoped):
   - Installs: confighub@confighub (MIT open-source plugin, ~7 MB gzipped per platform, SHA256SUMS fail-closed; hook wrappers fail open so a bad binary never locks out the editor)
