@@ -2,7 +2,7 @@
 
 This page lists where the Claude plugin and the local hub do no more than a careful team could do without them, and what has not been shown to work. Read it before you decide whether to use them.
 
-The **plugin** runs in your Claude Code or Codex sessions and keeps a **record** of each value an agent changes, with the request and the reason. **ConfigHub** is a server that holds your configuration and keeps each change to it. A **hub** is one running ConfigHub, and **the Local Hub** comes exclusively from official **`confighub/cub-server`** (`cub plugin install confighub/cub-server && cub server local up`, Apple Silicon Macs only, OSS, loopback `127.0.0.1`, `~/.confighub/local`, ~125 MB download / ~490 MB on disk after first start; Linux and Intel Mac users use **Cloud Hub** via `cub auth login` or a local `kind` cluster).
+The **plugin** runs in your Claude Code or Codex sessions and keeps a **record** of each value an agent changes, with the request and the reason. **ConfigHub** is a server that holds your configuration and keeps each change to it. A **hub** is one running ConfigHub, and **the Local Hub** comes exclusively from official **`confighub/cub-server`** (`cub plugin install server && cub server local up`, Apple Silicon Macs only, OSS, loopback `127.0.0.1`, `~/.confighub/local`, ~125 MB download / ~490 MB on disk after first start; Linux and Intel Mac users use **Cloud Hub** via `cub auth login` or a local `kind` cluster).
 
 ## Limits
 

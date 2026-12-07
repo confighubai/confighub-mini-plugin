@@ -18,6 +18,13 @@ Clear on the next user prompt:
 
 Messages are single-line, credential-scrubbed, and capped at 120 characters (for example: `ConfigHub: held revert of CACHE_SECONDS in .env` or `ConfigHub: held direct prod command (fly secrets on prod-api)`).
 
+## Reviewing & Approving Pending ChangeOrders
+
+When an agent proposes a production change to a Cloud Hub or Local Hub, you have two ways to review the exact diff, reason, and origin—and approve or reject:
+
+- **Interactive Web GUI (desktop or phone):** Open [`hub.confighub.com`](https://hub.confighub.com) (Cloud Hub) or run `cub server local open` (Local Hub) to review diffs and approve interactively in the ConfigHub web UI.
+- **Terminal / Rex (`cub` v0.11.33+):** Run `cub inbox list` to list every ChangeOrder and ChangeSet waiting on you or your Groups (longest wait first), or bind `cub changeorder list` and `cub variant approve --change-order` directly in Rex below.
+
 ## `~/.config/rex/init.lua`
 
 Bind ChangeOrder triage, setting history (`why` / `changes`), and the cross-pane halt switch directly in Rex using `rex.ui.pick`:
@@ -48,11 +55,14 @@ local function pick_changeorder()
       items = {
         { label = "Approve  (cub variant approve --change-order " .. ref .. ")", value = "approve" },
         { label = "Reject   (cub variant approve --change-order " .. ref .. " --reject)", value = "reject" },
+        { label = "Open Local Hub Web GUI  (cub server local open)", value = "gui" },
       },
     }, function(act)
       if not act then return end
       if act.value == "approve" then
         run_in_pane("cub variant approve --change-order " .. ref)
+      elseif act.value == "gui" then
+        run_in_pane("cub server local open")
       else
         run_in_pane('cub variant approve --change-order ' .. ref .. ' --reject --note "Rejected in Rex"')
       end

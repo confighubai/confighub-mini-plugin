@@ -63,7 +63,7 @@ Start with two Rails folders (`shop` and `cart`) with a `Gemfile`, `bin/rails`, 
 In a fresh terminal, install and start the Local Hub via official `confighub/cub-server` (Apple Silicon Mac) or sign in to a Cloud Hub (`cub auth login`):
 
 ```sh
-cub plugin install confighub/cub-server
+cub plugin install server
 cub server local up
 ```
 

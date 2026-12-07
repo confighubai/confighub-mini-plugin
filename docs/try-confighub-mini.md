@@ -6,7 +6,7 @@ The words on this page are explained in [the glossary](README.md#words).
 
 ## Install it
 
-In a terminal (Apple Silicon Mac), run `cub plugin install confighub/cub-server && cub server local up` (or `cub local start`), or follow [the install steps](install-mini.md) up to and including `cub space list`. In Claude Code, `/confighub:staging`, typed in an app's folder, starts the Local Hub too and gives that app a staging and a production copy of its settings. On Linux or Intel Mac, sign in to a **Cloud Hub** with `cub auth login` or deploy into a local `kind` cluster with `cub server install -i`.
+In a terminal (Apple Silicon Mac), run `cub plugin install server && cub server local up` (or `cub local start`), or follow [the install steps](install-mini.md) up to and including `cub space list`. In Claude Code, `/confighub:staging`, typed in an app's folder, starts the Local Hub too and gives that app a staging and a production copy of its settings. On Linux or Intel Mac, sign in to a **Cloud Hub** with `cub auth login` or deploy into a local `kind` cluster with `cub server install -i`.
 
 ## Try one story
 
