@@ -1,23 +1,36 @@
-# ConfigHub + Rex
+# ConfigHub + Rex: 3 Demos Covering All 7 Handoff Steps
 
-Run parallel Claude Code or Codex panes in **Rex** — when one agent tries to undo another's config, ConfigHub stops it in ~20 ms, flags the pane, and lets you approve production from your phone or desktop.
+Run parallel Claude Code, Codex CLI, or Google Antigravity panes in **Rex** — starting with **Plugin (Zero Hub mode)** (no hub, no sign-in, no `cub` install) and stepping up seamlessly to full **ConfigHub Cloud Hub** for teams and remote agents.
 
-![ConfigHub + Rex 20-second demo: checkout-api flash-sale collision caught in 19 ms, OSC 7501 alert, and ConfigHub Web GUI approval](assets/rex-live-catch.svg)
+Live playable videos + timing diagrams for all three demos: **https://confighub.github.io/helm-expt/ai-agents/docs/rex.html** · Full 7-step table: [Cross-Agent Context Handoff Scorecard](context-handoff-scorecard.md).
 
-## What happens (20 seconds)
+## Demo 1 — Same Branch, Zero Git Conflict *(Plugin — Zero Hub mode · Steps 1, 3, 4, 5)*
 
-1. **Pane 1** scales `checkout-api` from `2 → 4` replicas for Friday's flash sale and opens prod `ChangeOrder co-42`.
-2. **Pane 4** adds `STRIPE_WEBHOOK_TIMEOUT=30s` from a stale worktree (`replicas: 2`) — blocked in **19 ms** before anything deploys.
-3. **Rex** flags Pane 4 (`Activity: 1 blocked`) and alerts your phone; **ConfigHub Web GUI** shows the exact `2 → 4` diff.
-4. **Pane 4** keeps `replicas: 4` and updates only the timeout; one tap approves prod.
+1. **Step 1 (Zero context bloat):** Pane 2 edits `checkout/retry_test.go` — the ConfigHub hook stays 100% silent (0 extra tokens, no `HANDOFF.md` loaded).
+2. **Step 3 (Intent & rejected choices):** Pane 1 tests `RATE_LIMIT=1000` in `.gitignore`d `.env` (hits upstream 429) and chooses `600`. Later, Codex on the **same branch** tries resetting `.env` back to `100` — blocked in **19 ms**, quoting both why `600` was chosen and why `1000` was rejected.
+3. **Step 4 (Deterministic cross-harness rules):** The same Go `PreToolUse` hook blocks `fly secrets set ... -a checkout-prod` and emits **OSC 7501** to Rex.
+4. **Step 5 (No wrapper lock-in):** Native Claude Code, Codex CLI, and Antigravity inside Rex — one 7 MB MIT binary underneath all three.
 
-## Install (one command)
+## Demo 2 — Mid-Flight Quota Rollover *(Plugin — Zero Hub mode → Cloud Hub · Steps 2, 4, 5)*
+
+1. **Step 2 (Zero `handoff.md` decay):** Claude sets `DB_HOST=localhost:5432` & `RATE_LIMIT=600` (exact verbatim prompt saved in 18 ms), then hits quota mid-flight with no commit and no handoff file.
+2. **Steps 2 & 4:** Codex opens cold on the **same folder** and tries resetting `.env` — blocked in **19 ms** (`HELD · OSC 7501`) with Claude's verbatim quote, then updates only `STRIPE_TIMEOUT=30s`.
+3. **Step 5:** Antigravity stays synced on the same 7 MB binary and `~/.confighub/agent-changes` ledger.
+4. **One-step upgrade:** When ready for prod, `confighub repo adopt && cub local push` installs real `cub` + `server` plugin, auto-carries Claude's "why", and opens `ChangeOrder co-43` in `hub.confighub.com`.
+
+## Demo 3 — Concurrent Releases, Team Sharing & Remote Agents *(Full ConfigHub Cloud Hub · Steps 6 & 7)*
+
+1. **Step 6 (`ChangeSet` sequentializing & `403` RBAC):** Your Mac opens `ChangeSet cs-18` raising `replicas: 2 → 4` + `memory: 1Gi`. A remote CI sandbox tries an incompatible `512Mi` tweak (zero Git conflict — different field!) and tries self-approving prod — Cloud Hub holds it behind `cs-18` and returns **`HTTP 403 Forbidden`** (`ServiceAccount` `proposer != approver`).
+2. **Step 7 (Local-to-cloud seam):** Bob on another laptop runs `cub unit blame checkout-api` and immediately sees live state, `cs-18`, and your `"Friday sale"` reason without accessing your laptop disk or pasting `.env` in Slack.
+3. **One-tap Web GUI approval:** Alice approves `ChangeOrder co-44` on phone or desktop — shipping Release v16 cleanly across all three machines.
+
+## Install Plugin (Zero Hub mode) — one command
 
 ```sh
 claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub
 ```
 
-Works automatically in Rex, Ghostty, Kitty, and Zellij (`v0.99.53+`) — zero extra setup, zero servers required locally.
+Works automatically in Rex, Ghostty, Kitty, and Zellij (`v0.99.56`) — zero extra setup, zero servers required locally.
 
 ---
 
@@ -26,11 +39,12 @@ Works automatically in Rex, Ghostty, Kitty, and Zellij (`v0.99.53+`) — zero ex
 ### Mobile approvals (Android Chrome / iPhone) & Hub commands
 
 <details>
-<summary>Show Android/iOS browser approvals, terminal inbox, and scoped launcher</summary>
+<summary>Show Android/iOS browser approvals, terminal inbox, scoped launcher, and cub local push</summary>
 
 - **Android & iPhone browser approvals:** Open [`hub.confighub.com`](https://hub.confighub.com) (or `cub server local open`) in Android Chrome, iOS Safari, or desktop — no mobile app required. Rex's own mobile companion app is currently iOS/iPadOS only.
 - **Terminal inbox:** Run `cub inbox list` to see pending ChangeOrders waiting on you or your Groups, then `cub variant approve --change-order`.
 - **One-command scoped agent launch:** `cub agent run claude --agent bot` (or `cub agent run codex --agent bot`).
+- **One-command Local → Cloud promotion:** `cub local push` copies your Local Hub apps to `hub.confighub.com` and links both hubs automatically.
 
 </details>
 
