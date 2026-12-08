@@ -1,36 +1,32 @@
-# Cross-Agent Context Handoff: What Plugin (Zero Hub mode) Solves — and Where the Hub Takes Over
+# Solving Cross-Agent Context Handoff: From Plugin (Zero Hub mode) to Full ConfigHub
 
-*Response to David Aronchick's December 2026 snapshot, [How Developers Share Context Across AI Coding Agents](https://gist.github.com/aronchick/f9faa98337b6af567d070fdafaf58e1f).*
+*Companion to David Aronchick's December 2026 snapshot, [How Developers Share Context Across AI Coding Agents](https://gist.github.com/aronchick/f9faa98337b6af567d070fdafaf58e1f).*
 
-## Bottom Line
+Please see below a table of how we solve David's challenges, in order of complexity — starting with just **Plugin (Zero Hub mode)** (no hub, no sign-in, no `cub` install) and stepping up seamlessly to full **ConfigHub** (Local Hub / Cloud Hub) when teams, remote agents, or production approval gates enter the picture.
 
-**Plugin (Zero Hub mode)** does **not** solve all seven cross-agent failure modes — and that boundary is intentional.
-
-- **Code** belongs in Git (source, PRs, ADRs, research logs).
-- **Single-machine config & runtime handoffs** (Claude Code → Codex CLI → Google Antigravity, quota rollovers, parallel worktrees) are solved out of the box by **Plugin (Zero Hub mode)** with zero servers, zero accounts, and no `cub` install.
-- **Team sharing, remote/hosted agents, and server-enforced production gates** are the exact point where **Plugin (Zero Hub mode)** upgrades cleanly into **Local Hub** (`cub-server local`) or **Cloud Hub** (`hub.confighub.com`).
+*Scope note: Git stays the home for source code, PRs, and architecture docs. ConfigHub handles configuration, runtime state, operational intent, and deployment boundaries.*
 
 ---
 
-## Honest Scorecard Against the 7 Observed Failure Modes
+## How Each Challenge Is Solved (Simplest → Full ConfigHub)
 
-| # | Failure Mode (from the Dec 2026 snapshot) | Plugin (Zero Hub mode) | When Local / Cloud Hub Takes Over |
+| Complexity | Challenge (from David's Dec 2026 snapshot) | Solved Starting At | How We Solve It |
 |---|---|---|---|
-| **1** | **Telephone-game (`handover.md`) decay** — chained prose summaries distort context across sessions | **Solved (for config).** Records exact key/value diffs plus the original verbatim human prompt (`asked`, `chose`, `weighed`) in `~/.confighub/agent-changes` — never rewritten prose summaries. | Stores every change as an immutable `Revision` with `ChangeDescription` across environments and machines. |
-| **2** | **Stale notes, team limits, & memory noise** — auto-memory tools (`mem0`, static Obsidian vaults) bloat or fail across teams | **Half solved.** Eliminates staleness and noise locally (records only actual config changes on disk, never full chat dumps). **Cannot share live state across teammates** from one laptop's disk. | **Required for teams.** Cloud Hub shares config and rationale across every engineer, enforces human-gated promotion (`ChangeOrder`), and keeps live state in sync. |
-| **3** | **Silent cross-harness rule drift** — `AGENTS.md` + symlinks are still ignored differently by Claude, Codex, and Antigravity | **Solved (for config).** Enforced deterministically in Go `PreToolUse` hooks (~20 ms) rather than prose instructions. One 7 MB binary sits underneath Claude Code, Codex CLI, and Antigravity. | **Required for cryptographic auth.** Hub enforces `proposer != approver` server-side via `ServiceAccount` (`403` on agent self-approval) plus org-wide guardrails (`Triggers`). |
-| **4** | **Context bloat & prompt-cache waste** — loading large handoff files burns tokens and breaks prompt caches | **Solved.** Zero upfront prompt bloat — hooks stay silent until an agent actually touches a conflicting config file or key, then inject only the specific prior reason. | Same selective lookup via `cub unit blame`, `cub unit path`, and scoped hooks (no bulk YAML dumps). |
-| **5** | **The local-to-cloud seam** — local CLI agents can share disk, while hosted agents (Grok, CI, remote sandboxes) cannot | **Not solved.** Plugin (Zero Hub mode) lives strictly on local disk (`~/.confighub/agent-changes` and sibling worktrees). Remote agents and teammates cannot read your laptop filesystem. | **Primary upgrade trigger.** `confighub repo adopt` auto-carries local history into a Hub, and `cub local push` promotes it to `hub.confighub.com` so local and remote agents share one live control plane. |
-| **6** | **Code-only amnesia on intent & experiments** — raw code shows *what* shipped, not *why* or what was tried | **Solved (for config).** Preserves why each setting changed, rejected alternatives (`chose`/`weighed`), and failed host/MCP commands. *(General code ADRs and ML research notebooks still belong in Git.)* | Binds operational rationale directly to the live `Space`, `Unit`, and `ChangeOrder` it governs from dev through staging to production. |
-| **7** | **Wrapper obsolescence ("harness squeeze")** — standalone multi-agent GUIs lose ground as first-party harnesses improve | **Solved.** Does not compete with Claude Code, Codex, or Antigravity as a meta-GUI. Runs invisibly underneath whichever first-party harness wins, backed by an open MIT JSONL + OSC 7501 spec. | Same architectural split: durable config system of record underneath any agent harness, terminal, or CI pipeline. |
+| **1. Zero setup** | **Context bloat & prompt-cache waste** — loading large handoff files burns tokens and breaks caches | **Plugin (Zero Hub mode)** | Zero upfront prompt bloat. Hooks stay completely silent until an agent touches a conflicting config file or key, then inject only the specific prior reason (~20 ms). |
+| **2. Zero setup** | **Telephone-game (`handover.md`) decay** — chained prose summaries distort context across sessions | **Plugin (Zero Hub mode)** | Records exact key/value diffs plus the original verbatim human prompt (`asked`, `chose`, `weighed`) in `~/.confighub/agent-changes` — never rewritten prose summaries. |
+| **3. Zero setup** | **Code-only amnesia on intent & experiments** — raw files show *what* changed, not *why* or what was tried | **Plugin (Zero Hub mode)** | Preserves why each setting exists, rejected alternatives (`chose`/`weighed`), and failed host/MCP commands right alongside the config change (and carries that history into `Units` and `ChangeOrders` on upgrade). |
+| **4. Zero setup** | **Silent cross-harness rule drift** — `AGENTS.md` is obeyed differently by Claude, Codex, and Antigravity | **Plugin (Zero Hub mode)** | Enforced deterministically in Go `PreToolUse` hooks (~20 ms) rather than prose instructions. One 7 MB MIT binary runs underneath Claude Code, Codex CLI, and Antigravity. |
+| **5. Zero setup** | **Wrapper obsolescence ("harness squeeze")** — standalone multi-agent GUIs get absorbed by first-party harnesses | **Plugin (Zero Hub mode)** | Never competes with Claude, Codex, or Antigravity as a meta-GUI. Sits invisibly underneath whichever harness wins, backed by an open MIT JSONL + OSC 7501 spec. |
+| **6. Team & prod** | **Stale notes, team limits, & production governance** — local vaults don't scale across teams or enforce who can ship | **Local Hub / Cloud Hub** | **Plugin (Zero Hub mode)** removes staleness and noise locally; upgrading to ConfigHub shares live config and rationale across the whole team, enforces server-side `proposer != approver` (`ServiceAccount` `403`), and puts production behind one-tap Web GUI `ChangeOrder` approvals. |
+| **7. Multi-machine & hosted** | **The local-to-cloud seam** — hosted agents (Grok, CI, remote sandboxes) and teammates can't read your laptop disk | **Cloud Hub** | `confighub repo adopt` auto-carries local config history into a Hub, and `cub local push` promotes it straight to `hub.confighub.com` so local CLI agents, remote sandboxes, and teammates share one live control plane. |
 
 ---
 
 ## The Takeaway
 
-1. **Start with zero friction in Plugin (Zero Hub mode):** One 7 MB MIT plugin handles single-laptop **Claude Code → Codex CLI → Antigravity** quota rollovers and parallel worktree conflicts in ~20 ms — with no `handoff.md`, no context bloat, deterministic enforcement across harnesses, and no `cub` or account required up front.
-2. **Upgrade only when you hit the honest local boundary:** The moment you hit failure mode **#2** (teammates + hard `ServiceAccount` production approval gates) or **#5** (remote/hosted agents across the local-to-cloud seam), the plugin prompts `Install ConfigHub open source tools? [y/N]`, installs real `cub` + `cub-server`, auto-carries your local config "why" during `cub repo adopt`, and promotes straight into `hub.confighub.com` via `cub local push`.
-3. **Keep code in Git:** Don't force architecture docs, refactoring notes, or research spreadsheets into a config tool. Git owns code; ConfigHub owns configuration, operational intent, and deployment boundaries.
+1. **Start immediately with Plugin (Zero Hub mode):** One 7 MB MIT plugin solves 5 of the 7 challenges on day one — handling single-laptop **Claude Code → Codex CLI → Antigravity** quota rollovers and parallel worktree conflicts in ~20 ms, with no `handoff.md`, no context bloat, and no `cub` or sign-in required.
+2. **Upgrade in one step when you need teams, remote agents, or hard prod gates:** When you hit challenges **#6** or **#7**, the plugin offers `Install ConfigHub open source tools? [y/N]`, installs real `cub` + `cub-server`, auto-carries your local config "why" during `cub repo adopt`, and promotes straight into `hub.confighub.com` via `cub local push`.
+3. **Keep code in Git:** Git owns source code and PRs; ConfigHub owns configuration, operational intent, and deployment boundaries.
 
 ---
 
