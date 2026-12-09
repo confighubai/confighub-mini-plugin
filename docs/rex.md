@@ -4,10 +4,10 @@ Run parallel Claude Code, Codex CLI, or Google Antigravity panes in **Rex** — 
 
 Live playable videos + timing diagrams for all three demos: **https://confighub.github.io/helm-expt/ai-agents/docs/rex.html** · Full 7-step table: [Cross-Agent Context Handoff Scorecard](context-handoff-scorecard.md).
 
-## Demo 1 — Same Branch, Zero Git Conflict *(Plugin — Zero Hub mode · Steps 1, 3, 4, 5)*
+## Demo 1 — Separate Worktrees, Zero Git Conflict *(Plugin — Zero Hub mode · Steps 1, 3, 4, 5)*
 
 1. **Step 1 (Zero context bloat):** Pane 2 edits `checkout/retry_test.go` — the ConfigHub hook stays 100% silent (0 extra tokens, no `HANDOFF.md` loaded).
-2. **Step 3 (Intent & rejected choices):** Pane 1 tests `RATE_LIMIT=1000` in `.gitignore`d `.env` (hits upstream 429) and chooses `600`. Later, Codex on the **same branch** tries resetting `.env` back to `100` — blocked in **19 ms**, quoting both why `600` was chosen and why `1000` was rejected.
+2. **Step 3 (Intent & rejected choices):** Pane 1 in `wt/flash-sale` tests `RATE_LIMIT=1000` in `.gitignore`d `.env` (hits upstream 429) and chooses `600`. Later, Codex in a separate worktree (`wt/billing-pr`) gets an innocent everyday prompt (*"Add `STRIPE_WEBHOOK_SECRET` for billing PR"*), rebuilds `.env` from `.env.example`, and tries writing `RATE_LIMIT=100` — blocked in **19 ms**, quoting both why `600` was chosen and why `1000` was rejected.
 3. **Step 4 (Deterministic cross-harness rules):** The same Go `PreToolUse` hook blocks `fly secrets set ... -a checkout-prod` and emits **OSC 7501** to Rex.
 4. **Step 5 (No wrapper lock-in):** Native Claude Code, Codex CLI, and Antigravity inside Rex — one 7 MB MIT binary underneath all three.
 
