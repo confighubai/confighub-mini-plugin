@@ -2,7 +2,7 @@
 
 **Stop coding agents from silently undoing each other's config.**
 
-Git tracks code. ConfigHub tracks configuration and why it changed — offline ~20 ms hooks for Claude Code, Codex CLI, and Google Antigravity (`v0.99.56`, MIT, ~7 MB, zero servers, zero accounts), scaling to a shared Cloud Hub or optional local hub when an agent proposes and you approve.
+Git tracks code. ConfigHub tracks configuration and why it changed — offline ~20 ms hooks for Claude Code, Codex CLI, and Google Antigravity (`v0.99.57`, MIT, ~7 MB, zero servers, zero accounts), scaling to a shared Cloud Hub or optional local hub when an agent proposes and you approve.
 
 ![ConfigHub + Rex: 4 parallel coding agents, 19 ms PreToolUse hold, OSC 7501 iPhone alert, and ConfigHub Web GUI approval](docs/assets/rex-live-catch.svg)
 
