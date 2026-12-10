@@ -1,0 +1,14 @@
+name: Configuration review
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: confighubai/confighub-mini-plugin/review@v0
+        # Silent on code-only PRs by default (comment-on-empty: "false")
