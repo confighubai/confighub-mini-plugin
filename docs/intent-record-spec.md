@@ -1,6 +1,6 @@
 # Agent Config Intent Record & Interop Spec (v1)
 
-This page defines the open, MIT-licensed file, JSON, attestation, and terminal-signal formats shipped by `confighub-plugin` (`v0.99.60+`). Any coding-agent harness, sandbox, terminal multiplexer, or CI check can read, verify, or emit these formats with zero ConfigHub server and zero proprietary SDK.
+This page defines the open, MIT-licensed file, JSON, attestation, and terminal-signal formats shipped by `confighub-plugin` (`v0.99.61+`). Any coding-agent harness, sandbox, terminal multiplexer, or CI check can read, verify, or emit these formats with zero ConfigHub server and zero proprietary SDK.
 
 ## 1. On-disk session journal (`entries.jsonl` / `.cub-mini/changes/<session>.record`)
 
@@ -129,7 +129,7 @@ Starting in `v0.99.53`, whenever a `PreToolUse` hook denies an edit or productio
 
 Any terminal or multiplexer implementing OSC 7501 (Superlogical Rex, Ghostty / `libghostty`, Kitty, Zellij) consumes these signals out of the box — see [Rex + OSC 7501](rex.md).
 
-## 5. Three-layer attribution & automatic return address (`v0.99.60+`)
+## 5. Three-layer attribution & automatic return address (`v0.99.61+`)
 
 When an operator sees a change in the ConfigHub Web GUI (`hub.confighub.com` or `cub server local open`) or `cub audit get`, answering *who*, *why*, and *where to resume* requires three distinct layers:
 
@@ -139,7 +139,7 @@ When an operator sees a change in the ConfigHub Web GUI (`hub.confighub.com` or 
 | **2. Task & Intent** | What human request or task caused the change? | `--change-desc`, `ChangeOrder`/`ChangeSet`, and local `asked` / `reason` / `chose` / `weighed` fields. |
 | **3. Return Address** | Which harness, machine, and session ran it? | `CONFIGHUB_AGENT` (`<harness>-<host>-<short-session-id>`) + `CONFIGHUB_SESSION_ID` (`<full-session-id>`) + cross-harness active-session marker. |
 
-Starting in `v0.99.60`, **all three coding-agent harnesses** (`claude`, `codex`, and `agy`) participate identically:
+Starting in `v0.99.61`, **all three coding-agent harnesses** (`claude`, `codex`, and `agy`) participate identically:
 - **Claude Code:** `SessionStart` writes `CONFIGHUB_AGENT=claude-<host>-<short-id>` and `CONFIGHUB_SESSION_ID` into `$CLAUDE_ENV_FILE` automatically (when not already set by the user), using Go's `os.Hostname()` so macOS sessions work even when shell `$HOSTNAME` is unset.
 - **Claude Code, Codex CLI, and Google Antigravity (`agy`):** `SessionStart`, `UserPromptSubmit`, and `PreToolUse` atomically write a fresh `0600` active-session marker at `$CUB_CONFIG/active-session/<project-key>.json` (default `$HOME/.confighub/active-session/<project-key>.json`, 15 s freshness TTL) containing `{agent, harness, host, session_id, cwd, explicit, updated_at}`. An explicit `CONFIGHUB_AGENT` environment variable always wins (`"explicit": true`).
 - **Read-only inspection (`cub agent status [--dir DIR] [--json]`):** Prints the resolved agent ID and source, `session_id`, project mode (`Zero Hub mode` or adopted app), scoped profile, ledger path, and marker path with zero network access and zero mutations.
