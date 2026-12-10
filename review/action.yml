@@ -15,6 +15,10 @@ inputs:
     description: Post the review as a comment on the pull request, updated in place on each run.
     required: false
     default: "true"
+  comment-on-empty:
+    description: Post a comment even when a pull request changes no configuration files (default false — stay silent on code-only PRs).
+    required: false
+    default: "false"
   github-token:
     description: A token that may comment on pull requests.
     required: false
@@ -35,6 +39,9 @@ outputs:
   review:
     description: The review, as Markdown.
     value: ${{ steps.review.outputs.review }}
+  has-changes:
+    description: '"true" when the pull request changed configuration values, "false" when code-only.'
+    value: ${{ steps.review.outputs.has-changes }}
 runs:
   using: composite
   steps:
@@ -48,6 +55,11 @@ runs:
         git fetch --no-tags --depth=1 origin "$BASE" 2>/dev/null || true
         "$GITHUB_ACTION_PATH/../plugins/confighub/bin/confighub" mini review --base "$BASE" --head HEAD --markdown > "$RUNNER_TEMP/review.md"
         cat "$RUNNER_TEMP/review.md" >> "$GITHUB_STEP_SUMMARY"
+        if grep -Fxq "No configuration changed." "$RUNNER_TEMP/review.md"; then
+          echo "has-changes=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "has-changes=true" >> "$GITHUB_OUTPUT"
+        fi
         eof="CUB_MINI_REVIEW_$(openssl rand -hex 12 2>/dev/null || printf '%s_%s' "$$" "$(date +%s)")"
         { echo "review<<$eof"; cat "$RUNNER_TEMP/review.md"; echo "$eof"; } >> "$GITHUB_OUTPUT"
     - if: inputs.comment == 'true' && github.event.pull_request.number
@@ -56,11 +68,17 @@ runs:
         GH_TOKEN: ${{ inputs.github-token }}
         PR: ${{ github.event.pull_request.number }}
         REPO: ${{ github.repository }}
+        HAS_CHANGES: ${{ steps.review.outputs.has-changes }}
+        COMMENT_ON_EMPTY: ${{ inputs.comment-on-empty }}
       run: |
         set -euo pipefail
         marker="<!-- confighub-mini configuration review -->"
-        body="$(printf '%s\n%s' "$marker" "$(cat "$RUNNER_TEMP/review.md")")"
         id="$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | tail -1)"
+        if [ "$HAS_CHANGES" != "true" ] && [ "$COMMENT_ON_EMPTY" != "true" ] && [ -z "$id" ]; then
+          echo "No configuration changes in this PR; staying silent (set comment-on-empty: 'true' to post anyway)."
+          exit 0
+        fi
+        body="$(printf '%s\n%s' "$marker" "$(cat "$RUNNER_TEMP/review.md")")"
         if [ -n "$id" ]; then
           gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$body" >/dev/null
         else
