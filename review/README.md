@@ -28,7 +28,7 @@ You need no hub (ConfigHub server), no account, and nothing installed in the clu
 
 2. For the "why" of each value, have agents that use the [ConfigHub plugin](../README.md) keep their records in the repository. Turn on `CUB_MINI_RECORD_IN_REPO=1` in the plugin's [settings](../docs/how-it-works.md#settings). Without these records, the review still lists each value changed.
 
-3. Open a pull request. The review comments on it.
+3. Open a pull request. On code-only PRs, the Action stays completely silent (set `comment-on-empty: "true"` if you always want a comment). Whenever a PR changes configuration files, it posts a single updated-in-place comment with the redacted values and reasons.
 
 ## A person approves, and Argo CD keeps reading Git
 
