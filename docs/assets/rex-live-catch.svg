@@ -89,7 +89,7 @@
     <circle cx="38" cy="19" r="5.5" fill="#f59e0b"/>
     <circle cx="56" cy="19" r="5.5" fill="#22c55e"/>
     <text class="ink" x="80" y="24" font-size="13.5" font-weight="700">Rex · 4 Parallel Agents (checkout-api)</text>
-    <text class="muted mono" x="348" y="23.5" font-size="11">v0.99.58 · MIT · ~20 ms hooks</text>
+    <text class="muted mono" x="348" y="23.5" font-size="11">v0.99.59 · MIT · ~20 ms hooks</text>
 
     <!-- Rex Activity Mode badge (OSC 7501) -->
     <g class="rex-activity" transform="translate(612,7)">

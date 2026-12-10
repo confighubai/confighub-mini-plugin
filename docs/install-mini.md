@@ -10,7 +10,7 @@ Local Hub server installation is provided by the official **[`confighub/cub-serv
 
 | Component | Source | License |
 |---|---|---|
-| **Zero-Hub plugin (Claude Code · Codex · Antigravity)** (`v0.99.58`) | [`confighubai/confighub-mini-plugin/releases`](https://github.com/confighubai/confighub-mini-plugin/releases) (~7 MB gzipped, macOS & Linux, zero server) | MIT |
+| **Zero-Hub plugin (Claude Code · Codex · Antigravity)** (`v0.99.59`) | [`confighubai/confighub-mini-plugin/releases`](https://github.com/confighubai/confighub-mini-plugin/releases) (~7 MB gzipped, macOS & Linux, zero server) | MIT |
 | **Cloud / Self-Hosted Hub** *(universal next step)* | [`hub.confighub.com`](https://hub.confighub.com) or [self-hosted Helm](self-hosted-helm.md) (macOS Apple Silicon & Intel, Linux, sandboxes, `c3agent` pods) | OSS ([`confighub/confighub`](https://github.com/confighub/confighub)) / Hosted |
 | **Official Local Hub installer** *(optional offline mode, Apple Silicon Macs)* (`cub-server v0.5.1+`) | `cub plugin install server` ([`confighub/cub-server`](https://github.com/confighub/cub-server); Apple Silicon Macs only, ~125 MB download / ~490 MB on disk after first start including download cache, loopback `127.0.0.1`, stored in `~/.confighub/local`) | OSS ([`confighub/confighub`](https://github.com/confighub/confighub)) |
 | **Full `cub` CLI** | `v0.11` or later ([`docs.confighub.com`](https://docs.confighub.com)) | MIT |
