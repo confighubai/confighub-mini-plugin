@@ -30,7 +30,7 @@ Live playable videos + timing diagrams for all three demos: **https://confighub.
 claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub
 ```
 
-Works automatically in Rex, Ghostty, Kitty, and Zellij (`v0.99.62`) — zero extra setup, zero servers required locally.
+Works automatically in Rex, Ghostty, Kitty, and Zellij (`v0.99.63`) — zero extra setup, zero servers required locally.
 
 ---
 

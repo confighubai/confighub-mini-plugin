@@ -1,0 +1,114 @@
+name: ConfigHub Configuration Review
+description: >-
+  Comment on PRs with each changed config value and why, from ConfigHub's local
+  agent record. No hub or account needed.
+branding:
+  icon: list
+  color: blue
+inputs:
+  base:
+    description: The commit to compare from. Default, the pull request's base.
+    required: false
+    default: ""
+  comment:
+    description: Post the review as a comment on the pull request, updated in place on each run.
+    required: false
+    default: "true"
+  comment-on-empty:
+    description: Post a comment even when a pull request changes no configuration files (default false — stay silent on code-only PRs).
+    required: false
+    default: "false"
+  github-token:
+    description: A token that may comment on pull requests.
+    required: false
+    default: ${{ github.token }}
+  hub-url:
+    description: Optional URL of a self-hosted or hosted ConfigHub hub to record each pull request review in. Leave empty to send nothing to any hub.
+    required: false
+    default: ""
+  hub-space:
+    description: Optional ConfigHub Space to record PullRequestReview attestations in (required when hub-url is set).
+    required: false
+    default: ""
+  hub-token:
+    description: Optional scoped ConfigHub service account token for recording pull request reviews (required when hub-url is set).
+    required: false
+    default: ""
+outputs:
+  review:
+    description: The review, as Markdown.
+    value: ${{ steps.review.outputs.review }}
+  has-changes:
+    description: '"true" when the pull request changed configuration values, "false" when code-only.'
+    value: ${{ steps.review.outputs.has-changes }}
+runs:
+  using: composite
+  steps:
+    - id: review
+      shell: bash
+      env:
+        BASE: ${{ inputs.base || github.event.pull_request.base.sha }}
+      run: |
+        set -euo pipefail
+        if [ -z "$BASE" ]; then echo "No base commit: run this on a pull request, or give base." >&2; exit 1; fi
+        git fetch --no-tags --depth=1 origin "$BASE" 2>/dev/null || true
+        "$GITHUB_ACTION_PATH/plugins/confighub/bin/confighub" mini review --base "$BASE" --head HEAD --markdown > "$RUNNER_TEMP/review.md"
+        cat "$RUNNER_TEMP/review.md" >> "$GITHUB_STEP_SUMMARY"
+        if grep -Fxq "No configuration changed." "$RUNNER_TEMP/review.md"; then
+          echo "has-changes=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "has-changes=true" >> "$GITHUB_OUTPUT"
+        fi
+        eof="CUB_MINI_REVIEW_$(openssl rand -hex 12 2>/dev/null || printf '%s_%s' "$$" "$(date +%s)")"
+        { echo "review<<$eof"; cat "$RUNNER_TEMP/review.md"; echo "$eof"; } >> "$GITHUB_OUTPUT"
+    - if: inputs.comment == 'true' && github.event.pull_request.number
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR: ${{ github.event.pull_request.number }}
+        REPO: ${{ github.repository }}
+        HAS_CHANGES: ${{ steps.review.outputs.has-changes }}
+        COMMENT_ON_EMPTY: ${{ inputs.comment-on-empty }}
+      run: |
+        set -euo pipefail
+        marker="<!-- confighub-mini configuration review -->"
+        id="$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | tail -1)"
+        if [ "$HAS_CHANGES" != "true" ] && [ "$COMMENT_ON_EMPTY" != "true" ] && [ -z "$id" ]; then
+          echo "No configuration changes in this PR; staying silent (set comment-on-empty: 'true' to post anyway)."
+          exit 0
+        fi
+        body="$(printf '%s\n%s' "$marker" "$(cat "$RUNNER_TEMP/review.md")")"
+        if [ -n "$id" ]; then
+          gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$body" >/dev/null
+        else
+          gh api -X POST "repos/$REPO/issues/$PR/comments" -f body="$body" >/dev/null
+        fi
+    - if: inputs.hub-url != '' && inputs.hub-space != '' && inputs.hub-token != '' && github.event.pull_request.number
+      shell: bash
+      env:
+        BASE: ${{ inputs.base || github.event.pull_request.base.sha }}
+        HEAD: ${{ github.event.pull_request.head.sha }}
+        PR: ${{ github.event.pull_request.number }}
+        REPO: ${{ github.repository }}
+        AUTHOR: ${{ github.event.pull_request.user.login }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        GITHUB_API_URL: ${{ github.api_url }}
+        HUB_URL: ${{ inputs.hub-url }}
+        HUB_SPACE: ${{ inputs.hub-space }}
+        CUB_TOKEN: ${{ inputs.hub-token }}
+      run: |
+        set -euo pipefail
+        export CUB_CONFIG="$RUNNER_TEMP/cub-config"
+        export CUB_CONTEXT="pr-recorder"
+        export CUB_SERVER="$HUB_URL"
+        if command -v cub >/dev/null 2>&1; then
+          cub context create "$CUB_CONTEXT" --server "$HUB_URL" >/dev/null 2>&1 || true
+        fi
+        "$GITHUB_ACTION_PATH/plugins/confighub/bin/confighub" mini record-pr \
+          --space "$HUB_SPACE" \
+          --repo "$REPO" \
+          --pr "$PR" \
+          --base "$BASE" \
+          --head "$HEAD" \
+          --author "$AUTHOR" \
+          --from-github
