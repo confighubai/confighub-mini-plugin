@@ -42,7 +42,7 @@ Works automatically in Rex, Ghostty, Kitty, and Zellij (`v0.99.59`) — zero ext
 <summary>Show Android/iOS browser approvals, terminal inbox, scoped launcher, and cub local push</summary>
 
 - **Android & iPhone browser approvals:** Open [`hub.confighub.com`](https://hub.confighub.com) (or `cub server local open`) in Android Chrome, iOS Safari, or desktop — no mobile app required. Rex's own mobile companion app is currently iOS/iPadOS only.
-- **Terminal inbox:** Run `cub inbox list` to see pending ChangeOrders waiting on you or your Groups, then `cub variant approve --change-order`.
+- **Terminal approval:** Run `cub changeorder list` to see pending ChangeOrders, then `cub variant approve --change-order` (or `--tui` / `--gui` / `--web`).
 - **One-command scoped agent launch:** `cub agent run claude --agent bot` (or `cub agent run codex --agent bot`).
 - **One-command Local → Cloud promotion:** `cub local push` copies your Local Hub apps to `hub.confighub.com` and links both hubs automatically.
 

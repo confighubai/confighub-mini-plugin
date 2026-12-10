@@ -24,7 +24,7 @@ Swarm workers / worktrees / chats / sandboxes ─▶ Zero Hub (hooks) ─▶ Loc
 | **Shared logs or markdown notes** (`HANDOFF.md`, Obsidian, `MEMORY.md`) | Zero setup to start sharing context. | Pollutes every context window, decays across chained handoffs, drifts across teams, and cannot enforce diffs, schemas, or deploy gates. |
 | **Copying `.env` files across machines** | Fast for one developer on one laptop. | Breaks across disposable sandboxes and remote hosts, loses *why* values changed, and risks live keys on ephemeral disks. |
 | **Secrets managers** (`1Password`, `Infisical`, `Doppler`, `Vault`) | Best-in-class credential storage and brokering. Keep using yours. | Built for secret delivery, not operational config intent, cross-agent diffs, or human deployment approvals. |
-| **ConfigHub** | Single structured, relational source of truth across agents and machines. | Works beside Git worktrees and your vault: agents read/write config with reasons, staging syncs fast, production waits for human approval in the Web GUI or `cub inbox list`. |
+| **ConfigHub** | Single structured, relational source of truth across agents and machines. | Works beside Git worktrees and your vault: agents read/write config with reasons, staging syncs fast, production waits for human approval in the Web GUI or `cub changeorder list` / `cub variant approve`. |
 
 ### Swarm board vs. ConfigHub ownership
 

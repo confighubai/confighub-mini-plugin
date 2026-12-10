@@ -7,7 +7,7 @@ To try it from a terminal, with every command and what it prints, follow the wal
 ## What you end up with
 
 - The agent has an account and a key of its own. With them it can change configuration and propose a change for production. It cannot approve its own change, and it cannot write the copy that runs in production.
-- A change reaches production only after the person you named approves it—either interactively in the **ConfigHub Web GUI** (`hub.confighub.com` for Cloud Hub, or `cub server local open` for Local Hub) or from your terminal (`cub inbox list` to see everything waiting on you or your Groups, then `cub variant approve --change-order`). The approval covers that exact revision. If the agent changes the value again, the new change waits for an approval of its own.
+- A change reaches production only after the person you named approves it—either interactively in the **ConfigHub Web GUI** (`hub.confighub.com` for Cloud Hub, or `cub server local open` for Local Hub) or from your terminal (`cub changeorder list` to see everything waiting on you, then `cub variant approve --change-order`). The approval covers that exact revision. If the agent changes the value again, the new change waits for an approval of its own.
 - ConfigHub keeps each approval: who gave it, when, and why.
 - If a cluster still deploys from Git, an optional check on each pull request lets only the approved copy merge.
 
