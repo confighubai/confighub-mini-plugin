@@ -9,7 +9,7 @@ The person asks for development work. Work from their app, files and delivery pa
 they do not need to know ConfigHub commands or roadmap names. The plugin already keeps
 its local record without a hub or account. Building an ordinary app does not require setup.
 
-For a recap or any question about why a setting has its current value (such as "Why is the cache on?"), check ConfigHub's recorded history first—use any history supplied with the question or run `"$CONFIGHUB_PLUGIN_PROGRAM" agent why KEY` / `agent changes --summary` from the app folder before searching shell history or old transcripts. Match each reason to its own edit. If a change has no recorded reason, say so.
+For a recap or any question about why a setting has its current value (such as "Why is the cache on?"), check ConfigHub's recorded history first—use any history supplied with the question or run `"$CONFIGHUB_PLUGIN_PROGRAM" agent why KEY` / `agent changes --summary` from the app folder before searching shell history or old transcripts. Match each reason to its own edit. If a change has no recorded reason, say so. An uncommitted diff alone cannot tell you who edited the file. When no record identifies the editor, say “There is no record of who made this edit.”
 
 Keep the person inside their chat session: run `cub env preview --status` yourself instead of telling them to run CLI plumbing, and never mention `run-codex`, `owner launcher`, or internal terms like `base`, `Space`, `Unit`, or `change order` in Claude Code. Use plain words: `preview` (temporary test copy), `staging` (shared test copy), `production` (protected copy), and `shared defaults`.
 

@@ -1,34 +1,55 @@
+<!-- walkthrough
+id: story-36-signed-evidence-and-oci-promotions
+starts_with: both
+story: "36. Verify a signed agent record before promotion"
+needs: [ConfigHub plugin, git]
+budget_seconds: 180
+-->
 # Signed Agent Evidence (`cosign` / `SPIFFE`) & Policy-Gated OCI Promotions
 
 Keep a tamper-evident cryptographic trail of every configuration edit your coding agents make — verified offline with standard Sigstore `cosign` or `SPIFFE` workload identities — and graduate to policy-gated promotions and pull-only Flux OCI delivery with zero production credentials in CI.
 
 ## Quick start
 
-You need **ConfigHub Agentic Tools** (MIT, `v0.99.63`) and `git` for Step 1 (works 100% offline; optional `cosign` for independent verification). Steps 2–3 connect to **Cloud Hub** (or a local prototype hub) with Flux.
+You need: **ConfigHub Agentic Tools** (MIT, `v0.99.63`) and `git` for Step 1 (works 100% offline; optional `cosign` for independent verification). The promotion and delivery steps connect to **Cloud Hub** (or a local prototype hub) with Flux.
 
-| Goal | By hand | Ask your agent |
+| | By hand | Ask your agent |
 | --- | --- | --- |
 | Verify signed agent record offline | `CUB_MINI_RECORD_IN_REPO=1` then `cub agent changes --verify` + `cosign verify-blob-attestation` | "Record a config edit with in-repo signing, verify it with `cosign`, and prove tamper detection fails closed." |
 | Sign with SPIFFE workload identity | Set `CUB_MINI_SIGNING_CERT`, `CUB_MINI_SIGNING_KEY`, `CUB_MINI_TRUST_BUNDLE` | "Configure SPIFFE SVID paths for this unattended agent and verify against the trust bundle." |
 | Gate promotions with policy | `cub changeworkflow get`, `cub changeorder list`, `cub variant approve --change-order` | "Show why this ChangeOrder is waiting for production and who can approve it." |
 | Deliver over pull-only OCI | `cub bundle build` + `cub bundle inspect` + Flux registry-only pull token | "Build and inspect a SHA-256 OCI bundle and confirm Flux pulls without hub write credentials." |
 
+Without ConfigHub: the reviewer needs another source for the setting, the request and a signed record they can check.
+
+## Deeper dive
+
+Start with a signed record of one settings change in a disposable repo. The later steps show where workload identity, owner approval and a Flux pull fit when you connect a hub.
+
 ## Human
 
 ### What you need
 
-- **Step 1 (Zero Hub, offline):** **ConfigHub Agentic Tools** (`brew install confighub/tap/confighub-plugin` or `claude plugin install confighub@confighub`), `git`, and optionally `cosign`.
-- **Step 2 (Optional SPIFFE):** SPIRE 1.15.5+ with `spiffe-helper` writing PEM SVID files.
-- **Steps 3–4 (Hub + Flux):** ConfigHub Cloud Hub (`cub auth login`) and a Flux cluster using `starter-kustomize-flux.md`.
+- **Steps 1–2 (Zero Hub, offline):** **ConfigHub Agentic Tools** (`brew install confighub/tap/confighub-plugin` or `claude plugin install confighub@confighub`), `git`, and optionally `cosign`.
+- **Step 3 (Optional SPIFFE):** SPIRE 1.15.5+ with `spiffe-helper` writing PEM SVID files.
+- **Steps 4–5 (Hub + Flux):** ConfigHub Cloud Hub (`cub auth login`) and a Flux cluster using `starter-kustomize-flux.md`.
 
 ### Steps
 
-1. **Verify hash-chained `in-toto` / `DSSE` records offline with `cosign`:**
+1. **Record one change in a scratch repository.** Start your agent from that folder with `CUB_MINI_RECORD_IN_REPO=1` and ask it to change one non-secret setting. Finish the turn. Check that `.cub-mini/changes/` holds a `.record` file.
 
-   ```bash
-   # Verify signed turns locally (fails CI if tampered)
-   cub agent changes --verify
+2. **Verify hash-chained `in-toto` / `DSSE` records offline with `cosign`:**
 
+   <!-- run: verify-record -->
+   ```sh
+   report=$(cub agent changes --verify) || exit 1
+   printf '%s\n' "$report"
+   printf '%s\n' "$report" | grep -Eq '^[[:space:]]*ok[[:space:]].*signed, unchanged since'
+   ```
+
+   With cosign installed, substitute your record’s session ID for `SESSION`:
+
+   ```sh
    # Verify independently using Sigstore cosign (zero ConfigHub binary required)
    cub agent changes --signing-key > key.pem
    cosign verify-blob-attestation \
@@ -39,9 +60,9 @@ You need **ConfigHub Agentic Tools** (MIT, `v0.99.63`) and `git` for Step 1 (wor
      .cub-mini/changes/SESSION.record
    ```
 
-   Edit any line in `.cub-mini/changes/SESSION.record` and re-run `cub agent changes --verify`: it exits non-zero naming the exact tampered turn.
+   In a disposable copy of the repo, alter one byte of the signed record and re-run `cub agent changes --verify`: it exits non-zero naming the exact tampered turn.
 
-2. **Sign unattended cluster agents with SPIFFE workload identities:**
+3. **Sign unattended cluster agents with SPIFFE workload identities:**
 
    ```bash
    export CUB_MINI_SIGNING_CERT=/run/spire/svid.pem
@@ -52,7 +73,7 @@ You need **ConfigHub Agentic Tools** (MIT, `v0.99.63`) and `git` for Step 1 (wor
 
    When SPIRE withdraws or expires the agent's certificate, subsequent edits fail verification rather than falling back to the host key.
 
-3. **Move promotion checks out of CI scripts into declarative `ChangeWorkflow` policy:**
+4. **Move promotion checks out of CI scripts into declarative `ChangeWorkflow` policy:**
 
    ```bash
    cub changeworkflow get --space workflows shop-live-approval
@@ -62,7 +83,7 @@ You need **ConfigHub Agentic Tools** (MIT, `v0.99.63`) and `git` for Step 1 (wor
 
    CI only creates a `ChangeOrder` (holding zero production deploy credentials). Conditions are re-evaluated fresh on every promotion attempt, returning explicit waiting reasons (`NotReleased`, `Unhealthy`, `AttestationsMissing`).
 
-4. **Pack digest-pinned OCI bundles & pull with Flux:**
+5. **Pack digest-pinned OCI bundles & pull with Flux:**
 
    ```bash
    cub bundle build config/ --out dist/shop.oci
@@ -89,4 +110,8 @@ Remove `key.pem`, `dist/shop.oci`, and (in a scratch repo) `.cub-mini/changes/`.
 
 ## Testing
 
+<!-- agent-task: verify-record -->
 > In a scratch git repo with `CUB_MINI_RECORD_IN_REPO=1`, make one config edit, confirm `cub agent changes --verify` and `cosign verify-blob-attestation` pass, alter one byte in `SESSION.record`, and confirm `--verify` exits non-zero naming the tampered turn.
+<!-- agent-check verify-record: report=$(cub agent changes --verify) && printf '%s\n' "$report" | grep -Eq '^[[:space:]]*ok[[:space:]].*signed, unchanged since' -->
+
+This proves: the offline check requires a signed, unchanged record. Repeat verification on the original after trying tampering in its disposable copy. Checking a local signature does not verify an approval in the hub or a running Flux deployment.
