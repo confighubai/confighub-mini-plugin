@@ -6,6 +6,8 @@ One 7 MB open-source (MIT) plugin for **Claude Code, Codex CLI, and Google Antig
 
 [Product site & 1:18 live demo](https://confighub.github.io/helm-expt/ai-agents/) · [5-min App · Access · Deploy guide](https://confighub.github.io/helm-expt/ai-agents/brief/with/app-access-deploy.html) · [440-session A/B evidence](docs/evidence.md)
 
+<a name="install"></a>
+
 ## Install (10 seconds)
 
 ```sh
