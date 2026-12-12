@@ -17,7 +17,7 @@ Codex runs hooks configured in its own settings directory rather than plugin-bun
 
 **What to try first:**
 - **In your app:** Ask “What does ConfigHub remember about a setting we changed here, and why?” If your record is empty, the five-minute example gives you your first edit.
-- **In an empty folder:** [Try one setting in five minutes](../README.md#try-one-setting-5-minutes-stay-inside-claude) or [build your first app below](#try-a-change-and-start-a-second-app).
+- **In an empty folder:** [Build your first app below](#try-a-change-and-start-a-second-app).
 - **Plugin only (no server):** [Remember why a setting changed in five minutes](try-the-plugin.md#try-it-in-five-minutes).
 - **Local hub + live preview:** [Run a preview of an existing app](journeys/existing-app.md#run-a-preview-of-my-app) or follow [the preview and second-app steps below](#try-a-change-and-start-a-second-app).
 
