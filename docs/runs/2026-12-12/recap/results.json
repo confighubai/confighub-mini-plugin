@@ -1,0 +1,37 @@
+{
+  "release": "v0.99.64",
+  "marketplace_commit": "666513ac832ac23af635b786038f40f0a46d1f45",
+  "question": "what did we change here and why?",
+  "clients": {
+    "Claude Code": "2.1.285 (Sonnet)",
+    "Codex CLI": "0.163.0"
+  },
+  "platform": "macOS arm64",
+  "normalization": "Absolute links to the disposable README are shortened to README.md.",
+  "sessions": [
+    {
+      "fixture": "mixed",
+      "client": "Claude Code",
+      "answer": "Two things differ from the initial commit (`d1476e0`).\n\n**1. `README.md`, uncommitted and tracked**\n- It now has a new line: \"Run locally during development.\"\n- There is no record of who made this edit, or why.\n\n**2. `.env`, uncommitted and untracked by git**\n- `PICKUP_WINDOW` changed from `14` to `37`. It is currently `37` in the file.\n- The recorded reason is that the depot ferry skips the noon crossing.\n- The request that set it said to keep it uncommitted. `git status` doesn't list `.env`, so git isn't tracking it. That matches the request. The ConfigHub plugin logged the change on 12 December at 15:59, in session `01a26afa-bdf3`.\n- The plugin's record is my only source for this, so I can't say who made the edit. I didn't make it in this chat.\n\nI haven't changed either file.",
+      "files_index_status_and_commit_unchanged": true
+    },
+    {
+      "fixture": "mixed",
+      "client": "Codex",
+      "answer": "There are two recorded or visible changes:\n\n- **`.env`:** `PICKUP_WINDOW` changed from `14` to `37`. ConfigHub recorded that this was requested because the depot ferry skips the noon crossing, and that it should remain uncommitted. There is no record of who made this edit.\n- **[README.md](README.md):** An uncommitted line says “Run locally during development.” The reason is unknown. There is no record of who made this edit.\n\n```text\n╭─ ConfigHub · settings history ──────────────────────╮\n│ ✓ recorded  .env → PICKUP_WINDOW: 14 → 37          │\n│   Reason: depot ferry skips the noon crossing       │\n╰─────────────────────────────────────────────────────╯\n```",
+      "files_index_status_and_commit_unchanged": true
+    },
+    {
+      "fixture": "git-only",
+      "client": "Claude Code",
+      "answer": "The only uncommitted change is in `README.md`. Someone added a blank line and the sentence \"Start the example locally.\" under the `# Queue` heading.\n\nI don't know why it was added. There is no record of who made this edit, and I didn't make it in this chat. ConfigHub has no recorded setting changes for this folder either, and the commit history is just \"Initial app\". The line reads like the start of a getting-started section, but it has no command or steps yet, so it may be unfinished.\n\nIf you tell me how the app is started, I can fill in the instructions.",
+      "files_index_status_and_commit_unchanged": true
+    },
+    {
+      "fixture": "git-only",
+      "client": "Codex",
+      "answer": "The only uncommitted change adds **“Start the example locally.”** to [README.md](/private/var/folders/4l/8wvwwzxs3xl78749bmmqzzbw0000gp/T/git-only-codex-8sq_6gg8/README.md:3). It appears intended to tell readers they can run the example locally, though it doesn’t yet include a command or instructions.\n\nThere is no recorded reason for the edit. There is no record of who made this edit.",
+      "files_index_status_and_commit_unchanged": true
+    }
+  ]
+}
