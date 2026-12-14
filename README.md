@@ -2,7 +2,7 @@
 
 **Stop AI agents from breaking `.env`, burning tokens, and hitting prod.**
 
-One 7 MB open-source (MIT) plugin for **Claude Code, Codex CLI, and Google Antigravity** (`v0.99.64`) — config memory across chats (~19 ms offline hooks, **0 extra tokens** on normal code), instant staging previews, and zero-secret `.env` sharing. Zero account, zero server on Day 1; upgrades cleanly to Cloud Hub when your team grows.
+One 7 MB open-source (MIT) plugin for **Claude Code, Codex CLI, and Google Antigravity** (`v0.99.65`) — config memory across chats (~19 ms offline hooks, **0 extra tokens** on normal code), instant staging previews, and zero-secret `.env` sharing. Zero account, zero server on Day 1; upgrades cleanly to Cloud Hub when your team grows.
 
 [Product site & 1:18 live demo](https://confighub.github.io/helm-expt/ai-agents/) · [5-min App · Access · Deploy guide](https://confighub.github.io/helm-expt/ai-agents/brief/with/app-access-deploy.html) · [440-session A/B evidence](docs/evidence.md)
 
