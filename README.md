@@ -2,13 +2,17 @@
 
 **Build apps with AI that your team can actually use.**
 
-One 7 MB open-source (MIT) plugin for **Claude Code, Codex CLI, and Google Antigravity** (`v0.99.70`; *Gemini CLI not yet supported/verified*) — connect apps to real test services without exposing raw keys, preview changes safely beside what works, remember why settings changed across fresh chats (~19 ms offline hooks, **0 extra tokens** on normal code), and keep human control over what goes live. Zero account, zero server on Day 1; upgrades cleanly to Cloud Hub when your team grows.
+Getting a prototype working is easy. Connecting it to real services, sharing it with colleagues and keeping it working as your AI makes changes is harder.
 
-[Product site & interactive onboarding](https://confighub.github.io/helm-expt/ai-agents/) · [5-min App · Access · Deploy guide](https://confighub.github.io/helm-expt/ai-agents/brief/with/app-access-deploy.html) · [440-session A/B evidence](docs/evidence.md) · [`v0.99.65` Codex receipt](docs/runs/2026-12-14/codex-v0.99.65/README.md)
+**ConfigHub helps you do all three from your favourite AI coding assistant** (Claude Code, Codex CLI, and Google Antigravity; *Gemini CLI not yet supported/verified*).
+
+*Free and open source · Starts locally · No account required to get started*
+
+[Product site](https://confighub.github.io/helm-expt/ai-agents/) · [5-min App · Access · Deploy guide](https://confighub.github.io/helm-expt/ai-agents/brief/with/app-access-deploy.html) · [440-session A/B evidence](docs/evidence.md) · [`v0.99.65` Codex receipt](docs/runs/2026-12-14/codex-v0.99.65/README.md)
 
 ---
 
-## Start in your own repo (read-only — let your AI check fit first)
+## Try it on my app (read-only — copies a prompt into your AI)
 
 Paste this into **Claude Code**, **Codex CLI**, or **Google Antigravity** — it inspects filenames only, reads zero secrets, and changes nothing until you ask:
 
@@ -25,6 +29,8 @@ Then suggest the smallest useful thing I could try myself, what it requires and 
 <a name="install"></a>
 
 ## Or install directly (10 seconds)
+
+Open-source MIT · ~7 MB per platform · `v0.99.70` · macOS & Linux · ~19 ms offline hooks · zero background server:
 
 ```sh
 claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub
