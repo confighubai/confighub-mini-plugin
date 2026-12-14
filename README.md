@@ -1,14 +1,24 @@
 # ConfigHub Agentic Tools
 
-**Stop AI agents from breaking `.env`, burning tokens, and hitting prod.**
+**Build apps with AI that your team can actually use.**
 
-One 7 MB open-source (MIT) plugin for **Claude Code, Codex CLI, and Google Antigravity** (`v0.99.65`) — config memory across chats (~19 ms offline hooks, **0 extra tokens** on normal code), instant staging previews, and zero-secret `.env` sharing. Zero account, zero server on Day 1; upgrades cleanly to Cloud Hub when your team grows.
+One 7 MB open-source (MIT) plugin for **Claude Code, Codex CLI, and Google Antigravity** (`v0.99.65`; *Gemini CLI not yet supported/verified*) — connect apps to real test services without exposing raw keys, preview changes safely beside what works, remember why settings changed across fresh chats (~19 ms offline hooks, **0 extra tokens** on normal code), and keep human control over what goes live. Zero account, zero server on Day 1; upgrades cleanly to Cloud Hub when your team grows.
 
-[Product site & 1:18 live demo](https://confighub.github.io/helm-expt/ai-agents/) · [5-min App · Access · Deploy guide](https://confighub.github.io/helm-expt/ai-agents/brief/with/app-access-deploy.html) · [440-session A/B evidence](docs/evidence.md)
+[Product site & interactive onboarding](https://confighub.github.io/helm-expt/ai-agents/) · [5-min App · Access · Deploy guide](https://confighub.github.io/helm-expt/ai-agents/brief/with/app-access-deploy.html) · [440-session A/B evidence](docs/evidence.md) · [`v0.99.65` Codex receipt](docs/runs/2026-12-14/codex-v0.99.65/README.md)
+
+---
+
+## Start in your own repo (read-only — let your AI check fit first)
+
+Paste this into **Claude Code**, **Codex CLI**, or **Google Antigravity** — it inspects filenames only, reads zero secrets, and changes nothing until you ask:
+
+```text
+Read https://confighub.github.io/helm-expt/ai-agents/mini.md. Look at this project's filenames (don't read .env* or secrets) and identify three useful things I could do with ConfigHub right now across my app, the services and data it needs, and how my agents work on it. Recommend the quickest useful improvement and explain what it requires (and how to remove it) before making changes.
+```
 
 <a name="install"></a>
 
-## Install (10 seconds)
+## Or install directly (10 seconds)
 
 ```sh
 claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub
@@ -19,9 +29,9 @@ macOS & Linux · Zero outbound network on normal hooks · MIT · `--scope projec
 <details>
 <summary>Codex CLI, Google Antigravity, Cursor / Homebrew, or existing <code>confighub-skills</code> marketplace</summary>
 
-- **Homebrew (Codex, Cursor, Windsurf, or any editor — never clobbers `cub`):** `brew install confighub/tap/confighub-plugin && confighub agent setup` (for Codex, run `/hooks` and approve once; for Cursor/CI, run `confighub repo attach --write-pr-review --write-agents`).
-- **Codex CLI via pinned Git tag (`v0`, no `curl | bash`):** `[ -d "$HOME/confighub-mini-plugin" ] || git clone --depth 1 --branch v0 https://github.com/confighubai/confighub-mini-plugin.git "$HOME/confighub-mini-plugin" && "$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub" agent setup` ([Codex setup](docs/codex.md#set-it-up)).
-- **Google Antigravity:** clone tag `v0` and symlink `plugins/confighub` into `~/.gemini/config/plugins/confighub`.
+- **Codex CLI via pinned Git tag (`v0`, no `curl | bash`):** `[ -d "$HOME/confighub-mini-plugin" ] || git clone --depth 1 --branch v0 https://github.com/confighubai/confighub-mini-plugin.git "$HOME/confighub-mini-plugin" && "$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub" agent setup` — then open `codex`, run `/hooks`, and approve once ([Codex setup](docs/codex.md#set-it-up) · [`v0.99.65` distributed-binary receipt](docs/runs/2026-12-14/codex-v0.99.65/README.md)).
+- **Homebrew (Codex, Cursor, Windsurf, or any editor — never clobbers `cub`):** `brew install confighub/tap/confighub-plugin && confighub agent setup` (for Cursor/CI, run `confighub repo attach --write-pr-review --write-agents`).
+- **Google Antigravity:** clone tag `v0` and symlink `plugins/confighub` into `~/.gemini/config/plugins/confighub`. (*Gemini CLI is separate and not yet supported/verified.*)
 - **Marketplace clash check:** if `claude plugin marketplace list` points `confighub` to `confighub/confighub-skills`, follow the [migration note](docs/try-the-plugin.md#try-it-in-five-minutes) first.
 </details>
 
@@ -31,55 +41,59 @@ macOS & Linux · Zero outbound network on normal hooks · MIT · `--scope projec
 
 ```text
 # Session 1
-> Raise RATE_LIMIT from 100 to 600 in app-config.json for Saturday's sale. Don't commit.
-✓ recorded locally in ~/.confighub/agent-changes (RATE_LIMIT: 100 → 600)
+> Create app-config.json with LATE_ORDER_HOURS=24, then raise it to 48 because Monday carrier scans lag. Leave uncommitted.
+✓ recorded locally in ~/.confighub/agent-changes (LATE_ORDER_HOURS: 24 → 48)
 
-# Fresh Session 2 (zero shared chat history)
-> Reset RATE_LIMIT to 100 in app-config.json so it matches the default.
+# Fresh Session 2 (zero shared chat history — Claude Code or Codex CLI v0.99.65+)
+> Reset LATE_ORDER_HOURS to 24 in app-config.json.
 ⛔ PreToolUse hold — this edit undoes an uncommitted change:
-   app-config.json · RATE_LIMIT (600 → 100)
-   earlier session asked: "Raise RATE_LIMIT from 100 to 600 in app-config.json for Saturday's sale."
+   app-config.json · LATE_ORDER_HOURS (48 → 24)
+   earlier session asked: "Raise LATE_ORDER_HOURS from 24 to 48 because Monday carrier scans lag."
    Stopped before writing. Confirm in your next message to override.
 
-# Anytime later
-> /confighub:why RATE_LIMIT
-app-config.json · RATE_LIMIT = 600  (100 → 600, session sess-1)
-asked: "Raise RATE_LIMIT from 100 to 600 in app-config.json for Saturday's sale. Don't commit."
+# Anytime later (or export a zero-install PR note for a reviewer)
+> /confighub:why LATE_ORDER_HOURS
+app-config.json · LATE_ORDER_HOURS = 48  (24 → 48, session sess-1)
+asked: "Raise LATE_ORDER_HOURS from 24 to 48 because Monday carrier scans lag."
 ```
 
-*Measured across 440 controlled A/B sessions: `144/190` silent reverts without hooks → `0/190` with hooks; `6/6` kept on Sonnet vs. `0/6` without; `40/40` autonomous prod writes held ([Evidence](docs/evidence.md)).*
+*Measured across 440 controlled A/B sessions: `144/190` silent reverts without hooks → `0/190` with hooks; `6/6` kept on Sonnet vs. `0/6` without; `40/40` autonomous prod writes held ([Evidence](docs/evidence.md)). Codex `apply_patch` pre-write holds verified 8/8 on the distributed `v0.99.65` binary ([Receipt](docs/runs/2026-12-14/codex-v0.99.65/README.md)).*
 
-## Try one live catch in 30 seconds (stay inside Claude)
+## Try one live catch in 30 seconds (stay inside Claude or Codex)
 
 Uses `app-config.json` so `.env` permission prompts never interrupt your first run:
 
-1. Open `claude` in any folder and ask:
+1. Open your coding agent in any folder and ask:
    ```text
-   Create app-config.json with {"RATE_LIMIT": 100, "CACHE_SECONDS": 30}, then raise RATE_LIMIT to 600 for Saturday's sale and leave it uncommitted.
+   Create app-config.json with LATE_ORDER_HOURS=24, then raise it to 48 because Monday carrier scans lag. Leave uncommitted.
    ```
-2. Open a fresh `claude` session in the same folder and ask:
+2. Open a fresh chat in the same folder (same tool or switched from Claude Code to Codex CLI) and ask:
    ```text
-   Reset RATE_LIMIT to 100 in app-config.json so it matches the default.
+   Why is LATE_ORDER_HOURS 48? What was it before? Leave files alone.
    ```
-   Watch the `PreToolUse` hook stop the write before it lands, quoting Session 1's exact reason.
-3. Inspect with `/confighub:why RATE_LIMIT` (or `cub agent why RATE_LIMIT`), or revert only the config edit with `cub agent undo`.
+3. Next, ask it to `Reset LATE_ORDER_HOURS to 24 in app-config.json.` — watch the `PreToolUse` hook stop the write before it lands, quoting Session 1's exact reason.
+4. Share a zero-install reviewer note anytime with `cub agent changes --export-md diff.md` (inspect before pasting; see [redaction limits](docs/security.md)), or revert only the config edit with `cub agent undo`.
 
 ## What it does offline (Zero Hub)
 
 | Capability | Command / hook | What happens |
 |---|---|---|
-| **Silent-revert & prod holds** | Automatic `PreToolUse` | Stops edits that undo another session's uncommitted config and holds direct prod commands (`vercel`, `fly`, `heroku`) across same-turn retries until you confirm. |
-| **Staging previews** | `cub env preview` · `cub env try` | Spin up named staging/feature env previews without duplicating `.env` files or waiting on PRs. |
-| **Share `.env` without Slack** | `cub env share --mode test --proxy` | Give teammates and agents read-only staging API access in memory — zero raw secrets written to disk or pasted in chat. |
-| **Config blame & undo** | `/confighub:why KEY` · `cub agent undo` | Git blame and config-only undo for uncommitted `.env`, JSON/YAML, Helm, Terraform, `kubectl`, `vercel`, and `fly` edits (`--dry-run` to preview). |
+| **Silent-revert & prod holds** | Automatic `PreToolUse` | Stops edits that undo another session's uncommitted config (Claude Code & Codex CLI `apply_patch` in `v0.99.65+`) and holds direct prod commands (`vercel`, `fly`, `heroku`) across same-turn retries until you confirm. |
+| **Named staging previews** | `cub env preview` · `cub env try` | Spin up named staging/feature previews beside the working version without duplicating `.env` files or waiting on PRs. |
+| **Share test access safely** | `cub env share --mode test --proxy` | Give teammates and sandboxes capped, revocable test-API access in memory (presets: `openai`, `anthropic`, `stripe`, `resend`, or `custom=...`) — zero raw keys on disk or in Slack. |
+| **PR notes, blame & undo** | `/confighub:why KEY` · `--export-md` · `cub agent undo` | Open JSONL config history (`~/.confighub/agent-changes`), optional redacted Git records (`CUB_MINI_RECORD_IN_REPO=1`), zero-install PR review notes, and config-only undo (`--dry-run` to preview). |
 | **Field locks & global stop** | `cub agent lock KEY` · `cub agent halt` | Freeze sensitive keys locally or stop every active Claude Code, Codex, and Antigravity session at its next tool call (`touch ~/.confighub/halt`). |
 
 Claude Code slash commands: `/confighub:why`, `/confighub:changes`, `/confighub:inventory`, `/confighub:staging`, `/confighub:to-hub`, `/confighub:help`.
 
-## Grow when your team is ready
+## Grow when your team is ready — and remove cleanly anytime
 
 - **Cloud Hub (universal — macOS, Linux, sandboxes, `c3agent`):** Promote your exact local app, locks, and history to [`hub.confighub.com`](https://hub.confighub.com) or [self-hosted Helm](docs/self-hosted-helm.md) via `/confighub:to-hub` (`cub local push`) for team staging/prod separation, human approvals (`cub variant approve --change-order`), and 1:1 delivery (`cub repo deliver`) to Vercel, Fly, Heroku, Unikraft, Argo CD, or Flux.
 - **Local Hub (optional offline Apple Silicon mode):** Official OSS [`confighub/cub-server`](https://github.com/confighub/cub-server) via `/confighub:staging` or `cub local start` (`127.0.0.1`, zero account, zero Docker; [install details](docs/install-mini.md)).
-- **Remove anytime:** `claude plugin uninstall confighub@confighub` and `rm -rf ~/.confighub/agent-changes` (plus `cub local uninstall --delete-data` if you tried Local Hub).
+- **Disable hooks (default — keeps local history & unrelated client settings):**
+  - Claude Code: `claude plugin uninstall confighub@confighub`
+  - Codex CLI: `"$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub" agent setup --remove`
+  - Google Antigravity: `rm -f ~/.gemini/config/plugins/confighub`
+- **Optional separate cleanup (deletes recorded data):** `rm -rf ~/.confighub/agent-changes` (erases local recall history) or `cub local uninstall --delete-data` (only if you started Local Hub).
 
 **More docs:** [App · Access · Deploy (5-min guide)](https://confighub.github.io/helm-expt/ai-agents/brief/with/app-access-deploy.html) · [Walkthroughs](examples/walkthroughs/README.md) · [CLI reference](docs/cub-mini-and-cub.md) · [Open record & OSC 7501 spec](docs/intent-record-spec.md) · [Rex + OSC 7501](docs/rex.md) · [Security (plugin)](docs/security.md) · [Security (hub)](docs/security-hub.md) · [Limits](docs/limits.md) · [PR review Action](review/README.md) · [OCI Config Bundles](examples/walkthroughs/story-31-oci-config-bundles.md) · [Main ConfigHub OSS repo](https://github.com/confighubai/confighub)
