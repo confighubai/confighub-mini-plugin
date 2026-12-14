@@ -2,7 +2,7 @@
 
 **Build apps with AI that your team can actually use.**
 
-One 7 MB open-source (MIT) plugin for **Claude Code, Codex CLI, and Google Antigravity** (`v0.99.66`; *Gemini CLI not yet supported/verified*) — connect apps to real test services without exposing raw keys, preview changes safely beside what works, remember why settings changed across fresh chats (~19 ms offline hooks, **0 extra tokens** on normal code), and keep human control over what goes live. Zero account, zero server on Day 1; upgrades cleanly to Cloud Hub when your team grows.
+One 7 MB open-source (MIT) plugin for **Claude Code, Codex CLI, and Google Antigravity** (`v0.99.67`; *Gemini CLI not yet supported/verified*) — connect apps to real test services without exposing raw keys, preview changes safely beside what works, remember why settings changed across fresh chats (~19 ms offline hooks, **0 extra tokens** on normal code), and keep human control over what goes live. Zero account, zero server on Day 1; upgrades cleanly to Cloud Hub when your team grows.
 
 [Product site & interactive onboarding](https://confighub.github.io/helm-expt/ai-agents/) · [5-min App · Access · Deploy guide](https://confighub.github.io/helm-expt/ai-agents/brief/with/app-access-deploy.html) · [440-session A/B evidence](docs/evidence.md) · [`v0.99.65` Codex receipt](docs/runs/2026-12-14/codex-v0.99.65/README.md)
 
