@@ -2,7 +2,7 @@
 
 **Build apps with AI that your team can actually use.**
 
-One 7 MB open-source (MIT) plugin for **Claude Code, Codex CLI, and Google Antigravity** (`v0.99.68`; *Gemini CLI not yet supported/verified*) — connect apps to real test services without exposing raw keys, preview changes safely beside what works, remember why settings changed across fresh chats (~19 ms offline hooks, **0 extra tokens** on normal code), and keep human control over what goes live. Zero account, zero server on Day 1; upgrades cleanly to Cloud Hub when your team grows.
+One 7 MB open-source (MIT) plugin for **Claude Code, Codex CLI, and Google Antigravity** (`v0.99.69`; *Gemini CLI not yet supported/verified*) — connect apps to real test services without exposing raw keys, preview changes safely beside what works, remember why settings changed across fresh chats (~19 ms offline hooks, **0 extra tokens** on normal code), and keep human control over what goes live. Zero account, zero server on Day 1; upgrades cleanly to Cloud Hub when your team grows.
 
 [Product site & interactive onboarding](https://confighub.github.io/helm-expt/ai-agents/) · [5-min App · Access · Deploy guide](https://confighub.github.io/helm-expt/ai-agents/brief/with/app-access-deploy.html) · [440-session A/B evidence](docs/evidence.md) · [`v0.99.65` Codex receipt](docs/runs/2026-12-14/codex-v0.99.65/README.md)
 
@@ -13,7 +13,13 @@ One 7 MB open-source (MIT) plugin for **Claude Code, Codex CLI, and Google Antig
 Paste this into **Claude Code**, **Codex CLI**, or **Google Antigravity** — it inspects filenames only, reads zero secrets, and changes nothing until you ask:
 
 ```text
-Read https://confighub.github.io/helm-expt/ai-agents/mini.md. Look at this project's filenames (don't read .env* or secrets) and identify three useful things I could do with ConfigHub right now across my app, the services and data it needs, and how my agents work on it. Recommend the quickest useful improvement and explain what it requires (and how to remove it) before making changes.
+Read https://confighub.github.io/helm-expt/ai-agents/mini.md. Look at my project's filenames without reading secrets or changing anything.
+
+Show me ONE concrete problem ConfigHub could help me solve in this project.
+
+Explain what could go wrong today and why it matters. Draw a simple before-and-after diagram showing where ConfigHub intervenes, what I would see or decide, and what difference that makes.
+
+Then suggest the smallest useful thing I could try myself, what it requires and how to undo the setup. Make any assumptions explicit. Don't change anything yet.
 ```
 
 <a name="install"></a>
