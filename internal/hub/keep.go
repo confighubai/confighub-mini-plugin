@@ -179,6 +179,11 @@ func makeComponent(c cubclient.Client, component string, f journal.KeepFile, des
 	if strings.HasPrefix(name, ".") {
 		name = component + name
 	}
+	// ConfigHub's AppConfig/JSON toolchain expects strict .json; journal.Before
+	// already stripped JSONC comments and trailing commas for .jsonc files.
+	if strings.HasSuffix(strings.ToLower(name), ".jsonc") {
+		name = name[:len(name)-1]
+	}
 	file := filepath.Join(tmp, name)
 	if err := os.WriteFile(file, before, 0o600); err != nil {
 		return nil, err.Error()
@@ -187,11 +192,13 @@ func makeComponent(c cubclient.Client, component string, f journal.KeepFile, des
 		"--change-desc", desc, "--yes"); err != nil {
 		return nil, firstLine(err)
 	}
-	// The base holds the file as it was, pod templates included.
-	if _, err := promote.KeepPodTemplates(c, component+"-base", []string{file}, ""); err != nil {
-		return nil, firstLine(err)
+	if f.Kind == "Kubernetes" {
+		// The base holds the file as it was, pod templates included.
+		if _, err := promote.KeepPodTemplates(c, component+"-base", []string{file}, ""); err != nil {
+			return nil, firstLine(err)
+		}
 	}
-	if _, err := c.Run("variant", "create", "local", component+"-base"); err != nil {
+	if _, err := c.Run("variant", "create", "local", component+"-base", "--change-desc", desc); err != nil {
 		return nil, firstLine(err)
 	}
 	return masked, ""

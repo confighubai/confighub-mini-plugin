@@ -531,7 +531,7 @@ Flags:
 		}
 		if commentable(function, t, rest) {
 			typ := rest[0]
-			if typ == "*" && (t == "AppConfig/YAML" || t == "AppConfig/JSON") {
+			if typ == "*" && (t == "AppConfig/YAML" || t == "AppConfig/TOML") {
 				typ = "NoSchema"
 			}
 			// The value is written and kept by now. A comment cannot sit beside

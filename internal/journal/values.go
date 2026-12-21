@@ -329,6 +329,8 @@ func Flat(path string, data []byte) (map[string]string, bool) {
 		return flatJSON(data)
 	case isYAML(lower):
 		return flatYAML(data)
+	case strings.HasSuffix(lower, ".toml"), strings.HasSuffix(lower, ".ini"):
+		return flatSectionLines(data, strings.HasSuffix(lower, ".ini"))
 	case kind == "Settings file" || kind == "Terraform variables":
 		return flatLines(data)
 	}
@@ -588,6 +590,81 @@ func flatLines(data []byte) (map[string]string, bool) {
 		k := strings.TrimSpace(line[:i])
 		v := strings.Trim(strings.TrimSpace(line[i+1:]), `"'`)
 		out[section+k] = v
+	}
+	return out, sc.Err() == nil
+}
+
+// stripInlineComment removes a trailing # (and for INI, ;) comment outside
+// single- or double-quoted strings so TOML/INI values like `max_conns = 50 # cap`
+// parse as "50" rather than "50 # cap".
+func stripInlineComment(s string, allowSemicolon bool) string {
+	var quote byte
+	escaped := false
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if quote != 0 {
+			if escaped {
+				escaped = false
+				continue
+			}
+			if c == '\\' && quote == '"' {
+				escaped = true
+				continue
+			}
+			if c == quote {
+				quote = 0
+			}
+			continue
+		}
+		if c == '"' || c == '\'' {
+			quote = c
+			continue
+		}
+		if c == '#' || (allowSemicolon && c == ';') {
+			return strings.TrimSpace(s[:i])
+		}
+	}
+	return strings.TrimSpace(s)
+}
+
+// flatSectionLines reads TOML and INI files with [section] tables and inline
+// comments stripped outside quotes.
+func flatSectionLines(data []byte, isINI bool) (map[string]string, bool) {
+	out := map[string]string{}
+	section := ""
+	sc := bufio.NewScanner(bytes.NewReader(data))
+	sc.Buffer(make([]byte, 1<<20), 1<<20)
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line == "" || line[0] == '#' || (isINI && line[0] == ';') || strings.HasPrefix(line, "//") {
+			continue
+		}
+		if strings.HasPrefix(line, "[") {
+			header := stripInlineComment(line, isINI)
+			if strings.HasPrefix(header, "[") && strings.HasSuffix(header, "]") {
+				sec := strings.TrimSpace(strings.Trim(header, "[]"))
+				if sec != "" {
+					section = sec + "."
+				} else {
+					section = ""
+				}
+				continue
+			}
+		}
+		sep := "="
+		if isINI {
+			sep = "=:"
+		}
+		i := strings.IndexAny(line, sep)
+		if i <= 0 {
+			continue
+		}
+		k := strings.Trim(strings.TrimSpace(line[:i]), `"'`)
+		rawVal := stripInlineComment(line[i+1:], isINI)
+		v := strings.Trim(rawVal, `"'`)
+		if k != "" {
+			out[section+k] = v
+		}
 	}
 	return out, sc.Err() == nil
 }
