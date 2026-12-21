@@ -17,11 +17,11 @@ A **hub** is a ConfigHub server and database that stores your app's settings, th
 
 ## Quick start
 
-You need: `cub` with a local hub ([install the local hub](../../docs/install-mini.md)) or a shared hub, and the portable skill [`examples/skills/confighub-ops/SKILL.md`](../skills/confighub-ops/SKILL.md).
+You need: `cub` + the ConfigHub plugin (`cub plugin install confighubai/confighub-mini-plugin`), plus either **Zero Hub** locally (for parallel worktrees sharing one named Space across `.env`, `.toml`, `AppConfig/YAML`, and `.jsonc`) or a Local/Cloud Hub for server-enforced approvals and cross-machine agents. Portable skill: [`examples/skills/confighub-ops/SKILL.md`](../skills/confighub-ops/SKILL.md) · Offline 3-worktree demo: [`examples/multi-agent-worktrees/`](../multi-agent-worktrees/README.md).
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Adopt the app and issue scoped keys | `cub repo adopt . --name fx-api` then `cub agent require-approval fx-api --variant live --agent claude-dev` (repeat for `codex-ops`, `agy-oncall`) | "Adopt `fx-api` into ConfigHub and create scoped agent keys for dev, ops, and on-call." |
+| Start in one Space & adopt into a Hub | Launch `confighub agent run claude --space fx-api --test` (or `codex`), lock shared ceilings (`cub agent lock`), then `cub local to-hub --space fx-api --yes` or `cub repo adopt . --name fx-api` + `cub agent require-approval fx-api --variant live --agent claude-dev` | "Attach Claude and Codex to Space `fx-api`, adopt into ConfigHub, and issue scoped agent keys for dev, ops, and on-call." |
 | Agent 1 ships to staging | `CUB_CONTEXT=claude-dev cub repo set fx-api FX_POLL_INTERVAL_MS=1000 --variant staging --change-desc "1s live FX ticker"` | "Set `FX_POLL_INTERVAL_MS=1000` in staging with a clear reason." |
 | Agent 2 inspects cold and hardens | `CUB_CONTEXT=codex-ops cub revision list --space fx-api-staging app` then propose hardening to `live` | "Inspect what changed in staging, harden rate limits and cache for prod, and propose it for approval." |
 | Agent 3 fixes 2 AM incident cold | `CUB_CONTEXT=agy-oncall cub revision list --space fx-api-live app` then propose `FX_CACHE_TTL_SEC=15` | "Check `fx-api-live` history for why 429s started and propose a surgical fix without reverting the ticker or touching `FX_SPREAD_BPS`." |
