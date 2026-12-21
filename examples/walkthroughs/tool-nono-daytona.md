@@ -23,15 +23,15 @@ Run agents autonomously inside `nono` or Daytona without exposing live productio
 
 ## Quick start
 
-You need: the [ConfigHub plugin](../../README.md#install) installed, an app folder with `.env` or `app-config.json`, and optionally `nono` or the `daytona` CLI (`daytona login`).
+You need: the ConfigHub plugin (`cub plugin install confighubai/confighub-mini-plugin` or [Homebrew / Claude marketplace](../../README.md#install)), an app folder with `.env`, `.toml`, YAML, or `app-config.json` / `wrangler.jsonc`, and optionally `nono` or `daytona` (`daytona login`). Ready-to-run wrappers live in [`examples/attach/nono/`](../attach/nono/README.md) and [`examples/attach/daytona/`](../attach/daytona/README.md).
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Lock a safety key | `confighub mini lock STRIPE_MODE --reason "Keep test mode"` | "Lock `STRIPE_MODE` in this folder so no agent can change it." |
-| Boot a guarded test sandbox | `confighub mini exec --app shop --mode test --connections .confighub/connections.yaml --capture --reason "Queue spike load test" -- npm test` | "Boot my tests in `--mode test` using `.confighub/connections.yaml`, refuse any live key, and capture tuned settings." |
-| Pair with `nono` & Daytona | `nono run -- confighub mini exec --app shop --mode test --connections .confighub/connections.yaml --capture -- daytona exec -- npm test` | "Wrap my Daytona test run in `nono` with `--mode test` and save tuned diffs before exit." |
-| Inspect surviving handoffs | `cub changeorder list` (or `confighub mini exec --list`) | "Show any waiting sandbox handoffs or pending production changes." |
-| Undo config or export diff | `confighub mini undo --dry-run` · `cub agent changes --export-html diff.html` | "Preview a config-only undo or export a secret-redacted HTML diff report." |
+| Lock a safety key in a durable Space | `cub agent lock STRIPE_MODE --space shop-staging --reason "Keep test mode"` | "Lock `STRIPE_MODE` in Space `shop-staging` so no agent or sandbox can change it." |
+| Boot a guarded test sandbox | `cub env exec --app shop --mode test --connections .confighub/connections.yaml --capture --reason "Queue spike load test" -- npm test` | "Boot my tests in `--mode test` using `.confighub/connections.yaml`, refuse any live key, and capture tuned settings." |
+| Pair with `nono` & Daytona | `examples/attach/nono/run-safe.sh -- npm test` or `examples/attach/daytona/run-safe.sh --space shop-staging --sandbox dev-box -- npm test` | "Wrap my `nono` or Daytona test run in `--mode test`, attach Space `shop-staging`, and save tuned diffs before exit." |
+| Promote surviving Space config to a Hub | `cub local to-hub --space shop-staging --yes` (or `cub changeorder list` for waiting prod proposals) | "Promote surviving Space `shop-staging` decisions and locks to the Hub and show any waiting production proposals." |
+| Undo config or export diff | `cub agent undo --dry-run` · `cub agent changes --space shop-staging --export-md diff.md` | "Preview a config-only undo or export a secret-redacted diff note." |
 
 Without ConfigHub: a sandbox run can read real host secrets unless manually isolated, live keys only fail after booting against real APIs, and any tuned settings vanish when the container is deleted.
 
