@@ -1086,6 +1086,9 @@ func rawKey(project string) string {
 }
 
 func key(project string) string {
+	if sp := ActiveSpace(); sp != "" {
+		return SpaceKey(sp)
+	}
 	return rawKey(canonicalPath(project))
 }
 
@@ -1140,6 +1143,9 @@ func projectJournalKeys(project string) []string {
 		}
 		seen[k] = true
 		keys = append(keys, k)
+	}
+	if sp := ActiveSpace(); sp != "" {
+		addKey(SpaceKey(sp))
 	}
 	for _, alias := range projectPathAliases(project) {
 		addKey(rawKey(alias))

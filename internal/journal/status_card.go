@@ -70,10 +70,28 @@ func StatusCard(args []string, w io.Writer) error {
 		locksLine = fmt.Sprintf("locks        %s %s: %s", card.Yellow("🔒", color), words.Count(len(locks), "active local lock"), strings.Join(parts, ", "))
 	}
 
-	if appName == "" {
-		lines := []string{
-			card.Branch(false) + memoryLine,
+	spaceName := ActiveSpace()
+	var spaceLine, configFilesLine string
+	if spaceName != "" {
+		spaceLine = fmt.Sprintf("space        %s %s (durable local Space · promote via 'cub local to-hub --apply-guards')", card.Green("✓", color), spaceName)
+		if localFiles := LocalConfigFiles(project); len(localFiles) > 0 {
+			shown := localFiles
+			if len(shown) > 5 {
+				shown = append(append([]string(nil), localFiles[:5]...), fmt.Sprintf("+%d more", len(localFiles)-5))
+			}
+			configFilesLine = fmt.Sprintf("config files %s %s (durable in Space %s)", card.Dim("·", color), strings.Join(shown, ", "), spaceName)
 		}
+	}
+
+	if appName == "" {
+		var lines []string
+		if spaceLine != "" {
+			lines = append(lines, card.Branch(false)+spaceLine)
+		}
+		if configFilesLine != "" {
+			lines = append(lines, card.Branch(false)+configFilesLine)
+		}
+		lines = append(lines, card.Branch(false)+memoryLine)
 		if locksLine != "" {
 			lines = append(lines, card.Branch(false)+locksLine)
 		}
@@ -81,7 +99,11 @@ func StatusCard(args []string, w io.Writer) error {
 			card.Branch(false)+fmt.Sprintf("environments %s plugin only (run /confighub:staging to add staging + prod)", card.Dim("·", color)),
 			card.Branch(true)+fmt.Sprintf("waiting      %s nothing waiting for your approval", card.Green("✓", color)),
 		)
-		card.Render(w, "ConfigHub · "+folderName+" (plugin only · offline)", lines, "/confighub:help · /confighub:why <KEY> · /confighub:changes · /confighub:staging", color)
+		title := "ConfigHub · " + folderName + " (plugin only · offline)"
+		if spaceName != "" {
+			title = "ConfigHub · Space " + spaceName + " (" + folderName + " · local)"
+		}
+		card.Render(w, title, lines, "/confighub:help · /confighub:why <KEY> · /confighub:changes · /confighub:staging", color)
 		return nil
 	}
 
