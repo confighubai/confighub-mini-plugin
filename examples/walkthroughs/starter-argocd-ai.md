@@ -11,13 +11,13 @@ Argo CD keeps your clusters synced to desired state. ConfigHub keeps the config 
 
 ## Quick start
 
-You need: an Argo CD GitOps repository, Git, and Claude Code or Codex CLI (zero upstream changes to `argocd`, zero hub or cluster access required on day one).
+You need: an Argo CD GitOps repository, Git, and Claude Code or Codex CLI (zero upstream changes to `argocd`, zero hub or cluster access required on day one). Existing `cub` users can add the plugin in one line: `cub plugin install confighubai/confighub-mini-plugin`.
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Wire the repo | Copy `.claude/settings.json`, `AGENTS.md`, and `argocd-with-confighub` from [`examples/gitops-ai/argocd/`](../gitops-ai/argocd/README.md) (step 1) | "Add the Argo CD + ConfigHub repo setup files from examples/gitops-ai/argocd without touching cluster manifests." |
+| Wire the repo (or run non-globally in a Space) | Copy `.claude/settings.json`, `AGENTS.md`, and `argocd-with-confighub` from [`examples/gitops-ai/argocd/`](../gitops-ai/argocd/README.md) (step 1), or launch non-globally with `cub agent run claude --space argocd-staging --test` | "Add the Argo CD + ConfigHub repo setup files from examples/gitops-ai/argocd without touching cluster manifests." |
 | Map & diff envs | `/confighub:inventory` and `argocd app list` (step 3) | "Map every Argo CD Application and Helm values file in this repo, compare staging vs. prod, and check live health." |
-| Explain a change | `/confighub:why resources.limits.memory` (step 4) | "Why did we raise resources.limits.memory in values-prod.yaml?" |
+| Explain, lock, & graduate changes | `/confighub:why resources.limits.memory` (step 4), lock tuned Helm/YAML paths with `cub agent lock`, and promote local `values-*.yaml` / `AppConfig/YAML` / K8s changes + guards via `cub local to-hub --space argocd-staging --yes` | "Why did we raise resources.limits.memory in values-prod.yaml? Lock it and promote our decisions to ConfigHub." |
 | Undo repo setup | Delete `.claude/settings.json`, `.claude/skills/argocd-with-confighub/`, `AGENTS.md`, and `.mcp.json` (step 5) | "Remove the ConfigHub AI setup files from this repo and leave all Argo CD manifests untouched." |
 
 Without ConfigHub: an AI agent with Argo CD CLI or MCP sees live sync health but has no cross-session record of why `values-prod.yaml` changed or which orphaned folders nothing deploys.

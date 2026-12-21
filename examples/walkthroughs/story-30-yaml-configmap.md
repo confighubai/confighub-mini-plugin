@@ -11,11 +11,12 @@ Flat `KEY=VALUE` environment variables break down as soon as a service has neste
 
 ## Quick start
 
-You need: the ConfigHub plugin (**Zero Hub**) plus a **Local Hub** (`cub local start`) or **Cloud Hub** for `AppConfig/YAML` → `ConfigMap` links. Uses [`starters/yaml-configmap.yaml`](../../starters/yaml-configmap.yaml). *(`cub repo upload` remains a silent compatibility alias for `cub repo upload`.)*
+You need: the ConfigHub plugin (`cub plugin install confighubai/confighub-mini-plugin` or [Homebrew / Claude marketplace](../../README.md#install)) plus a **Local Hub** (`cub server local up` / `cub local start`) or **Cloud Hub** for `AppConfig/YAML` → `ConfigMap` links. Uses [`starters/yaml-configmap.yaml`](../../starters/yaml-configmap.yaml).
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Store config as YAML | Keep structured routes in `oncall-router.yaml` and mount a linked `ConfigMap` at `/etc/oncall-router/oncall-router.yaml` (step 1) | "Configure this service via a structured YAML file mounted at /etc/oncall-router/oncall-router.yaml instead of flat env vars." |
+| Start locally in a durable Space (Zero Hub) | Add `configHub: { configName: oncall-router, configSchema: OncallRouter }` to `oncall-router.yaml`, launch `confighub agent run claude --space oncall-staging --test`, and lock critical thresholds (`cub agent lock routes.0.escalation_minutes --space oncall-staging --reason "PagerDuty SLA"`) | "Configure this service via a structured YAML file mounted at `/etc/oncall-router/oncall-router.yaml` with a `configHub:` metadata block and lock the sev1 escalation SLA." |
+| Graduate local YAML & locks to a Hub | `cub local to-hub --space oncall-staging --yes` (promotes `AppConfig/YAML` with inline `#` reason comments; add `--apply-guards --guard-space <space> --guard-unit oncall-router` to materialize schema-aware `OncallRouter:oncall-router` Hub guards) | "Promote our local `oncall-router.yaml` changes and field locks from Space `oncall-staging` into the Hub." |
 | Pick rollout mode | Use `cub repo upload --roll-on-configmap` for `replicas > 1`, or opt into validated hot reload + `/healthz` revision for `replicas = 1` (step 3) | "Use ConfigMap-hash rolling updates by default; only allow in-place hot reload if the app validates YAML before swapping." |
 | Record policy choices | Fix Pod Security Standards warnings and annotate deliberate exceptions like `replicas=1` (step 4) | "Fix the Pod Security Standards warnings and record an intent annotation explaining why this service runs replicas=1." |
 | Update image SHA | CI pushes the image; ConfigHub updates the Deployment image SHA for review (step 5) | "Have CI build and push the image only; let ConfigHub resolve the new SHA into the Deployment for review." |

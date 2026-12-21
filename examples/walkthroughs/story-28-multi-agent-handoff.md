@@ -17,10 +17,11 @@ A **hub** is a ConfigHub server and database that stores your app's settings, th
 
 ## Quick start
 
-You need: `cub` with a local hub ([install the local hub](../../docs/install-mini.md)) or a shared hub, and the portable skill [`examples/skills/confighub-ops/SKILL.md`](../skills/confighub-ops/SKILL.md).
+You need: `cub` + the ConfigHub plugin (`cub plugin install confighubai/confighub-mini-plugin`), plus either **Zero Hub** locally (for parallel worktrees sharing one named Space across `.env`, `.toml`, `AppConfig/YAML`, and `.jsonc`) or a Local/Cloud Hub for server-enforced approvals and cross-machine agents. Portable skill: [`examples/skills/confighub-ops/SKILL.md`](../skills/confighub-ops/SKILL.md) · Offline 3-worktree demo: [`examples/multi-agent-worktrees/`](../multi-agent-worktrees/README.md).
 
 | | By hand | Ask your agent |
 |---|---|---|
+| Start locally in one durable Space (Zero Hub) | Launch separate sessions with `confighub agent run claude --space fx-api --test` and `confighub agent run codex --space fx-api --test`, lock shared ceilings (`cub agent lock FX_RATE_LIMIT_RPM --space fx-api --reason "Vendor 10 RPM cap"`), then promote everything with `cub local to-hub --space fx-api --apply-guards --guard-space fx-api-live --guard-unit app --yes` | "Attach Claude and Codex to Space `fx-api`, lock `FX_RATE_LIMIT_RPM`, and promote our Space decisions and guards to the Hub." |
 | Adopt the app and issue scoped keys | `cub repo adopt . --name fx-api` then `cub agent require-approval fx-api --variant live --agent claude-dev` (repeat for `codex-ops`, `agy-oncall`) | "Adopt `fx-api` into ConfigHub and create scoped agent keys for dev, ops, and on-call." |
 | Agent 1 ships to staging | `CUB_CONTEXT=claude-dev cub repo set fx-api FX_POLL_INTERVAL_MS=1000 --variant staging --change-desc "1s live FX ticker"` | "Set `FX_POLL_INTERVAL_MS=1000` in staging with a clear reason." |
 | Agent 2 inspects cold and hardens | `CUB_CONTEXT=codex-ops cub revision list --space fx-api-staging app` then propose hardening to `live` | "Inspect what changed in staging, harden rate limits and cache for prod, and propose it for approval." |

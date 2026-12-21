@@ -21,15 +21,16 @@ Your agent works in a Daytona sandbox that holds a clone of your app. Connect th
 
 ## Quick start
 
-You need: Claude Code with the [ConfigHub plugin](../../README.md#install), the `daytona` command signed in (`daytona login`), and a started sandbox that holds a copy of your app, as it does for your agent's work.
+You need: the ConfigHub plugin (`cub plugin install confighubai/confighub-mini-plugin` for existing `cub` users, or [Homebrew / Claude marketplace](../../README.md#install)), plus optionally the `daytona` CLI (`daytona login`) and a started sandbox. Ready-to-run scripts live in [`examples/attach/daytona/`](../attach/daytona/README.md) (`bootstrap-sandbox.sh`, `run-safe.sh`, `.env.example`).
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Connect your app | `/confighub:staging` in the app's folder, in Claude Code | You type it yourself. |
-| Run it in your sandbox | `cub env preview --staging --daytona SANDBOX` or `confighub mini exec --app APP --mode test --conn stripe=test:env://STRIPE_TEST_KEY --capture -- daytona exec -- CMD` | "Run this app in my Daytona sandbox dev-box in test mode, block live keys, and save tuned settings." |
-| Try a change | `cub repo set APP KEY=VALUE --variant staging --change-desc "Why"`, then run it again | "Try a batch limit of 240 in staging because the queue spiked, run it in the sandbox again, and propose it for production." |
-| Approve or refuse | `cub variant approve --change-order APP` or `cub variant approve --change-order APP --reject --note "Why"` | You decide yourself. |
-| Reach from cloud sandboxes (shared hub) | `cub context create shared --server https://hub.confighub.com && cub --context shared auth login` (or your self-hosted hub URL), then copy the app up with `cub local copy` | "Copy this app to my `shared` hub context so cloud Daytona sandboxes can reach staging without my laptop." |
+| Try a 10-second Daytona rehearsal | `cd examples/attach/daytona && cp .env.example .env && ./run-safe.sh --space shop-staging -- echo "safe test boot"` | "Run the Daytona safe-boot rehearsal in Space `shop-staging` and confirm live keys are blocked." |
+| Bootstrap a live Daytona sandbox | `./bootstrap-sandbox.sh --space shop-staging` inside the container, then `./run-safe.sh --space shop-staging --sandbox dev-box -- npm test` | "Attach my Daytona sandbox `dev-box` to ConfigHub Space `shop-staging` in `--mode test` with diff capture." |
+| Run an agent in a durable Space | `confighub agent run claude --space shop-staging --test` (zero edits to `~/.claude` or `~/.codex`; `.env`, TOML, YAML, JSON decisions survive teardown) | "Start a test-mode session scoped to Space `shop-staging`." |
+| Preview staging in Daytona | `cub env preview --staging --daytona dev-box` | "Run this app in my Daytona sandbox `dev-box` with staging's settings and no live secrets." |
+| Promote local Space & locks to a Hub | `cub local to-hub --space shop-staging --yes` (promotes `.env`, `.toml`, `AppConfig/YAML`, `.json`/`.jsonc`, `.ini`, and locks; add `--apply-guards --guard-space SPACE --guard-unit UNIT` for server-side guards) | "Promote Space `shop-staging` decisions and locks into my shared Hub." |
+| Approve or refuse production | `cub variant approve --change-order APP` or `cub variant approve --change-order APP --reject --note "Why"` | You decide yourself. |
 
 The first step downloads the local hub if it is not there. The sandbox gets staging's settings as environment variables, never a credential and no ConfigHub key.
 
