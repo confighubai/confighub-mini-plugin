@@ -26,9 +26,8 @@ You need: the ConfigHub plugin (`cub plugin install confighubai/confighub-mini-p
 | | By hand | Ask your agent |
 |---|---|---|
 | Try a 10-second Daytona rehearsal | `cd examples/attach/daytona && cp .env.example .env && ./run-safe.sh --space shop-staging -- echo "safe test boot"` | "Run the Daytona safe-boot rehearsal in Space `shop-staging` and confirm live keys are blocked." |
-| Bootstrap a live Daytona sandbox | `./bootstrap-sandbox.sh --space shop-staging` inside the container, then `./run-safe.sh --space shop-staging --sandbox dev-box -- npm test` | "Attach my Daytona sandbox `dev-box` to ConfigHub Space `shop-staging` in `--mode test` with diff capture." |
+| Bootstrap & run in Daytona | `./bootstrap-sandbox.sh --space shop-staging` inside the container, then `./run-safe.sh --space shop-staging --sandbox dev-box -- npm test` (or `cub env preview --staging --daytona dev-box`) | "Attach my Daytona sandbox `dev-box` to Space `shop-staging` in `--mode test` with diff capture." |
 | Run an agent in a durable Space | `confighub agent run claude --space shop-staging --test` (zero edits to `~/.claude` or `~/.codex`; `.env`, TOML, YAML, JSON decisions survive teardown) | "Start a test-mode session scoped to Space `shop-staging`." |
-| Preview staging in Daytona | `cub env preview --staging --daytona dev-box` | "Run this app in my Daytona sandbox `dev-box` with staging's settings and no live secrets." |
 | Promote local Space & locks to a Hub | `cub local to-hub --space shop-staging --yes` (promotes `.env`, `.toml`, `AppConfig/YAML`, `.json`/`.jsonc`, `.ini`, and locks; add `--apply-guards --guard-space SPACE --guard-unit UNIT` for server-side guards) | "Promote Space `shop-staging` decisions and locks into my shared Hub." |
 | Approve or refuse production | `cub variant approve --change-order APP` or `cub variant approve --change-order APP --reject --note "Why"` | You decide yourself. |
 
