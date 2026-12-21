@@ -123,3 +123,52 @@ func TestLocalSpaceMakesEnvAndTomlDurableAcrossFolders(t *testing.T) {
 		t.Fatalf("expected only tool.worker.max_retries after unlock, got %+v", remaining)
 	}
 }
+
+// TestSpaceFlagWorksConsistentlyAcrossCLI proves --space works directly as a
+// CLI flag on agent lock, agent card, and agent changes/why without requiring
+// the user to export CONFIGHUB_SPACE manually, and restores env cleanly.
+func TestSpaceFlagWorksConsistentlyAcrossCLI(t *testing.T) {
+	changesDir := t.TempDir()
+	t.Setenv("CUB_MINI_CHANGES_DIR", changesDir)
+	t.Setenv("CUB_MINI_TIPS", "0")
+	t.Setenv("CONFIGHUB_SPACE", "")
+
+	folderA := t.TempDir()
+	folderB := t.TempDir()
+	if err := os.WriteFile(filepath.Join(folderA, ".env"), []byte("API_TIMEOUT=45\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(folderB, "config.toml"), []byte("timeout = 45\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	var out bytes.Buffer
+	if err := FieldLocks([]string{"--dir", folderA, "--space", "checkout-staging", "API_TIMEOUT", "--reason", "Payment webhook SLA"}, &out); err != nil {
+		t.Fatalf("FieldLocks --space failed: %v", err)
+	}
+	if got := os.Getenv("CONFIGHUB_SPACE"); got != "" {
+		t.Fatalf("CONFIGHUB_SPACE leaked after FieldLocks: %q", got)
+	}
+
+	// Inspect from completely separate folderB via --space checkout-staging.
+	out.Reset()
+	if err := StatusCard([]string{"--dir", folderB, "--space", "checkout-staging"}, &out); err != nil {
+		t.Fatalf("StatusCard --space failed: %v", err)
+	}
+	cardOut := out.String()
+	for _, want := range []string{"Space checkout-staging", "config.toml", "API_TIMEOUT", "Payment webhook SLA"} {
+		if !strings.Contains(cardOut, want) {
+			t.Errorf("StatusCard --space missing %q:\n%s", want, cardOut)
+		}
+	}
+
+	out.Reset()
+	if err := Changes([]string{"--dir", folderB, "--space", "checkout-staging", "--why", "API_TIMEOUT"}, &out); err != nil {
+		t.Fatalf("Changes --space --why failed: %v", err)
+	}
+
+	// Invalid --space fails cleanly.
+	if err := StatusCard([]string{"--dir", folderB, "--space", "bad space/name"}, &out); err == nil {
+		t.Fatalf("expected error for invalid --space")
+	}
+}

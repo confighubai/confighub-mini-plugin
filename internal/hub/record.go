@@ -29,6 +29,7 @@ func copyRecord(cub string, args []string) error {
 	flags := words.NewFlags("copy")
 	flags.Bool("from-record", true, "copy the record of what agents changed in this folder's files")
 	dir := flags.String("dir", "", "the folder (default: the Git repository or folder you are in)")
+	space := flags.String("space", "", "local ConfigHub Space to read decisions and locks from (defaults to CONFIGHUB_SPACE if set)")
 	dry := flags.Bool("dry-run", false, "say what would be written, and write nothing")
 	var only []string
 	for rest := args; ; {
@@ -41,6 +42,11 @@ func copyRecord(cub string, args []string) error {
 		only = append(only, strings.Split(rest[0], ",")...)
 		rest = rest[1:]
 	}
+	restoreSpace, err := journal.WithSpace(*space)
+	if err != nil {
+		return err
+	}
+	defer restoreSpace()
 	config, context := os.Getenv("CUB_CONFIG"), os.Getenv("CUB_CONTEXT")
 	if !*dry && (config == "" || context == "") {
 		return fmt.Errorf("CUB_CONFIG and CUB_CONTEXT must say which hub to use")
@@ -196,6 +202,7 @@ func toHub(args []string) error {
 	context := flags.String("context", "", "the cub context of the hub (default: your current one)")
 	yes := flags.Bool("yes", false, "write the record; without it, say what would be written")
 	dir := flags.String("dir", "", "the folder (default: the Git repository or folder you are in)")
+	space := flags.String("space", "", "local ConfigHub Space to read decisions and locks from (defaults to CONFIGHUB_SPACE if set)")
 	counts := flags.Bool("flow-counts", false, "load which days each flow was used on this machine, instead of the record")
 	usage := flags.Bool("usage", false, "the old name of --flow-counts, for this release only")
 	shareSetup := flags.Bool("share-setup", false, "add teammate plugin offer (.claude/settings.json) and agent instructions (AGENTS.md) to this repository (requires --yes)")
@@ -206,6 +213,11 @@ func toHub(args []string) error {
 	if err := words.Parse(flags, args); err != nil {
 		return err
 	}
+	restoreSpace, err := journal.WithSpace(*space)
+	if err != nil {
+		return err
+	}
+	defer restoreSpace()
 	if *applyGuards {
 		if strings.TrimSpace(*guardSpace) == "" || strings.TrimSpace(*guardUnit) == "" {
 			return fmt.Errorf("--apply-guards requires explicit --guard-space <space> and --guard-unit <unit> (target destination is never inferred)")

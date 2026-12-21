@@ -24,7 +24,7 @@ coder@agent-1:~$ claude
 Inside chat 1, lock a setting (`confighub agent lock DB_MAX_CONNS --reason "RDS db.t3.medium connection ceiling"`). Open a fresh chat or second terminal inside `agent-1` and ask Claude or Codex to raise `DB_MAX_CONNS` to `80`—ConfigHub pauses the edit pre-write and quotes the exact reason.
 
 ## 3. Cross-sandbox (Cloud Hub Space — durable context across ephemeral containers)
-Promote your local Space locks to a shared Hub Space (`confighub local to-hub --apply-guards --space shop-staging --unit deploy-config --yes`), then spin up separate sandboxes attached to that same Space:
+Promote your local Space locks to a shared Hub Space (`confighub local to-hub --space shop-staging --apply-guards --guard-space shop-staging --guard-unit deploy-config --yes`), then spin up separate sandboxes attached to that same Space:
 ```sh
 coder create agent-2 --template confighub-agent --parameter confighub_space=shop-staging --yes
 coder ssh agent-2
