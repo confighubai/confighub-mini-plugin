@@ -2,10 +2,12 @@ package journal
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"syscall"
@@ -173,16 +175,39 @@ func Lock(project, session string) (func(), bool) {
 	return func() { _ = os.Remove(path) }, true
 }
 
+// keepFormat classifies a KeepFile into the ConfigHub representation used when
+// promoting it to a Hub Unit: "kubernetes" (Kubernetes/YAML), "env" (AppConfig/Env
+// or AppConfig/Properties), "toml" (AppConfig/TOML), "ini" (AppConfig/INI),
+// "yaml" (AppConfig/YAML), or "json" (AppConfig/JSON, including .jsonc).
+func keepFormat(f KeepFile) string {
+	base := strings.ToLower(filepath.Base(f.File))
+	switch {
+	case f.Kind == "Kubernetes":
+		return "kubernetes"
+	case f.Kind == "Settings file":
+		switch {
+		case envLike(f.File):
+			return "env"
+		case strings.HasSuffix(base, ".toml"):
+			return "toml"
+		case strings.HasSuffix(base, ".ini"):
+			return "ini"
+		}
+	case isYAML(base) && (f.Kind == "YAML" || f.Kind == "Helm values" || f.Kind == "Compose" || f.Kind == "GitHub Actions workflow" || f.Kind == "NVKE request"):
+		return "yaml"
+	case isJSON(base) && (f.Kind == "JSON" || f.Kind == "NVKE request"):
+		return "json"
+	}
+	return ""
+}
+
 // Keepable says whether a file's changes can be kept in a hub as values, and
 // if not, why.
 func Keepable(f KeepFile) (bool, string) {
-	switch {
-	case f.Kind == "Kubernetes":
-		return true, ""
-	case f.Kind == "Settings file" && envLike(f.File):
+	if keepFormat(f) != "" {
 		return true, ""
 	}
-	return false, "only Kubernetes files and env files are kept in the hub so far"
+	return false, "only Kubernetes, env, properties, YAML, JSON/JSONC, TOML, and INI files are kept in the hub so far"
 }
 
 func envLike(file string) bool {
@@ -197,9 +222,23 @@ func Before(f KeepFile) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if f.Kind != "Kubernetes" {
+	switch keepFormat(f) {
+	case "kubernetes":
+		return beforeKubernetes(data, f.Values)
+	case "yaml":
+		return beforeAppYAML(data, f.Values)
+	case "json":
+		return beforeAppJSON(f.File, data, f.Values)
+	case "toml":
+		return beforeSectionLines(data, f.Values, true)
+	case "ini":
+		return beforeSectionLines(data, f.Values, false)
+	default:
 		return beforeLines(data, f.Values), nil
 	}
+}
+
+func beforeKubernetes(data []byte, values []Value) ([]byte, error) {
 	var docs []*yaml.Node
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	for {
@@ -209,14 +248,94 @@ func Before(f KeepFile) ([]byte, error) {
 		}
 		docs = append(docs, &n)
 	}
+	added := addedListPrefixes(values)
+	for prefix := range added {
+		doc, segs, err := locate(docs, prefix)
+		if err != nil {
+			return nil, err
+		}
+		if err := putBack(doc, segs, ""); err != nil {
+			return nil, fmt.Errorf("%s: %w", prefix, err)
+		}
+	}
+	for _, v := range values {
+		if v.Hidden || underAnyPrefix(v.Path, added) {
+			continue
+		}
+		doc, segs, err := locate(docs, v.Path)
+		if err != nil {
+			return nil, err
+		}
+		if err := putBack(doc, segs, v.Old); err != nil {
+			return nil, fmt.Errorf("%s: %w", v.Path, err)
+		}
+	}
+	return encodeYAMLDocs(docs)
+}
+
+func beforeAppYAML(data []byte, values []Value) ([]byte, error) {
+	var docs []*yaml.Node
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	for {
+		var n yaml.Node
+		if err := dec.Decode(&n); err != nil {
+			break
+		}
+		docs = append(docs, &n)
+	}
+	if len(docs) == 0 {
+		return nil, fmt.Errorf("empty YAML document")
+	}
+	root := mapping(docs[0])
+	if root == nil {
+		return nil, fmt.Errorf("YAML document root is not a mapping")
+	}
+	added := addedListPrefixes(values)
+	for prefix := range added {
+		segs, err := splitPath(prefix)
+		if err != nil {
+			return nil, err
+		}
+		if err := putBack(root, segs, ""); err != nil {
+			return nil, fmt.Errorf("%s: %w", prefix, err)
+		}
+	}
+	for _, v := range values {
+		if v.Hidden || underAnyPrefix(v.Path, added) {
+			continue
+		}
+		segs, err := splitPath(v.Path)
+		if err != nil {
+			return nil, err
+		}
+		if err := putBack(root, segs, v.Old); err != nil {
+			return nil, fmt.Errorf("%s: %w", v.Path, err)
+		}
+	}
+	return encodeYAMLDocs(docs)
+}
+
+func encodeYAMLDocs(docs []*yaml.Node) ([]byte, error) {
+	var out bytes.Buffer
+	enc := yaml.NewEncoder(&out)
+	enc.SetIndent(2)
+	for _, d := range docs {
+		if err := enc.Encode(d); err != nil {
+			return nil, err
+		}
+	}
+	return out.Bytes(), enc.Close()
+}
+
+func addedListPrefixes(values []Value) map[string]bool {
 	// A list item the changes added, such as a new container, is taken out
 	// whole: every value under it was added.
 	added := map[string]bool{}
-	for _, v := range f.Values {
+	for _, v := range values {
 		for i := strings.Index(v.Path, "]"); i >= 0; {
 			prefix := v.Path[:i+1]
 			whole := true
-			for _, o := range f.Values {
+			for _, o := range values {
 				if strings.HasPrefix(o.Path, prefix) && o.Old != "" {
 					whole = false
 				}
@@ -232,40 +351,372 @@ func Before(f KeepFile) ([]byte, error) {
 			i += next + 1
 		}
 	}
+	return added
+}
+
+func underAnyPrefix(path string, prefixes map[string]bool) bool {
+	for prefix := range prefixes {
+		if strings.HasPrefix(path, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+func beforeAppJSON(file string, data []byte, values []Value) ([]byte, error) {
+	raw := data
+	if strings.HasSuffix(strings.ToLower(file), ".jsonc") {
+		raw = stripJSONC(data)
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	var root any
+	if err := dec.Decode(&root); err != nil {
+		return nil, err
+	}
+	added := addedListPrefixes(values)
 	for prefix := range added {
-		doc, segs, err := locate(docs, prefix)
+		segs, err := splitPath(prefix)
 		if err != nil {
 			return nil, err
 		}
-		if err := putBack(doc, segs, ""); err != nil {
+		if err := putBackJSON(root, segs, ""); err != nil {
 			return nil, fmt.Errorf("%s: %w", prefix, err)
 		}
 	}
-	for _, v := range f.Values {
-		under := false
-		for prefix := range added {
-			under = under || strings.HasPrefix(v.Path, prefix)
-		}
-		if v.Hidden || under {
+	for _, v := range values {
+		if v.Hidden || underAnyPrefix(v.Path, added) {
 			continue
 		}
-		doc, segs, err := locate(docs, v.Path)
+		segs, err := splitPath(v.Path)
 		if err != nil {
 			return nil, err
 		}
-		if err := putBack(doc, segs, v.Old); err != nil {
+		if err := putBackJSON(root, segs, v.Old); err != nil {
 			return nil, fmt.Errorf("%s: %w", v.Path, err)
 		}
 	}
-	var out bytes.Buffer
-	enc := yaml.NewEncoder(&out)
-	enc.SetIndent(2)
-	for _, d := range docs {
-		if err := enc.Encode(d); err != nil {
-			return nil, err
+	out, err := json.MarshalIndent(root, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	return append(out, '\n'), nil
+}
+
+func walkJSON(root any, segs []segment) (any, bool) {
+	cur := root
+	for _, s := range segs {
+		switch node := cur.(type) {
+		case map[string]any:
+			if s.key == "" {
+				return nil, false
+			}
+			next, ok := node[s.key]
+			if !ok {
+				return nil, false
+			}
+			cur = next
+		case []any:
+			if s.key != "" {
+				return nil, false
+			}
+			if s.named {
+				found := false
+				for _, item := range node {
+					if m, ok := item.(map[string]any); ok {
+						if n, ok := m["name"].(string); ok && n == s.item {
+							cur = item
+							found = true
+							break
+						}
+					}
+				}
+				if !found {
+					return nil, false
+				}
+			} else {
+				idx, err := strconv.Atoi(s.item)
+				if err != nil || idx < 0 || idx >= len(node) {
+					return nil, false
+				}
+				cur = node[idx]
+			}
+		default:
+			return nil, false
 		}
 	}
-	return out.Bytes(), enc.Close()
+	return cur, true
+}
+
+func parseJSONScalar(old string, sample any) any {
+	switch sample.(type) {
+	case bool:
+		if old == "true" {
+			return true
+		}
+		if old == "false" {
+			return false
+		}
+		return old
+	case json.Number:
+		if _, err := strconv.ParseInt(old, 10, 64); err == nil {
+			return json.Number(old)
+		}
+		if _, err := strconv.ParseFloat(old, 64); err == nil {
+			return json.Number(old)
+		}
+		return old
+	case string:
+		return old
+	}
+	if old == "true" {
+		return true
+	}
+	if old == "false" {
+		return false
+	}
+	if old == "null" {
+		return nil
+	}
+	if _, err := strconv.ParseInt(old, 10, 64); err == nil {
+		return json.Number(old)
+	}
+	if _, err := strconv.ParseFloat(old, 64); err == nil {
+		return json.Number(old)
+	}
+	return old
+}
+
+func putBackJSON(root any, segs []segment, old string) error {
+	if len(segs) == 0 {
+		return fmt.Errorf("empty path")
+	}
+	parent, ok := walkJSON(root, segs[:len(segs)-1])
+	if !ok || parent == nil {
+		return fmt.Errorf("not found")
+	}
+	last := segs[len(segs)-1]
+	if last.key == "" {
+		arr, ok := parent.([]any)
+		if !ok {
+			return fmt.Errorf("not a list")
+		}
+		// Modifying slice in-place requires updating the parent container.
+		if len(segs) < 2 {
+			return fmt.Errorf("a top-level list item cannot be put back")
+		}
+		grand, ok := walkJSON(root, segs[:len(segs)-2])
+		if !ok {
+			return fmt.Errorf("not found")
+		}
+		parentSeg := segs[len(segs)-2]
+		gm, ok := grand.(map[string]any)
+		if !ok || parentSeg.key == "" {
+			return fmt.Errorf("a list item cannot be put back")
+		}
+		if old == "" {
+			keep := make([]any, 0, len(arr))
+			for i, item := range arr {
+				if last.named {
+					if m, ok := item.(map[string]any); ok {
+						if n, ok := m["name"].(string); ok && n == last.item {
+							continue
+						}
+					}
+				} else if strconv.Itoa(i) == last.item {
+					continue
+				}
+				keep = append(keep, item)
+			}
+			gm[parentSeg.key] = keep
+			return nil
+		}
+		idx, err := strconv.Atoi(last.item)
+		if err != nil || idx < 0 || idx >= len(arr) {
+			return fmt.Errorf("a list item cannot be put back")
+		}
+		arr[idx] = parseJSONScalar(old, arr[idx])
+		return nil
+	}
+	m, ok := parent.(map[string]any)
+	if !ok {
+		return fmt.Errorf("not a mapping")
+	}
+	if old == "" {
+		delete(m, last.key)
+		return nil
+	}
+	m[last.key] = parseJSONScalar(old, m[last.key])
+	return nil
+}
+
+// beforeSectionLines puts back changed values in a TOML or INI file, tracking
+// [section] headers and preserving valid scalar syntax (TOML quoting for strings,
+// bare ints/bools, inline comments, and section placement for deleted keys).
+func beforeSectionLines(data []byte, values []Value, isTOML bool) ([]byte, error) {
+	old := map[string]Value{}
+	for _, v := range values {
+		if !v.Hidden {
+			old[v.Path] = v
+		}
+	}
+	lines := strings.Split(strings.TrimRight(string(data), "\n"), "\n")
+	var out []string
+	section := ""
+	sectionEnd := map[string]int{} // section (without trailing dot) -> index in out right after last line of that section
+	sepChars := "=:"
+	if isTOML {
+		sepChars = "="
+	}
+	for _, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || trimmed[0] == '#' || (!isTOML && trimmed[0] == ';') || strings.HasPrefix(trimmed, "//") {
+			out = append(out, line)
+			continue
+		}
+		if strings.HasPrefix(trimmed, "[") {
+			header := stripInlineComment(trimmed, !isTOML)
+			if strings.HasPrefix(header, "[") && strings.HasSuffix(header, "]") {
+				section = strings.TrimSpace(strings.Trim(header, "[]"))
+				out = append(out, line)
+				sectionEnd[section] = len(out)
+				continue
+			}
+		}
+		i := strings.IndexAny(line, sepChars)
+		if i > 0 {
+			rawKey := line[:i]
+			k := strings.Trim(strings.TrimSpace(rawKey), `"'`)
+			fullKey := k
+			if section != "" {
+				fullKey = section + "." + k
+			}
+			if v, ok := old[fullKey]; ok {
+				delete(old, fullKey)
+				if v.Old == "" {
+					continue
+				}
+				line = rewriteSectionAssignment(line, i, v.Old, isTOML)
+			}
+		}
+		out = append(out, line)
+		sectionEnd[section] = len(out)
+	}
+	// Re-insert any keys that were deleted in the recorded edit, under their
+	// original [section] when present or in a new section at EOF.
+	if len(old) > 0 {
+		remaining := make([]string, 0, len(old))
+		for k, v := range old {
+			if v.Old != "" {
+				remaining = append(remaining, k)
+			}
+		}
+		sort.Strings(remaining)
+		// Group by section so each section header is emitted at most once.
+		bySec := map[string][]Value{}
+		var secs []string
+		for _, fullKey := range remaining {
+			sec, key := splitSectionKey(fullKey, sectionEnd)
+			if _, seen := bySec[sec]; !seen {
+				secs = append(secs, sec)
+			}
+			bySec[sec] = append(bySec[sec], Value{Path: key, Old: old[fullKey].Old})
+		}
+		sort.Strings(secs)
+		// Insert into existing sections from bottom to top so earlier indices stay valid.
+		type insertAt struct {
+			idx   int
+			lines []string
+		}
+		var inserts []insertAt
+		var tail []string
+		for _, sec := range secs {
+			var newLines []string
+			for _, item := range bySec[sec] {
+				if isTOML {
+					newLines = append(newLines, item.Path+" = "+formatTOMLScalar(item.Old))
+				} else {
+					newLines = append(newLines, item.Path+" = "+item.Old)
+				}
+			}
+			if idx, ok := sectionEnd[sec]; ok {
+				inserts = append(inserts, insertAt{idx: idx, lines: newLines})
+			} else if sec == "" {
+				inserts = append(inserts, insertAt{idx: 0, lines: newLines})
+			} else {
+				if len(out) > 0 || len(tail) > 0 {
+					tail = append(tail, "")
+				}
+				tail = append(tail, "["+sec+"]")
+				tail = append(tail, newLines...)
+			}
+		}
+		sort.Slice(inserts, func(i, j int) bool { return inserts[i].idx > inserts[j].idx })
+		for _, ins := range inserts {
+			head := append([]string(nil), out[:ins.idx]...)
+			head = append(head, ins.lines...)
+			out = append(head, out[ins.idx:]...)
+		}
+		out = append(out, tail...)
+	}
+	return []byte(strings.Join(out, "\n") + "\n"), nil
+}
+
+func splitSectionKey(fullKey string, known map[string]int) (section, key string) {
+	if !strings.Contains(fullKey, ".") {
+		return "", fullKey
+	}
+	// Prefer the longest prefix that matches an existing [section] in the file.
+	for i := len(fullKey) - 1; i >= 0; i-- {
+		if fullKey[i] == '.' {
+			cand := fullKey[:i]
+			if _, ok := known[cand]; ok {
+				return cand, fullKey[i+1:]
+			}
+		}
+	}
+	i := strings.LastIndexByte(fullKey, '.')
+	return fullKey[:i], fullKey[i+1:]
+}
+
+func rewriteSectionAssignment(line string, sepIdx int, oldVal string, isTOML bool) string {
+	lhs := line[:sepIdx]
+	sep := line[sepIdx : sepIdx+1]
+	rhs := line[sepIdx+1:]
+	// Preserve leading whitespace after '=' and any trailing inline comment.
+	leadSpaces := len(rhs) - len(strings.TrimLeft(rhs, " \t"))
+	afterLead := rhs[leadSpaces:]
+	valPart := stripInlineComment(afterLead, !isTOML)
+	commentSuffix := ""
+	if idx := strings.Index(afterLead, valPart); idx >= 0 {
+		commentSuffix = afterLead[idx+len(valPart):]
+	}
+	trimmedVal := strings.TrimSpace(valPart)
+	var formatted string
+	switch {
+	case len(trimmedVal) >= 2 && trimmedVal[0] == '"' && trimmedVal[len(trimmedVal)-1] == '"':
+		formatted = strconv.Quote(oldVal)
+	case len(trimmedVal) >= 2 && trimmedVal[0] == '\'' && trimmedVal[len(trimmedVal)-1] == '\'' && !strings.Contains(oldVal, "'"):
+		formatted = "'" + oldVal + "'"
+	case isTOML:
+		formatted = formatTOMLScalar(oldVal)
+	default:
+		formatted = oldVal
+	}
+	return lhs + sep + rhs[:leadSpaces] + formatted + commentSuffix
+}
+
+func formatTOMLScalar(v string) string {
+	if v == "true" || v == "false" {
+		return v
+	}
+	if _, err := strconv.ParseInt(v, 10, 64); err == nil {
+		return v
+	}
+	if _, err := strconv.ParseFloat(v, 64); err == nil {
+		return v
+	}
+	return strconv.Quote(v)
 }
 
 func beforeLines(data []byte, values []Value) []byte {
@@ -351,17 +802,30 @@ func CubPath(segs []segment) string {
 
 // SetArgs are the words after the Component for "cub mini set", which keeps a
 // value with its reason: a function, the resource's type, the path and the
-// value, typed as the file has it; or KEY=VALUE for an env file. A value that
-// cannot be set this way gives a reason instead.
+// value, typed as the file has it; or KEY=VALUE for flat env/properties/ini files.
+// A value that cannot be set this way gives a reason instead.
 func SetArgs(f KeepFile, v Value) ([]string, string) {
 	switch {
 	case v.Hidden:
 		return nil, "it looks like a credential"
 	case v.New == "":
 		return nil, "it was taken out, which a kept value cannot say"
-	case f.Kind != "Kubernetes":
+	}
+	switch keepFormat(f) {
+	case "kubernetes":
+		return setArgsKubernetes(f, v)
+	case "yaml":
+		return setArgsAppYAML(f, v)
+	case "json":
+		return setArgsAppJSON(f, v)
+	case "toml":
+		return setArgsAppTOML(f, v)
+	default:
 		return []string{v.Path + "=" + v.New}, ""
 	}
+}
+
+func setArgsKubernetes(f KeepFile, v Value) ([]string, string) {
 	data, err := os.ReadFile(f.Path)
 	if err != nil {
 		return nil, err.Error()
@@ -421,6 +885,188 @@ func SetArgs(f KeepFile, v Value) ([]string, string) {
 		args = append([]string{"--resource", ref}, args...)
 	}
 	return args, ""
+}
+
+func inferPathFunc(val string) (string, string) {
+	if val == "true" || val == "false" {
+		return "set-bool-path", ""
+	}
+	if _, err := strconv.ParseInt(val, 10, 64); err == nil {
+		return "set-int-path", ""
+	}
+	if _, err := strconv.ParseFloat(val, 64); err == nil {
+		return "", "it is a number with a fraction, which cub sets as text"
+	}
+	return "set-string-path", ""
+}
+
+func setArgsAppYAML(f KeepFile, v Value) ([]string, string) {
+	data, err := os.ReadFile(f.Path)
+	if err != nil {
+		return nil, err.Error()
+	}
+	var docs []*yaml.Node
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	for {
+		var n yaml.Node
+		if dec.Decode(&n) != nil {
+			break
+		}
+		docs = append(docs, &n)
+	}
+	if len(docs) == 0 {
+		return nil, "empty YAML document"
+	}
+	doc := mapping(docs[0])
+	if doc == nil {
+		return nil, "YAML document root is not a mapping"
+	}
+	segs, err := splitPath(v.Path)
+	if err != nil {
+		return nil, err.Error()
+	}
+	for _, sg := range segs {
+		if strings.ContainsAny(sg.key, "./") {
+			return nil, "a key with dots or slashes in it, such as a label's, is not kept this way yet"
+		}
+	}
+	typ := scalar(child(child(doc, "configHub"), "configSchema"))
+	if typ == "" {
+		typ = "NoSchema"
+	}
+	n := walk(doc, segs)
+	if n != nil {
+		if n.Kind != yaml.ScalarNode {
+			return nil, "it is not a single value"
+		}
+		fn := "set-string-path"
+		switch n.Tag {
+		case "!!int":
+			fn = "set-int-path"
+		case "!!bool":
+			fn = "set-bool-path"
+		case "!!float":
+			return nil, "it is a number with a fraction, which cub sets as text"
+		}
+		return []string{fn, typ, CubPath(segs), n.Value}, ""
+	}
+	// Value may have been removed in a later step while replaying an earlier step.
+	fn, why := inferPathFunc(v.New)
+	if why != "" {
+		return nil, why
+	}
+	return []string{fn, typ, CubPath(segs), v.New}, ""
+}
+
+func setArgsAppJSON(f KeepFile, v Value) ([]string, string) {
+	data, err := os.ReadFile(f.Path)
+	if err != nil {
+		return nil, err.Error()
+	}
+	raw := data
+	if strings.HasSuffix(strings.ToLower(f.File), ".jsonc") {
+		raw = stripJSONC(data)
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	var root any
+	if err := dec.Decode(&root); err != nil {
+		return nil, err.Error()
+	}
+	segs, err := splitPath(v.Path)
+	if err != nil {
+		return nil, err.Error()
+	}
+	for _, sg := range segs {
+		if strings.ContainsAny(sg.key, "./") {
+			return nil, "a key with dots or slashes in it, such as a label's, is not kept this way yet"
+		}
+	}
+	typ := "NoSchema"
+	if m, ok := root.(map[string]any); ok {
+		if ch, ok := m["configHub"].(map[string]any); ok {
+			if s, ok := ch["configSchema"].(string); ok && s != "" {
+				typ = s
+			}
+		}
+	}
+	node, found := walkJSON(root, segs)
+	if found {
+		switch tv := node.(type) {
+		case bool:
+			return []string{"set-bool-path", typ, CubPath(segs), strconv.FormatBool(tv)}, ""
+		case json.Number:
+			s := tv.String()
+			if _, err := strconv.ParseInt(s, 10, 64); err == nil {
+				return []string{"set-int-path", typ, CubPath(segs), s}, ""
+			}
+			return nil, "it is a number with a fraction, which cub sets as text"
+		case string:
+			return []string{"set-string-path", typ, CubPath(segs), tv}, ""
+		default:
+			return nil, "it is not a single value"
+		}
+	}
+	fn, why := inferPathFunc(v.New)
+	if why != "" {
+		return nil, why
+	}
+	return []string{fn, typ, CubPath(segs), v.New}, ""
+}
+
+func setArgsAppTOML(f KeepFile, v Value) ([]string, string) {
+	data, err := os.ReadFile(f.Path)
+	if err != nil {
+		return nil, err.Error()
+	}
+	typ := "NoSchema"
+	vals, ok := flatSectionLines(data, false)
+	if ok && vals["configHub.configSchema"] != "" {
+		typ = vals["configHub.configSchema"]
+	}
+	// Detect whether the TOML file quotes this key's value so numeric strings
+	// stay strings while bare integers/booleans use set-int-path / set-bool-path.
+	quoted, found := tomlValueQuoted(data, v.Path)
+	if found && quoted {
+		return []string{"set-string-path", typ, v.Path, v.New}, ""
+	}
+	fn, why := inferPathFunc(v.New)
+	if why != "" {
+		return nil, why
+	}
+	return []string{fn, typ, v.Path, v.New}, ""
+}
+
+func tomlValueQuoted(data []byte, wantPath string) (quoted bool, found bool) {
+	section := ""
+	for _, line := range strings.Split(string(data), "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || trimmed[0] == '#' {
+			continue
+		}
+		if strings.HasPrefix(trimmed, "[") {
+			header := stripInlineComment(trimmed, false)
+			if strings.HasPrefix(header, "[") && strings.HasSuffix(header, "]") {
+				section = strings.TrimSpace(strings.Trim(header, "[]"))
+				continue
+			}
+		}
+		i := strings.IndexByte(trimmed, '=')
+		if i <= 0 {
+			continue
+		}
+		k := strings.Trim(strings.TrimSpace(trimmed[:i]), `"'`)
+		full := k
+		if section != "" {
+			full = section + "." + k
+		}
+		if full != wantPath {
+			continue
+		}
+		rawVal := stripInlineComment(trimmed[i+1:], false)
+		return len(rawVal) >= 2 && ((rawVal[0] == '"' && rawVal[len(rawVal)-1] == '"') || (rawVal[0] == '\'' && rawVal[len(rawVal)-1] == '\'')), true
+	}
+	return false, false
 }
 
 func mapping(n *yaml.Node) *yaml.Node {
@@ -529,7 +1175,20 @@ func putBack(doc *yaml.Node, segs []segment, old string) error {
 	if old == "" {
 		return nil
 	}
-	return fmt.Errorf("not found")
+	// Re-insert a key that was deleted by the recorded edit.
+	tag := "!!str"
+	if old == "true" || old == "false" {
+		tag = "!!bool"
+	} else if _, err := strconv.ParseInt(old, 10, 64); err == nil {
+		tag = "!!int"
+	} else if _, err := strconv.ParseFloat(old, 64); err == nil {
+		tag = "!!float"
+	}
+	parent.Content = append(parent.Content,
+		&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: last.key},
+		&yaml.Node{Kind: yaml.ScalarNode, Tag: tag, Value: old},
+	)
+	return nil
 }
 
 // splitPath reads a value's name within a resource: keys separated by dots, a

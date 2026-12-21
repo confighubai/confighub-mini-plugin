@@ -31,8 +31,7 @@ func besideValue(c cubclient.Client, space, onlyUnit string, types []string, pat
 	for _, r := range listed {
 		u := object(r, "Unit")
 		slug, toolchain := cubclient.String(u, "Slug"), cubclient.String(u, "ToolchainType")
-		env := toolchain == "AppConfig/Env"
-		settings := toolchain == "AppConfig/YAML" || toolchain == "AppConfig/JSON" || env
+		settings := strings.HasPrefix(toolchain, "AppConfig/") && toolchain != "AppConfig/Text"
 		if (onlyUnit != "" && slug != onlyUnit) || (!strings.HasPrefix(toolchain, "Kubernetes/") && !settings) {
 			continue
 		}
@@ -41,32 +40,43 @@ func besideValue(c cubclient.Client, space, onlyUnit string, types []string, pat
 			return kept, hubError(err)
 		}
 		var docs []map[string]any
-		if env {
+		switch toolchain {
+		case "AppConfig/Env":
 			docs = []map[string]any{envDocument(data)}
-		} else if docs, err = documents(data); err != nil {
-			return kept, fmt.Errorf("%s/%s: %w", space, slug, err)
+		case "AppConfig/YAML", "AppConfig/JSON":
+			if docs, err = documents(data); err != nil {
+				return kept, fmt.Errorf("%s/%s: %w", space, slug, err)
+			}
+		default:
+			if settings {
+				docs = []map[string]any{flatSettingsDocument(toolchain, slug, data)}
+			} else if docs, err = documents(data); err != nil {
+				return kept, fmt.Errorf("%s/%s: %w", space, slug, err)
+			}
 		}
 		var protect, matched []string
 		for _, doc := range docs {
 			if settings {
-				// A settings file is one resource with no schema, named after
-				// the configuration it holds.
-				if doc == nil || !wanted("NoSchema") {
+				if doc == nil {
+					continue
+				}
+				schema, name := "NoSchema", "NoName"
+				if hub, _ := doc["configHub"].(map[string]any); hub != nil {
+					if s, _ := hub["configSchema"].(string); s != "" {
+						schema = s
+					}
+					if n, _ := hub["configName"].(string); n != "" {
+						name = n
+					}
+				}
+				if !wanted(schema) {
 					continue
 				}
 				if got := atPath(doc, path); got == nil || fmt.Sprint(got) != value {
 					continue
 				}
-				// With no configName, as in a Unit cloned from another, the
-				// hub names the resource NoName.
-				name := "NoName"
-				if hub, _ := doc["configHub"].(map[string]any); hub != nil {
-					if n, _ := hub["configName"].(string); n != "" {
-						name = n
-					}
-				}
-				protect = append(protect, "NoSchema:"+name+":"+path)
-				matched = append(matched, "NoSchema")
+				protect = append(protect, schema+":"+name+":"+path)
+				matched = append(matched, schema)
 				continue
 			}
 			apiVersion, _ := doc["apiVersion"].(string)
@@ -102,7 +112,7 @@ func besideValue(c cubclient.Client, space, onlyUnit string, types []string, pat
 		// env file, where many readers take a note after a value as part of it.
 		done := map[string]bool{}
 		for _, t := range matched {
-			if done[t] || env {
+			if done[t] || toolchain != "AppConfig/YAML" && toolchain != "AppConfig/TOML" && !strings.HasPrefix(toolchain, "Kubernetes/") {
 				continue
 			}
 			done[t] = true
@@ -190,13 +200,36 @@ func comment(c cubclient.Client, space, unit, resource, toolchain, typ, path, re
 	return hubError(err)
 }
 
+// flatSettingsDocument turns a flat AppConfig/* Unit (TOML, INI, Properties)
+// into a nested map so atPath and configHub metadata lookups work uniformly.
+func flatSettingsDocument(toolchain, slug string, data []byte) map[string]any {
+	doc := map[string]any{}
+	for k, v := range settingsValues(toolchain, slug, data) {
+		parts := strings.Split(k, ".")
+		cur := doc
+		for i, seg := range parts {
+			if i == len(parts)-1 {
+				cur[seg] = v
+				break
+			}
+			next, ok := cur[seg].(map[string]any)
+			if !ok {
+				next = map[string]any{}
+				cur[seg] = next
+			}
+			cur = next
+		}
+	}
+	return doc
+}
+
 // commentable says whether a change names one value whose reason can sit
-// beside it: a path function on Kubernetes resources, or on a YAML or JSON
-// settings file.
+// beside it: a path function on Kubernetes resources, or on a YAML or TOML
+// settings file (formats with native # comments).
 func commentable(function, toolchain string, args []string) bool {
 	switch function {
 	case "set-string-path", "set-bool-path", "set-int-path":
-		if toolchain == "AppConfig/YAML" || toolchain == "AppConfig/JSON" {
+		if toolchain == "AppConfig/YAML" || toolchain == "AppConfig/TOML" {
 			return len(args) == 3
 		}
 		return len(args) == 3 && strings.HasPrefix(toolchain, "Kubernetes/") && args[0] != "*"

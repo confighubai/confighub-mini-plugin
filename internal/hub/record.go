@@ -2,6 +2,7 @@ package hub
 
 import (
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -683,22 +684,69 @@ func resolveGuardResource(cub, space, unit, resourceSpec string, yes bool) (stri
 	var payload struct {
 		Unit struct {
 			ToolchainType string `json:"ToolchainType"`
+			Data          string `json:"Data"`
 		} `json:"Unit"`
 		ToolchainType string `json:"ToolchainType"`
+		Data          string `json:"Data"`
 	}
 	if json.Unmarshal(out, &payload) == nil {
 		tc := strings.TrimSpace(payload.Unit.ToolchainType)
 		if tc == "" {
 			tc = strings.TrimSpace(payload.ToolchainType)
 		}
+		rawData := strings.TrimSpace(payload.Unit.Data)
+		if rawData == "" {
+			rawData = strings.TrimSpace(payload.Data)
+		}
 		if tc != "" {
 			if strings.HasPrefix(tc, "AppConfig/") {
+				if rawData != "" {
+					if decoded, err := base64.StdEncoding.DecodeString(rawData); err == nil && len(decoded) > 0 {
+						return appConfigResourceSpec(tc, decoded), nil
+					}
+				}
+				if dataOut, err := exec.Command(cub, "unit", "data", unit, "--space", space).Output(); err == nil && len(dataOut) > 0 {
+					return appConfigResourceSpec(tc, dataOut), nil
+				}
 				return "NoSchema:NoName", nil
 			}
 			return "", fmt.Errorf("unit %s/%s uses toolchain %s; pass --guard-resource RESOURCE_TYPE:RESOURCE_NAME (for example apps/v1/Deployment:default/api) so the guarded resource is unambiguous", space, unit, tc)
 		}
 	}
 	return "NoSchema:NoName", nil
+}
+
+// appConfigResourceSpec resolves the canonical RESOURCE_TYPE:RESOURCE_NAME for
+// an AppConfig/* Unit. By default that is NoSchema:NoName, or
+// <configSchema>:<configName> when the file carries a configHub metadata block
+// (as in Jesper's AppConfig/YAML pattern or Units stamped by cub variant upload).
+func appConfigResourceSpec(toolchain string, raw []byte) string {
+	schema, name := "NoSchema", "NoName"
+	if len(raw) == 0 {
+		return schema + ":" + name
+	}
+	ext := ".yaml"
+	switch toolchain {
+	case "AppConfig/Env":
+		ext = ".env"
+	case "AppConfig/Properties":
+		ext = ".properties"
+	case "AppConfig/TOML":
+		ext = ".toml"
+	case "AppConfig/INI":
+		ext = ".ini"
+	case "AppConfig/JSON":
+		ext = ".json"
+	}
+	if vals, ok := journal.Flat("config"+ext, raw); ok {
+		if s := strings.TrimSpace(vals["configHub.configSchema"]); s != "" {
+			schema = s
+		}
+		if n := strings.TrimSpace(vals["configHub.configName"]); n != "" {
+			name = n
+		}
+	}
+	return schema + ":" + name
 }
 
 // applyLockGuards materializes local personal field locks (`cub agent lock`) as
