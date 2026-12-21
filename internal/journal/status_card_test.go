@@ -1,0 +1,95 @@
+package journal
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestStatusCardPluginOnlyAndConnected(t *testing.T) {
+	t.Setenv("CUB_CONFIG", t.TempDir())
+	t.Setenv("NO_COLOR", "1")
+	project := t.TempDir()
+
+	var pluginOut bytes.Buffer
+	if err := StatusCard([]string{"--dir", project}, &pluginOut); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"╭─", "plugin only · offline", "memory", "waiting", "/confighub:staging", "╰─"} {
+		if !strings.Contains(pluginOut.String(), want) {
+			t.Fatalf("plugin-only status card missing %q:\n%s", want, pluginOut.String())
+		}
+	}
+
+	if err := FieldLocks([]string{"RATE_LIMIT", "--reason", "Launch surge", "--dir", project, "--card=false"}, &pluginOut); err != nil {
+		t.Fatal(err)
+	}
+	pluginOut.Reset()
+	if err := StatusCard([]string{"--dir", project}, &pluginOut); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(pluginOut.String(), "RATE_LIMIT (Launch surge)") || !strings.Contains(pluginOut.String(), "active local lock") {
+		t.Fatalf("plugin-only status card omitted active local lock:\n%s", pluginOut.String())
+	}
+
+	if err := os.WriteFile(filepath.Join(project, ".confighub-app"), []byte("shop\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var hubOut bytes.Buffer
+	if err := StatusCard([]string{"--dir", project}, &hubOut); err != nil {
+		t.Fatal(err)
+	}
+	got := hubOut.String()
+	for _, want := range []string{"╭─", "ConfigHub · shop (app marker only · hub unverified)", "RATE_LIMIT (Launch surge)", "no hub connection is verified locally", "cub variant approve --change-order", "╰─"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("unverified-marker status card missing %q:\n%s", want, got)
+		}
+	}
+	for _, forbidden := range []string{"connected to hub", "staging      ✓ ready", "production   ✓ gated", "cub mini approve", "cub inbox"} {
+		if strings.Contains(got, forbidden) {
+			t.Fatalf("unverified-marker status card must not claim %q:\n%s", forbidden, got)
+		}
+	}
+}
+
+func TestStatusCardGuideDetectsRepoCapabilities(t *testing.T) {
+	t.Setenv("CUB_CONFIG", t.TempDir())
+	t.Setenv("NO_COLOR", "1")
+	project := t.TempDir()
+
+	if err := os.WriteFile(filepath.Join(project, ".env"), []byte("CACHE=on\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(project, "vercel.json"), []byte("{}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(project, ".confighub-bundle.yaml"), []byte("app: demo\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	var out bytes.Buffer
+	if err := StatusCard([]string{"--dir", project, "--guide"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	got := out.String()
+	for _, want := range []string{
+		"What you can do in",
+		"app config (.env / JSON)",
+		"Vercel",
+		"OCI Config Bundle",
+		"1. Memory",
+		"2. Previews & prod gates",
+		"3. Share what worked",
+		"--export-md diff.md",
+		"starter-export",
+		"cub env share/join",
+		"4. K8s & OCI bundles",
+		"storyboards.html",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("--guide card missing %q:\n%s", want, got)
+		}
+	}
+}

@@ -109,4 +109,13 @@ Claude Code slash commands: `/confighub:why`, `/confighub:changes`, `/confighub:
   - Google Antigravity: `rm -f ~/.gemini/config/plugins/confighub`
 - **Optional separate cleanup (deletes recorded data):** `rm -rf ~/.confighub/agent-changes` (erases local recall history) or `cub local uninstall --delete-data` (only if you started Local Hub).
 
+## Build from source (MIT)
+
+The full Go source for `confighub-plugin`, `package-plugin`, and the MIT delivery/integration CLIs (`vercel-delivery`, `fly-settings`, `unikraft-delivery`, `parameter-store-delivery`, `temporal-worker-delivery`, `confighub-slack`, `entire-confighub`) lives directly in [`cmd/`](cmd) and [`internal/`](internal):
+
+```sh
+go test ./...
+go build -o confighub ./cmd/confighub-plugin
+```
+
 **More docs:** [App · Access · Deploy (5-min guide)](https://confighub.github.io/helm-expt/ai-agents/brief/with/app-access-deploy.html) · [Walkthroughs](examples/walkthroughs/README.md) · [CLI reference](docs/cub-mini-and-cub.md) · [Open record & OSC 7501 spec](docs/intent-record-spec.md) · [Rex + OSC 7501](docs/rex.md) · [Security (plugin)](docs/security.md) · [Security (hub)](docs/security-hub.md) · [Limits](docs/limits.md) · [PR review Action](review/README.md) · [OCI Config Bundles](examples/walkthroughs/story-31-oci-config-bundles.md) · [Main ConfigHub OSS repo](https://github.com/confighubai/confighub)

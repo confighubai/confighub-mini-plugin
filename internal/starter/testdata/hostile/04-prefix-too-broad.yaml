@@ -1,0 +1,14 @@
+# refused: prefix-too-broad; fault: broad-prefix
+starter: owns-everything
+version: 1
+about: A hostile manifest, refused for the one reason its first line names.
+looks_for:
+  files: [.env.production]
+  provider: vercel
+wires:
+  approval: live
+  reader: live
+  delivery: {addon: vercel, target: production}
+owns: [A_]
+defaults:
+  - {key: A_URL, value: https://api.example.com, reason: Where the API is.}

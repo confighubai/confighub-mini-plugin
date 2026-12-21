@@ -1,0 +1,10 @@
+# Live AWS delivery is explicit (--live); the unmarked fixture cannot fall through to AWS.
+addon: parameter-store
+version: 2
+about: Delivers an app's approved settings to Parameter Store, one path for each environment.
+program: run
+live_link:
+  file: .confighub-parameter-store.json
+  keys: [path, region, parameter]
+stand_in: .ssm-contract-stand-in
+targets: [production, staging]

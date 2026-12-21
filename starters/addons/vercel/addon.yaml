@@ -1,0 +1,17 @@
+# The add-on that delivers to Vercel: the logic half of the vercel starter.
+# The owner explicitly selects live delivery. The stand-in needs no account.
+addon: vercel
+version: 1
+about: Delivers an app's approved settings to a Vercel project's environment variables.
+program: run
+link:
+  file: .vercel/project.json
+  keys: [projectId, orgId]
+# Both modes use the CLI project link. Only the real provider needs opt-in.
+live_opt_in: true
+live_program: vercel-delivery
+live_link:
+  file: .vercel/project.json
+  keys: [projectId, orgId]
+stand_in: .vercel-contract-stand-in
+targets: [production, preview, development]

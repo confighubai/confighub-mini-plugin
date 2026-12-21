@@ -1,0 +1,1 @@
+refused: addon-asks-for-credential; fault: addon-credential

@@ -1,0 +1,6 @@
+addon: temporal-worker
+version: 1
+about: Writes an approved Activity policy and its revision receipt for a Temporal worker.
+program: run
+stand_in: .temporal-worker-contract-stand-in
+targets: [production]

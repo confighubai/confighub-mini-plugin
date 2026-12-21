@@ -1,0 +1,11 @@
+# refused: unknown-value; fault: pattern-any-form
+starter: pattern-with-a-class
+version: 1
+about: A hostile manifest, refused for the one reason its first line names.
+looks_for:
+  files_matching: ["[a-z]*.tfvars"]
+owns: [LOOKS_]
+defaults:
+  - {key: LOOKS_ON, value: "1", reason: A test default.}
+wires:
+  approval: live

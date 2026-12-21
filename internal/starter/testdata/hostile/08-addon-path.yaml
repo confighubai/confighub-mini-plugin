@@ -1,0 +1,14 @@
+# refused: path-leaves-folder; fault: leaves-folder
+starter: runs-its-own-addon
+version: 1
+about: A hostile manifest, refused for the one reason its first line names.
+looks_for:
+  files: [.env.production]
+  provider: vercel
+wires:
+  approval: live
+  reader: live
+  delivery: {addon: ../../tmp/deliver.sh, target: production}
+owns: [EDGE_]
+defaults:
+  - {key: EDGE_REGION, value: iad1, reason: Same region as the database.}

@@ -1,0 +1,17 @@
+starter: pagehost
+version: 1
+about: A site on the page host, whose settings are its site's environment variables.
+looks_for:
+  files: [.env.production]
+  any_file: [.env.staging]
+owns: [PAGE_]
+defaults:
+  - key: PAGE_CACHE_SECONDS
+    value: "60"
+    reason: Pages are cached for a minute.
+wires:
+  approval: live
+  reader: live
+  delivery:
+    addon: pagehost
+    target: production

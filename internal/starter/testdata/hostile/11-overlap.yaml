@@ -1,0 +1,14 @@
+# refused: two-starters-one-key with ../../../../starters/vercel.yaml; fault: overlap
+starter: edge-cache
+version: 1
+about: A hostile manifest, refused for the one reason its first line names.
+looks_for:
+  files: [.env.production]
+  provider: vercel
+wires:
+  approval: live
+  reader: live
+  delivery: {addon: vercel, target: production}
+owns: [EDGE_CACHE_]
+defaults:
+  - {key: EDGE_CACHE_SECONDS, value: "3600", reason: Cache pages for an hour.}
