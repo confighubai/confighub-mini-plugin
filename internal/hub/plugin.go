@@ -737,7 +737,17 @@ func contextAsCubSays(cfg, app string) {
 	if os.Getenv("CUB_CONTEXT") != "" {
 		return
 	}
-	if name := currentContextIn(packageCub(filepath.Dir(filepath.Dir(app))), cfg); name != "" {
+	pkg := filepath.Dir(filepath.Dir(app))
+	cub := ""
+	if p := filepath.Join(pkg, "bin", "cub"); runnable(p) {
+		cub = p
+	} else {
+		cub = findCubBinary(cfg)
+	}
+	if cub == "" {
+		return
+	}
+	if name := currentContextIn(cub, cfg); name != "" {
 		check(os.Setenv("CUB_CONTEXT", name))
 	}
 }
