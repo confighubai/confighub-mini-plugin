@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -292,8 +293,20 @@ func NoticeOutside(project string) error {
 // the file has now.
 func SetArgsTo(f KeepFile, v Value) ([]string, string) {
 	args, why := SetArgs(f, v)
-	if why == "" && f.Kind == "Kubernetes" {
+	if why != "" || len(args) < 4 {
+		return args, why
+	}
+	fnIdx := len(args) - 4
+	switch args[fnIdx] {
+	case "set-string-path", "set-int-path", "set-bool-path":
 		args[len(args)-1] = v.New
+		if args[fnIdx] == "set-int-path" {
+			if _, err := strconv.ParseInt(v.New, 10, 64); err != nil {
+				args[fnIdx] = "set-string-path"
+			}
+		} else if args[fnIdx] == "set-bool-path" && v.New != "true" && v.New != "false" {
+			args[fnIdx] = "set-string-path"
+		}
 	}
 	return args, why
 }
