@@ -41,6 +41,7 @@ macOS & Linux · Zero outbound network on normal hooks · MIT · `--scope projec
 <details>
 <summary>Codex CLI, Google Antigravity, Cursor / Homebrew, or existing <code>confighub-skills</code> marketplace</summary>
 
+- **Native `cub` CLI plugin (one command, any `cub` v0.11+ user):** `cub plugin install confighubai/confighub-mini-plugin` — registers `cub agent`, `cub env`, `cub repo`, `cub local`, `cub bundle`, and `cub mini` cleanly alongside built-in `cub` commands.
 - **Codex CLI via pinned Git tag (`v0`, no `curl | bash`):** `[ -d "$HOME/confighub-mini-plugin" ] || git clone --depth 1 --branch v0 https://github.com/confighubai/confighub-mini-plugin.git "$HOME/confighub-mini-plugin" && "$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub" agent setup` — then open `codex`, run `/hooks`, and approve once ([Codex setup](docs/codex.md#set-it-up) · [`v0.99.65` distributed-binary receipt](docs/runs/2026-12-14/codex-v0.99.65/README.md)).
 - **Homebrew (Codex, Cursor, Windsurf, or any editor — never clobbers `cub`):** `brew install confighub/tap/confighub-plugin && confighub agent setup` (for Cursor/CI, run `confighub repo attach --write-pr-review --write-agents`).
 - **Google Antigravity:** clone tag `v0` and symlink `plugins/confighub` into `~/.gemini/config/plugins/confighub`. (*Gemini CLI is separate and not yet supported/verified.*)
