@@ -1,0 +1,11 @@
+addon: unikraft
+version: 1
+about: Delivers a nonsecret banner setting to a stateless Unikraft Cloud service.
+program: run
+live_opt_in: true
+live_program: unikraft-delivery
+live_link:
+  file: .confighub-unikraft.json
+  keys: [service, metro, image, endpoint]
+stand_in: .unikraft-contract-stand-in
+targets: [production]

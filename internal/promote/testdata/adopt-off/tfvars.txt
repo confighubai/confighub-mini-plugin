@@ -1,0 +1,40 @@
+Made a starter pattern, pattern-web: default settings for a small web service (pattern-web/web-service), and rules that each change must pass (replicas-limit, not-public, log-level, no-secret-values). You can change it or ignore it.
+ConfigHub now keeps api's settings, from common.tfvars, with staging.tfvars for staging and prod.tfvars for production. Your files are unchanged.
+  It keeps three copies of them: api-base, the shared settings that staging and production start from; api-staging; and api-live, for production.
+  Your settings that differ from the defaults in pattern-web/web-service: region=eu-west-1. A new version of those defaults will not overwrite them.
+  Defaults from pattern-web/web-service, for settings DIR does not set: LOG_LEVEL=info, PORT=8080, PUBLIC=false, RELEASE=none, REPLICAS=2.
+  Staging has the shared settings now, with its own settings from staging.tfvars: replicas=1.
+  Production has its own settings from prod.tfvars: replicas=3. The shared settings reach production only after you approve them. To see them and approve them, in a terminal of your own: cub mini approve api-live
+  Commit DIR/.confighub-app with the app. It records what your files matched in ConfigHub, so that cub mini upload from any clone proposes only that clone's changes.
+ConfigHub: the action completed, but its setup report could not be read. Try cub mini receipts api --setup.
+--- cub
+--context fake space get api-base
+--context fake unit data --space pattern-web web-service
+--context fake space get pattern-web
+--context fake space create pattern-web
+--context fake trigger create --space pattern-web replicas-limit Mutation AppConfig/Env vet-cel int(string(r.REPLICAS)) <= 3
+--context fake trigger create --space pattern-web not-public Mutation AppConfig/Env vet-cel string(r.PUBLIC) == "false"
+--context fake trigger create --space pattern-web log-level Mutation AppConfig/Env vet-cel string(r.LOG_LEVEL) in ["debug", "info", "warn", "error"]
+--context fake trigger create --space pattern-web no-secret-values Mutation AppConfig/Env vet-cel r.all(k, string(r[k]).matches("^secret://[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+$") || !(k.endsWith("PASSWORD") || k.endsWith("SECRET") || k.endsWith("TOKEN")))
+--context fake unit create --space pattern-web web-service TMP --toolchain AppConfig/Env --change-desc What every small web service starts from
+--context fake component create api --annotation confighub-mini.settings=tfvars
+--context fake space create api-base --component api --variant base --where-trigger Space.Slug = 'pattern-web'
+--context fake unit create --space api-base app --upstream-unit pattern-web/web-service --toolchain AppConfig/Env --change-desc A place for api, from pattern-web/web-service, with nothing released
+--context fake variant create live api-base
+--context fake function set --space api-live --toolchain AppConfig/Env --protect --unit app --change-desc api's live, from prod.tfvars -- set-string-path * replicas 3
+--context fake unit set-protection app --space api-live --protect NoSchema:app:replicas
+--context fake mini require-approval api --variant live
+--context fake function set --space api-base --toolchain AppConfig/Env --protect --unit app --change-desc api's settings, from common.tfvars, with staging.tfvars for staging and prod.tfvars for production -- set-string-path * region eu-west-1
+--context fake unit set-protection app --space api-base --protect NoSchema:app:region
+--context fake variant create staging api-base
+--context fake function set --space api-staging --toolchain AppConfig/Env --protect --unit app --change-desc api's staging, from staging.tfvars -- set-string-path * replicas 1
+--context fake unit set-protection app --space api-staging --protect NoSchema:app:replicas
+--context fake unit list --space api-base -o json
+--context fake unit list --space api-base -o json
+--context fake unit list --space api-base -o json
+--context fake unit list --space api-base -o json
+--context fake unit list --space api-base -o json
+--context fake changeorder create --space api-base adopt --in-scope-space api-live --change-workflow workflows/api-live-approval --description api's settings, from common.tfvars, with staging.tfvars for staging and prod.tfvars for production
+--context fake component get api -o json
+--context fake component get api -o json
+--context fake context list -o json

@@ -1,0 +1,10 @@
+Nothing was changed. Without --dry-run, ConfigHub would keep api's settings, from .env:
+  It would keep three copies of them: api-base, the shared settings that staging and production start from; api-staging; and api-live, for production.
+  First it would make a starter pattern, pattern-web: default settings for a small web service, and rules that each change must pass (replicas-limit, not-public, log-level, no-secret-values).
+  Your settings that differ from the defaults in pattern-web/web-service: LIMIT=60. A new version of those defaults will not overwrite them.
+  Staging would have the shared settings at once.
+  Production would take the shared settings only after you approve them.
+  It would leave out API_TOKEN: a value that looks like a password or a token is not kept.
+--- cub
+--context fake space get api-base
+--context fake unit data --space pattern-web web-service

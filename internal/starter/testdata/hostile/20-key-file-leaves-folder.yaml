@@ -1,0 +1,12 @@
+# refused: path-leaves-folder; fault: leaves-folder
+starter: key-file-leaves-folder
+version: 1
+about: A hostile manifest, refused for the one reason its first line names.
+looks_for:
+  keys:
+    - {file: ../../.aws/config, key: region}
+owns: [LOOKS_]
+defaults:
+  - {key: LOOKS_ON, value: "1", reason: A test default.}
+wires:
+  approval: live

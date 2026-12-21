@@ -1,0 +1,9 @@
+addon: pagehost
+version: 1
+about: Delivers an app's settings to the page host.
+program: run
+link:
+  file: .pagehost/site.json
+  keys: [siteId, apiToken]
+stand_in: .pagehost-stand-in
+targets: [production]

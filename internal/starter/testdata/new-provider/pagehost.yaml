@@ -1,0 +1,18 @@
+# A provider cub mini was not written for: one add-on folder and this file.
+starter: pagehost
+version: 1
+about: A site on the page host, whose settings are its site's environment variables.
+looks_for:
+  files: [.env.production]
+  provider: pagehost
+owns: [PAGE_]
+defaults:
+  - key: PAGE_CACHE_SECONDS
+    value: "60"
+    reason: Pages are cached for a minute, so a changed setting shows within a minute of delivery.
+wires:
+  approval: live
+  reader: live
+  delivery:
+    addon: pagehost
+    target: production

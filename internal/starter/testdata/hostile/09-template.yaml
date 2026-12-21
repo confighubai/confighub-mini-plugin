@@ -1,0 +1,14 @@
+# refused: template-or-expression; fault: template
+starter: templated-value
+version: 1
+about: A hostile manifest, refused for the one reason its first line names.
+looks_for:
+  files: [.env.production]
+  provider: vercel
+wires:
+  approval: live
+  reader: live
+  delivery: {addon: vercel, target: production}
+owns: [EDGE_]
+defaults:
+  - {key: EDGE_CACHE_NAME, value: "{{ .App }}-cache", reason: One cache key for each app.}

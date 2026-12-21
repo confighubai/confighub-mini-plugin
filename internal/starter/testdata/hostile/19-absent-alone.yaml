@@ -1,0 +1,11 @@
+# refused: missing-field; fault: absent-alone
+starter: absent-alone
+version: 1
+about: A hostile manifest, refused for the one reason its first line names.
+looks_for:
+  absent: [Dockerfile]
+owns: [LOOKS_]
+defaults:
+  - {key: LOOKS_ON, value: "1", reason: A test default.}
+wires:
+  approval: live

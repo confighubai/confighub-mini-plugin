@@ -1,0 +1,13 @@
+# refused: key-outside-prefix; fault: outside-prefix
+starter: describes-outside
+version: 1
+about: A hostile manifest, refused for the one reason its first line names.
+looks_for:
+  files: [crontab, app.env]
+owns: [JOB_]
+defaults:
+  - {key: JOB_RETRIES, value: "2", reason: Twice more.}
+describes:
+  - {key: DATABASE_URL, description: Where the job's database is.}
+wires:
+  approval: live
