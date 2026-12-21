@@ -150,7 +150,7 @@ func TestAgentRunCodexUsesRunCodexLauncher(t *testing.T) {
 	}
 }
 
-func TestAgentRunFailsClosedWithoutScopedProfile(t *testing.T) {
+func TestAgentRunExplicitAgentFailsClosedWhenMissing(t *testing.T) {
 	home := t.TempDir()
 	repo := t.TempDir()
 	origWD, _ := os.Getwd()
@@ -162,9 +162,159 @@ func TestAgentRunFailsClosedWithoutScopedProfile(t *testing.T) {
 	t.Setenv("CUB_CONFIG", filepath.Join(home, ".confighub"))
 
 	var out, errBuf bytes.Buffer
-	err := AgentRun([]string{"claude"}, strings.NewReader(""), &out, &errBuf)
-	if err == nil || !strings.Contains(err.Error(), "no scoped agent profile found") {
-		t.Fatalf("expected fail-closed error, got %v", err)
+	err := AgentRun([]string{"claude", "--agent", "missing-bot"}, strings.NewReader(""), &out, &errBuf)
+	if err == nil || !strings.Contains(err.Error(), "no scoped profile for agent") {
+		t.Fatalf("expected fail-closed error for explicit --agent, got %v", err)
+	}
+}
+
+func TestAgentRunClaudeZeroHubSessionScopedTouchesNoGlobalClaudeDir(t *testing.T) {
+	home := t.TempDir()
+	repo := t.TempDir()
+	origWD, _ := os.Getwd()
+	if err := os.Chdir(repo); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(origWD) })
+
+	origLook := agentRunLookPath
+	agentRunLookPath = func(file string) (string, error) { return "/usr/local/bin/" + file, nil }
+	t.Cleanup(func() { agentRunLookPath = origLook })
+
+	origSelf := agentRunSelfExe
+	agentRunSelfExe = func() (string, error) { return "/opt/homebrew/bin/confighub", nil }
+	t.Cleanup(func() { agentRunSelfExe = origSelf })
+
+	var gotBin string
+	var gotArgs, gotEnv []string
+	var settingsDuringRun string
+	origExec := agentRunExec
+	agentRunExec = func(bin string, args, env []string, _ io.Reader, _, _ io.Writer) error {
+		gotBin, gotArgs, gotEnv = bin, args, env
+		if len(args) >= 2 && args[0] == "--settings" {
+			b, err := os.ReadFile(args[1])
+			if err != nil {
+				return err
+			}
+			settingsDuringRun = string(b)
+		}
+		return nil
+	}
+	t.Cleanup(func() { agentRunExec = origExec })
+
+	t.Setenv("HOME", home)
+	t.Setenv("CUB_CONFIG", filepath.Join(home, ".confighub"))
+	t.Setenv("CUB_TOKEN", "owner-secret-token")
+	t.Setenv("STRIPE_KEY", "sk_"+"test_safe")
+
+	var out, errBuf bytes.Buffer
+	if err := AgentRun([]string{"claude", "--space", "shop-staging", "--test", "--", "-p", "fix timeout"}, strings.NewReader(""), &out, &errBuf); err != nil {
+		t.Fatalf("AgentRun claude zero-hub failed: %v", err)
+	}
+	if gotBin != "/usr/local/bin/claude" {
+		t.Fatalf("binary = %q, want /usr/local/bin/claude", gotBin)
+	}
+	if len(gotArgs) < 4 || gotArgs[0] != "--settings" || gotArgs[2] != "-p" || gotArgs[3] != "fix timeout" {
+		t.Fatalf("unexpected args: %v", gotArgs)
+	}
+	if !strings.Contains(settingsDuringRun, "/opt/homebrew/bin/confighub mini hook") || !strings.Contains(settingsDuringRun, `"CONFIGHUB_SPACE": "shop-staging"`) {
+		t.Fatalf("session settings missing hook or space:\n%s", settingsDuringRun)
+	}
+	// Ephemeral settings file must be cleaned up on exit, and ~/.claude untouched.
+	if _, err := os.Stat(gotArgs[1]); !os.IsNotExist(err) {
+		t.Fatalf("ephemeral settings survived exit: %s", gotArgs[1])
+	}
+	if _, err := os.Stat(filepath.Join(home, ".claude")); !os.IsNotExist(err) {
+		t.Fatalf("global ~/.claude was created unexpectedly")
+	}
+	var sawSpace, sawAgent bool
+	for _, kv := range gotEnv {
+		if strings.HasPrefix(kv, "CUB_TOKEN=") || strings.HasPrefix(kv, "CUB_CONFIG=") {
+			t.Fatalf("owner token leaked: %s", kv)
+		}
+		if kv == "CONFIGHUB_SPACE=shop-staging" {
+			sawSpace = true
+		}
+		if kv == "CONFIGHUB_AGENT=claude" {
+			sawAgent = true
+		}
+	}
+	if !sawSpace || !sawAgent {
+		t.Fatalf("missing env attribution: sawSpace=%v sawAgent=%v", sawSpace, sawAgent)
+	}
+}
+
+func TestAgentRunCodexZeroHubSessionScopedTouchesNoGlobalCodexDir(t *testing.T) {
+	home := t.TempDir()
+	realCodex := filepath.Join(home, ".codex")
+	if err := os.MkdirAll(realCodex, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(realCodex, "auth.json"), []byte(`{"token":"ok"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	repo := t.TempDir()
+	origWD, _ := os.Getwd()
+	if err := os.Chdir(repo); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(origWD) })
+
+	origLook := agentRunLookPath
+	agentRunLookPath = func(file string) (string, error) { return "/usr/local/bin/" + file, nil }
+	t.Cleanup(func() { agentRunLookPath = origLook })
+
+	origSelf := agentRunSelfExe
+	agentRunSelfExe = func() (string, error) { return "/opt/homebrew/bin/confighub", nil }
+	t.Cleanup(func() { agentRunSelfExe = origSelf })
+
+	var sessionCodexHome, hooksDuringRun string
+	var authTarget string
+	origExec := agentRunExec
+	agentRunExec = func(bin string, args, env []string, _ io.Reader, _, _ io.Writer) error {
+		sessionCodexHome = envLookup(env, "CODEX_HOME")
+		b, err := os.ReadFile(filepath.Join(sessionCodexHome, "hooks.json"))
+		if err != nil {
+			return err
+		}
+		hooksDuringRun = string(b)
+		authTarget, _ = os.Readlink(filepath.Join(sessionCodexHome, "auth.json"))
+		return nil
+	}
+	t.Cleanup(func() { agentRunExec = origExec })
+
+	t.Setenv("HOME", home)
+	t.Setenv("CODEX_HOME", realCodex)
+	t.Setenv("CUB_CONFIG", filepath.Join(home, ".confighub"))
+
+	var out, errBuf bytes.Buffer
+	if err := AgentRun([]string{"codex", "--space", "shop-staging", "--test", "exec", "check staging"}, strings.NewReader(""), &out, &errBuf); err != nil {
+		t.Fatalf("AgentRun codex zero-hub failed: %v", err)
+	}
+	if sessionCodexHome == "" || sessionCodexHome == realCodex {
+		t.Fatalf("expected isolated CODEX_HOME, got %q", sessionCodexHome)
+	}
+	if !strings.Contains(hooksDuringRun, "mini hook --codex") {
+		t.Fatalf("session hooks.json missing codex hook:\n%s", hooksDuringRun)
+	}
+	if authTarget != filepath.Join(realCodex, "auth.json") {
+		t.Fatalf("auth.json symlink = %q, want %q", authTarget, filepath.Join(realCodex, "auth.json"))
+	}
+	// Real ~/.codex must never get a hooks.json written into it.
+	if _, err := os.Stat(filepath.Join(realCodex, "hooks.json")); !os.IsNotExist(err) {
+		t.Fatalf("global ~/.codex/hooks.json was modified unexpectedly")
+	}
+	// Ephemeral CODEX_HOME cleaned up on exit.
+	if _, err := os.Stat(sessionCodexHome); !os.IsNotExist(err) {
+		t.Fatalf("ephemeral CODEX_HOME survived exit: %s", sessionCodexHome)
+	}
+}
+
+func TestAgentRunRejectsInvalidSpaceSlug(t *testing.T) {
+	var out, errBuf bytes.Buffer
+	err := AgentRun([]string{"claude", "--space", "bad space/name"}, strings.NewReader(""), &out, &errBuf)
+	if err == nil || !strings.Contains(err.Error(), "invalid --space") {
+		t.Fatalf("expected invalid --space error, got %v", err)
 	}
 }
 
