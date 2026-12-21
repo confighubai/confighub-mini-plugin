@@ -52,10 +52,11 @@ func HandleCubPluginHook() (handled bool, err error) {
 	return true, writeCubPluginManifest(dir, entrypoint, Version)
 }
 
-func writeCubPluginManifest(dir, entrypoint, version string) error {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return fmt.Errorf("creating plugin directory: %w", err)
-	}
+// RenderCubPluginManifest renders the cub-plugin.yaml manifest declaring all
+// non-colliding `cub <noun> <verb>` commands contributed by this plugin.
+// Used both by the install/upgrade hook protocol and by cmd/package-plugin
+// when building .tar.gz release archives for `cub plugin install`.
+func RenderCubPluginManifest(entrypoint, version string) string {
 	var b strings.Builder
 	b.WriteString("name: mini\n")
 	if v := strings.TrimSpace(version); v != "" {
@@ -68,8 +69,15 @@ func writeCubPluginManifest(dir, entrypoint, version string) error {
 		fmt.Fprintf(&b, "    entrypoint: %s\n", entrypoint)
 		fmt.Fprintf(&b, "    args: [%s]\n", c.Name)
 	}
+	return b.String()
+}
+
+func writeCubPluginManifest(dir, entrypoint, version string) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return fmt.Errorf("creating plugin directory: %w", err)
+	}
 	path := filepath.Join(dir, cubPluginManifestFileName)
-	if err := os.WriteFile(path, []byte(b.String()), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(RenderCubPluginManifest(entrypoint, version)), 0o644); err != nil {
 		return fmt.Errorf("writing %s: %w", cubPluginManifestFileName, err)
 	}
 	return nil

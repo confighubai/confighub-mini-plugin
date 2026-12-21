@@ -4,6 +4,7 @@
 package main
 
 import (
+	"archive/tar"
 	"bytes"
 	"compress/gzip"
 	"crypto/sha256"
@@ -16,6 +17,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/confighubai/confighub-mini-plugin/internal/hub"
 	"github.com/confighubai/confighub-mini-plugin/internal/journal"
 	"github.com/confighubai/confighub-mini-plugin/internal/notices"
 )
@@ -47,6 +49,7 @@ func main() {
 	out := flag.String("output", "", "new directory for the marketplace")
 	version := flag.String("version", "", "version of the plugin")
 	mini := flag.String("mini", "", "optional paired mini version tag recorded alongside the plugin")
+	cubPluginDir := flag.String("cub-plugin-dir", "", "optional output directory for cub plugin install .tar.gz release archives")
 	flag.Parse()
 	if *out == "" || *version == "" {
 		panic("--output and --version are required")
@@ -114,6 +117,10 @@ func main() {
 	check(os.MkdirAll(filepath.Join(*out, ".agents", "plugins"), 0o755))
 	check(os.WriteFile(filepath.Join(*out, ".agents", "plugins", "marketplace.json"), append(must(json.MarshalIndent(codex, "", "  ")), '\n'), 0o644))
 	var sums strings.Builder
+	var cubSums strings.Builder
+	if *cubPluginDir != "" {
+		check(os.MkdirAll(*cubPluginDir, 0o755))
+	}
 	for _, p := range platforms {
 		bin := filepath.Join(plugin, "bin", "confighub-"+p[0]+"-"+p[1])
 		// Our own packages are built without inlining: about a quarter of a
@@ -121,22 +128,32 @@ func main() {
 		// as long, its time going to starting the process and to the files it
 		// reads. The Go runtime and libraries keep theirs.
 		ldflags := "-s -w"
-		if *version != "" {
-			v := *version
-			if !strings.HasPrefix(v, "v") {
-				v = "v" + v
-			}
-			ldflags += " -X github.com/confighubai/confighub-mini-plugin/internal/hub.Version=" + v
+		vTag := *version
+		if vTag != "" && !strings.HasPrefix(vTag, "v") {
+			vTag = "v" + vTag
+		}
+		if vTag != "" {
+			ldflags += " -X github.com/confighubai/confighub-mini-plugin/internal/hub.Version=" + vTag
 		}
 		cmd := exec.Command("go", "build", "-trimpath", "-buildvcs=false", "-gcflags", "github.com/confighubai/confighub-mini-plugin/...=-l", "-ldflags", ldflags, "-o", bin, "./cmd/confighub-plugin")
 		cmd.Env = append(os.Environ(), "GOOS="+p[0], "GOARCH="+p[1], "CGO_ENABLED=0")
 		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 		check(cmd.Run())
+		if *cubPluginDir != "" {
+			binData := must(os.ReadFile(bin))
+			archiveName := fmt.Sprintf("confighub-plugin-%s-%s.tar.gz", p[0], p[1])
+			archivePath := filepath.Join(*cubPluginDir, archiveName)
+			tgz := must(writeCubPluginArchive(archivePath, vTag, binData))
+			fmt.Fprintf(&cubSums, "%x  %s\n", sha256.Sum256(tgz), archiveName)
+		}
 		gz := compress(bin)
 		fmt.Fprintf(&sums, "%x  %s\n", sha256.Sum256(gz), filepath.Base(bin)+".gz")
 		fmt.Printf("  %s/%s  %.1f MB\n", p[0], p[1], float64(len(gz))/(1<<20))
 	}
 	check(os.WriteFile(filepath.Join(plugin, "bin", "SHA256SUMS"), []byte(sums.String()), 0o644))
+	if *cubPluginDir != "" {
+		check(os.WriteFile(filepath.Join(*cubPluginDir, "SHA256SUMS.cub-plugin"), []byte(cubSums.String()), 0o644))
+	}
 	if *mini != "" {
 		check(os.WriteFile(filepath.Join(plugin, "bin", journal.MiniVersionFile), []byte(*mini+"\n"), 0o644))
 	}
@@ -162,6 +179,51 @@ func compress(bin string) []byte {
 	check(os.WriteFile(bin+".gz", out.Bytes(), 0o644))
 	check(os.Remove(bin))
 	return out.Bytes()
+}
+
+// writeCubPluginArchive builds a deterministic .tar.gz archive compatible with
+// `cub plugin install confighubai/confighub-mini-plugin`, containing
+// cub-plugin.yaml and executable bin/confighub.
+func writeCubPluginArchive(dst, version string, binData []byte) ([]byte, error) {
+	manifest := []byte(hub.RenderCubPluginManifest("bin/confighub", version))
+	var buf bytes.Buffer
+	gw, err := gzip.NewWriterLevel(&buf, gzip.BestCompression)
+	if err != nil {
+		return nil, err
+	}
+	tw := tar.NewWriter(gw)
+	entries := []struct {
+		name string
+		mode int64
+		body []byte
+	}{
+		{name: "cub-plugin.yaml", mode: 0o644, body: manifest},
+		{name: "bin/confighub", mode: 0o755, body: binData},
+	}
+	for _, e := range entries {
+		hdr := &tar.Header{
+			Name: e.name,
+			Mode: e.mode,
+			Size: int64(len(e.body)),
+		}
+		if err := tw.WriteHeader(hdr); err != nil {
+			return nil, err
+		}
+		if _, err := tw.Write(e.body); err != nil {
+			return nil, err
+		}
+	}
+	if err := tw.Close(); err != nil {
+		return nil, err
+	}
+	if err := gw.Close(); err != nil {
+		return nil, err
+	}
+	data := buf.Bytes()
+	if err := os.WriteFile(dst, data, 0o644); err != nil {
+		return nil, err
+	}
+	return data, nil
 }
 
 func must[T any](v T, e error) T { check(e); return v }
