@@ -169,6 +169,7 @@ func saveLocks(project string, locks map[string]FieldLock) error {
 func FieldLocks(args []string, w io.Writer) error {
 	flags := words.NewFlags("lock")
 	dir := flags.String("dir", "", "the folder (default: current directory)")
+	space := flags.String("space", "", "scope locks to a named ConfigHub Space (defaults to CONFIGHUB_SPACE if set)")
 	reason := flags.String("reason", "", "why this setting is locked")
 	unlock := flags.String("unlock", "", "unlock a previously locked setting key")
 	list := flags.Bool("list", false, "list locked settings in this folder")
@@ -185,6 +186,11 @@ func FieldLocks(args []string, w io.Writer) error {
 		positional = append(positional, rem[0])
 		rest = rem[1:]
 	}
+	restoreSpace, err := WithSpace(*space)
+	if err != nil {
+		return err
+	}
+	defer restoreSpace()
 	cwd := *dir
 	if cwd == "" {
 		cwd, _ = os.Getwd()

@@ -1,6 +1,7 @@
 package journal
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -9,6 +10,30 @@ import (
 )
 
 var validLocalSpaceRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)
+
+// WithSpace temporarily sets CONFIGHUB_SPACE to space (when non-empty) and
+// returns a restore function. Passing an empty string is a no-op so callers can
+// unconditionally defer restore().
+func WithSpace(space string) (func(), error) {
+	space = strings.TrimSpace(space)
+	if space == "" {
+		return func() {}, nil
+	}
+	if !validLocalSpaceRe.MatchString(space) {
+		return func() {}, fmt.Errorf("invalid --space %q (use letters, digits, '.', '_', or '-')", space)
+	}
+	prev, had := os.LookupEnv("CONFIGHUB_SPACE")
+	if err := os.Setenv("CONFIGHUB_SPACE", space); err != nil {
+		return func() {}, err
+	}
+	return func() {
+		if had {
+			_ = os.Setenv("CONFIGHUB_SPACE", prev)
+		} else {
+			_ = os.Unsetenv("CONFIGHUB_SPACE")
+		}
+	}, nil
+}
 
 // ActiveSpace returns the sanitized ConfigHub Space name from CONFIGHUB_SPACE,
 // or empty when running in default folder-scoped mode. In Zero Hub mode, a
