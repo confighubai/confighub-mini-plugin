@@ -35,7 +35,7 @@ data "coder_parameter" "confighub_version" {
   name         = "confighub_version"
   display_name = "ConfigHub Plugin Version"
   description  = "Pinned confighubai/confighub-mini-plugin release tag."
-  default      = "v0.99.76"
+  default      = "v0.99.77"
   mutable      = true
 }
 
