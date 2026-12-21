@@ -20,7 +20,7 @@ func TestPluginCheckoutRefreshesAnOlderExpandedProgram(t *testing.T) {
 	}
 	dir := t.TempDir()
 	launcher := filepath.Join(dir, "confighub")
-	b, err := os.ReadFile(filepath.Join("..", "..", "claude-plugin", "bin", "confighub"))
+	b, err := os.ReadFile(filepath.Join("..", "..", "plugins", "confighub", "bin", "confighub"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestPluginCheckoutRefreshesAnOlderExpandedProgram(t *testing.T) {
 func TestPluginLauncherTeamModeExpansion(t *testing.T) {
 	dir := t.TempDir()
 	launcher := filepath.Join(dir, "confighub")
-	b, err := os.ReadFile(filepath.Join("..", "..", "claude-plugin", "bin", "confighub"))
+	b, err := os.ReadFile(filepath.Join("..", "..", "plugins", "confighub", "bin", "confighub"))
 	if err != nil {
 		t.Fatal(err)
 	}

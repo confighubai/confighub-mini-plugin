@@ -28,7 +28,11 @@ const (
 func fail(f string, a ...any) { panic(fmt.Errorf(f, a...)) }
 
 func wholePackage(pkg string) bool {
-	return pkg != "" && exists(filepath.Join(pkg, "manifest.json")) && exists(filepath.Join(pkg, "bin", "confighub-mini-app"))
+	if !exists(filepath.Join(pkg, "manifest.json")) {
+		return false
+	}
+	st, err := os.Stat(filepath.Join(pkg, "bin", "cub"))
+	return err == nil && st.Size() > 1<<20
 }
 
 func laterPackage(a, b string) bool {
