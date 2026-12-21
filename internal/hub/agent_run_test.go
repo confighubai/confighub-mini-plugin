@@ -318,6 +318,48 @@ func TestAgentRunRejectsInvalidSpaceSlug(t *testing.T) {
 	}
 }
 
+func TestAgentRunSpaceReportsHubStateWithoutLeakingOwnerTokens(t *testing.T) {
+	home := t.TempDir()
+	repo := t.TempDir()
+	origWD, _ := os.Getwd()
+	if err := os.Chdir(repo); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(origWD) })
+
+	origLook := agentRunLookPath
+	agentRunLookPath = func(file string) (string, error) { return "/usr/local/bin/" + file, nil }
+	t.Cleanup(func() { agentRunLookPath = origLook })
+
+	origProbe := agentRunProbeSpace
+	agentRunProbeSpace = func(space string, _ []string) string {
+		if space == "shop-staging" {
+			return "hub space · context local"
+		}
+		return "local space · zero-hub"
+	}
+	t.Cleanup(func() { agentRunProbeSpace = origProbe })
+
+	t.Setenv("HOME", home)
+	t.Setenv("CUB_CONFIG", filepath.Join(home, ".confighub"))
+	t.Setenv("CUB_TOKEN", "owner-token-must-strip")
+
+	var out, errBuf bytes.Buffer
+	if err := AgentRun([]string{"claude", "--space", "shop-staging", "--test", "--dry-run"}, strings.NewReader(""), &out, &errBuf); err != nil {
+		t.Fatalf("AgentRun --dry-run failed: %v", err)
+	}
+	got := out.String()
+	for _, want := range []string{
+		"space:   shop-staging (hub space · context local)",
+		"mode:    zero-hub (session-scoped, no global edits)",
+		"unset:   CUB_CONFIG, CUB_CONTEXT, CUB_TOKEN",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("dry-run missing %q:\n%s", want, got)
+		}
+	}
+}
+
 func TestAgentRunAgyZeroHubStripsCloudTokensAndBlocksLiveKeysInTestMode(t *testing.T) {
 	home := t.TempDir()
 	origLook := agentRunLookPath

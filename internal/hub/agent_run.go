@@ -1,6 +1,7 @@
 package hub
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -46,6 +47,7 @@ type agentRunPlan struct {
 	AgentName  string
 	AgentDir   string
 	Space      string
+	SpaceState string
 	Mode       string
 	Binary     string
 	Args       []string
@@ -97,12 +99,23 @@ func AgentRun(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 			fmt.Fprintf(stdout, "mode:    %s\n", plan.Mode)
 		}
 		if plan.Space != "" {
-			fmt.Fprintf(stdout, "space:   %s\n", plan.Space)
+			if plan.SpaceState != "" {
+				fmt.Fprintf(stdout, "space:   %s (%s)\n", plan.Space, plan.SpaceState)
+			} else {
+				fmt.Fprintf(stdout, "space:   %s\n", plan.Space)
+			}
 		}
 		fmt.Fprintf(stdout, "profile: %s\n", plan.ProfileRef)
 		fmt.Fprintf(stdout, "unset:   %s\n", strings.Join(plan.UnsetKeys, ", "))
 		fmt.Fprintf(stdout, "command: %s\n", formatShellCommand(plan.Binary, plan.Args))
 		return nil
+	}
+	if plan.Space != "" && stderr != nil {
+		state := plan.SpaceState
+		if state == "" {
+			state = "local space · zero-hub"
+		}
+		fmt.Fprintf(stderr, "ConfigHub: space %q (%s) · durable .env/TOML/YAML/JSON context attached\n", plan.Space, state)
 	}
 	return agentRunExec(plan.Binary, plan.Args, plan.Env, stdin, stdout, stderr)
 }
@@ -229,8 +242,10 @@ func buildAgentRunPlan(tool, agentName, space, cwd string, baseEnv, extra []stri
 	if envLookup(sanitizedEnv, "CONFIGHUB_SESSION_ID") == "" {
 		sanitizedEnv = append(sanitizedEnv, "CONFIGHUB_SESSION_ID="+newAgentSessionID())
 	}
+	var spaceState string
 	if space != "" {
 		sanitizedEnv = append(sanitizedEnv, "CONFIGHUB_SPACE="+space)
+		spaceState = probeHubSpaceState(space, baseEnv)
 	}
 	selfBin, _ := agentRunSelfExe()
 	if selfBin != "" {
@@ -262,6 +277,7 @@ func buildAgentRunPlan(tool, agentName, space, cwd string, baseEnv, extra []stri
 				AgentName:  resolvedName,
 				AgentDir:   agentDir,
 				Space:      space,
+				SpaceState: spaceState,
 				Mode:       mode,
 				Binary:     claudeBin,
 				Args:       cmdArgs,
@@ -279,6 +295,7 @@ func buildAgentRunPlan(tool, agentName, space, cwd string, baseEnv, extra []stri
 			Tool:       "claude",
 			AgentName:  resolvedName,
 			Space:      space,
+			SpaceState: spaceState,
 			Mode:       mode,
 			Binary:     claudeBin,
 			Args:       cmdArgs,
@@ -299,6 +316,7 @@ func buildAgentRunPlan(tool, agentName, space, cwd string, baseEnv, extra []stri
 				AgentName:  resolvedName,
 				AgentDir:   agentDir,
 				Space:      space,
+				SpaceState: spaceState,
 				Mode:       mode,
 				Binary:     launcher,
 				Args:       append([]string(nil), extra...),
@@ -321,6 +339,7 @@ func buildAgentRunPlan(tool, agentName, space, cwd string, baseEnv, extra []stri
 			Tool:       "codex",
 			AgentName:  resolvedName,
 			Space:      space,
+			SpaceState: spaceState,
 			Mode:       mode,
 			Binary:     codexBin,
 			Args:       append([]string(nil), extra...),
@@ -345,6 +364,7 @@ func buildAgentRunPlan(tool, agentName, space, cwd string, baseEnv, extra []stri
 			AgentName:  resolvedName,
 			AgentDir:   agentDir,
 			Space:      space,
+			SpaceState: spaceState,
 			Mode:       mode,
 			Binary:     agyBin,
 			Args:       append([]string(nil), extra...),
@@ -571,6 +591,43 @@ func shellQuoteArg(s string) string {
 		return s
 	}
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+var agentRunProbeSpace = defaultProbeHubSpaceState
+
+func probeHubSpaceState(space string, baseEnv []string) string {
+	if agentRunProbeSpace == nil {
+		return "local space · zero-hub"
+	}
+	return agentRunProbeSpace(space, baseEnv)
+}
+
+func defaultProbeHubSpaceState(space string, baseEnv []string) string {
+	cfg := envLookup(baseEnv, "CUB_CONFIG")
+	if cfg == "" {
+		if home := envLookup(baseEnv, "HOME"); home != "" {
+			cfg = filepath.Join(home, ".confighub")
+		}
+	}
+	cubBin := findCubBinary(cfg)
+	if cubBin == "" {
+		return "local space · zero-hub"
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, cubBin, "space", "get", space, "-o", "json")
+	cmd.Env = baseEnv
+	if err := cmd.Run(); err == nil {
+		ctxName := envLookup(baseEnv, "CUB_CONTEXT")
+		if ctxName == "" {
+			ctxName = currentContextIn(cubBin, cfg)
+		}
+		if ctxName != "" {
+			return "hub space · context " + ctxName
+		}
+		return "hub space"
+	}
+	return "local space · zero-hub"
 }
 
 func newAgentSessionID() string {

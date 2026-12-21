@@ -104,27 +104,39 @@ func loadLocks(project string) map[string]FieldLock {
 	return out
 }
 
-// removeLockFromSiblings deletes key k from any sibling git worktree locks.json
-// so unlocking from one worktree does not resurrect the lock on the next read.
+// removeLockFromSiblings deletes key k from any sibling git worktree or
+// underlying folder locks.json so unlocking from one worktree or Space does not
+// resurrect the lock on the next read.
 func removeLockFromSiblings(project, k string) {
+	seen := map[string]bool{locksPath(project): true}
+	removeFrom := func(d string) {
+		p := filepath.Join(d, "locks.json")
+		if seen[p] {
+			return
+		}
+		seen[p] = true
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			return
+		}
+		var m map[string]FieldLock
+		if json.Unmarshal(raw, &m) != nil {
+			return
+		}
+		if _, ok := m[k]; !ok {
+			return
+		}
+		delete(m, k)
+		if out, err := json.MarshalIndent(m, "", "  "); err == nil {
+			_ = os.WriteFile(p, append(out, '\n'), 0o600)
+		}
+	}
+	for _, d := range projectJournalDirs(project) {
+		removeFrom(d)
+	}
 	for _, wt := range siblingWorktrees(project) {
 		for _, d := range worktreeJournalDirs(wt) {
-			p := filepath.Join(d, "locks.json")
-			raw, err := os.ReadFile(p)
-			if err != nil {
-				continue
-			}
-			var m map[string]FieldLock
-			if json.Unmarshal(raw, &m) != nil {
-				continue
-			}
-			if _, ok := m[k]; !ok {
-				continue
-			}
-			delete(m, k)
-			if out, err := json.MarshalIndent(m, "", "  "); err == nil {
-				_ = os.WriteFile(p, append(out, '\n'), 0o600)
-			}
+			removeFrom(d)
 		}
 	}
 }
