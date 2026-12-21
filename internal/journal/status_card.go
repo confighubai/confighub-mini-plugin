@@ -17,10 +17,16 @@ import (
 func StatusCard(args []string, w io.Writer) error {
 	flags := words.NewFlags("card")
 	dir := flags.String("dir", "", "the folder (default: current directory)")
+	space := flags.String("space", "", "scope status card to a named ConfigHub Space (defaults to CONFIGHUB_SPACE if set)")
 	guide := flags.Bool("guide", false, "print a repo-aware capabilities menu of what ConfigHub can do here")
 	if err := words.Parse(flags, args); err != nil {
 		return err
 	}
+	restoreSpace, err := WithSpace(*space)
+	if err != nil {
+		return err
+	}
+	defer restoreSpace()
 	cwd := *dir
 	if cwd == "" {
 		cwd, _ = os.Getwd()

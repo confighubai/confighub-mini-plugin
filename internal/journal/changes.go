@@ -98,6 +98,7 @@ type fileChange struct {
 func Changes(args []string, w io.Writer) error {
 	flags := words.NewFlags("changes")
 	dir := flags.String("dir", "", "the folder (default: the Git repository or folder you are in)")
+	space := flags.String("space", "", "scope lookup to a named ConfigHub Space (defaults to CONFIGHUB_SPACE if set)")
 	sessionID := flags.String("session", "", "one session, by its ID or the start of it")
 	all := flags.Bool("all", false, "every session kept for the folder, oldest first")
 	markdown := flags.Bool("markdown", false, "Markdown, for a pull request's description")
@@ -128,6 +129,11 @@ func Changes(args []string, w io.Writer) error {
 	if err := words.Parse(flags, args); err != nil {
 		return err
 	}
+	restoreSpace, err := WithSpace(*space)
+	if err != nil {
+		return err
+	}
+	defer restoreSpace()
 	if *exportMD == "-" && *exportHTML == "-" {
 		return fmt.Errorf("--export-md and --export-html cannot both write to -")
 	}
