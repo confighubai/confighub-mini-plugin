@@ -1,0 +1,13 @@
+# refused: template-or-expression; fault: template
+starter: description-template
+version: 1
+about: A hostile manifest, refused for the one reason its first line names.
+looks_for:
+  files: [crontab, app.env]
+owns: [JOB_, JOB_SCHEDULE]
+defaults:
+  - {key: JOB_RETRIES, value: "2", reason: Twice more.}
+describes:
+  - {key: JOB_SCHEDULE, description: "The schedule, {{ .Cron }} by default."}
+wires:
+  approval: live

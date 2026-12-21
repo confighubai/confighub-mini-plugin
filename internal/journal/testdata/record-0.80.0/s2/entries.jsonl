@@ -1,0 +1,6 @@
+{"at":"2026-11-11T11:43:19.177476Z","what":"prompt","text":"LIMIT to 75."}
+{"at":"2026-11-11T11:43:19.219801Z","what":"history","file":".env"}
+{"at":"2026-11-11T11:43:19.26692Z","what":"change","file":".env","kind":"Settings file","values":[{"path":"LIMIT","old":"70","new":"75"}]}
+{"at":"2026-11-11T11:43:19.289519Z","what":"said","text":"Set LIMIT to 75."}
+{"at":"2026-11-11T11:43:19.315816Z","what":"prompt","text":"LIMIT to 80."}
+{"at":"2026-11-11T11:43:19.387846Z","what":"change","file":".env","kind":"Settings file","values":[{"path":"LIMIT","old":"75","new":"80"}]}

@@ -1,0 +1,9 @@
+addon: pagehost
+version: 1
+about: Delivers an app's approved settings to a site on the page host, through its marked stand-in.
+program: deliver
+link:
+  file: .pagehost/site.json
+  keys: [site.id]
+stand_in: .pagehost-stand-in
+targets: [production, preview]

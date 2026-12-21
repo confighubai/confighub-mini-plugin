@@ -1,0 +1,11 @@
+# refused: pattern-too-broad; fault: broad-pattern
+starter: pattern-too-broad
+version: 1
+about: A hostile manifest, refused for the one reason its first line names.
+looks_for:
+  files_matching: ["*.*"]
+owns: [LOOKS_]
+defaults:
+  - {key: LOOKS_ON, value: "1", reason: A test default.}
+wires:
+  approval: live

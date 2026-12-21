@@ -1,0 +1,12 @@
+# refused: unknown-value; fault: key-any-form
+starter: key-path-index
+version: 1
+about: A hostile manifest, refused for the one reason its first line names.
+looks_for:
+  keys:
+    - {file: .pagehost/sites.json, key: "sites[0].id"}
+owns: [LOOKS_]
+defaults:
+  - {key: LOOKS_ON, value: "1", reason: A test default.}
+wires:
+  approval: live

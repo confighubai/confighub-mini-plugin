@@ -1,0 +1,11 @@
+#!/bin/sh
+# The vercel add-on's program: the reference Vercel program, with the three
+# commands of the delivery contract (import, apply, compare). Everything it
+# runs is in this folder: vercel.py, delivery.py and read.py are copies of the
+# reference files in the examples, kept the same by a test there.
+here=$(cd -- "$(dirname -- "$0")" && pwd) || exit 1
+if [ "${1:-}" = "--live" ]; then
+    shift
+    exec "$here/vercel-delivery" "$@"
+fi
+exec python3 "$here/vercel.py" "$@"

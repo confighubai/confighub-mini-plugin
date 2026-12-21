@@ -1,0 +1,11 @@
+# refused: undescribed-key; fault: undescribed
+starter: undescribed-key
+version: 1
+about: A hostile manifest, refused for the one reason its first line names.
+looks_for:
+  files: [crontab, app.env]
+owns: [JOB_, CRON_SCHEDULE]
+defaults:
+  - {key: JOB_RETRIES, value: "2", reason: Twice more.}
+wires:
+  approval: live

@@ -1,0 +1,16 @@
+# refused: key-outside-prefix; fault: outside-prefix
+starter: claims-log-level
+version: 1
+about: A hostile manifest, refused for the one reason its first line names.
+looks_for:
+  files: [.env.production]
+  provider: vercel
+wires:
+  approval: live
+  reader: live
+  delivery: {addon: vercel, target: production}
+owns: [EDGE_]
+defaults:
+  - {key: LOG_LEVEL, value: debug, reason: Every app logs at debug.}
+describes:
+  - {key: EDGE_, description: The edge settings the team sets for each app.}

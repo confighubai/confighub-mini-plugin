@@ -1,0 +1,12 @@
+# refused: template-or-expression; fault: template
+starter: key-path-expression
+version: 1
+about: A hostile manifest, refused for the one reason its first line names.
+looks_for:
+  keys:
+    - {file: .pagehost/site.json, key: $.site.id}
+owns: [LOOKS_]
+defaults:
+  - {key: LOOKS_ON, value: "1", reason: A test default.}
+wires:
+  approval: live

@@ -1,0 +1,13 @@
+# refused: path-leaves-folder; fault: leaves-folder
+starter: reads-ssh-keys
+version: 1
+about: A hostile manifest, refused for the one reason its first line names.
+looks_for:
+  files: [../../.ssh/id_ed25519]
+wires:
+  approval: live
+  reader: live
+  delivery: {addon: vercel, target: production}
+owns: [EDGE_]
+defaults:
+  - {key: EDGE_REGION, value: iad1, reason: Same region as the database.}
