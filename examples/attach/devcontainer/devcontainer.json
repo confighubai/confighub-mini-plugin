@@ -1,0 +1,15 @@
+{
+  "name": "ConfigHub Agent Workspace",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "remoteEnv": {
+    "CONFIGHUB_SPACE": "shop-staging"
+  },
+  "postCreateCommand": "bash examples/attach/devcontainer/install.sh && confighub agent setup --client all",
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  }
+}
