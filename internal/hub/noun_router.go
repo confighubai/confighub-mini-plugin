@@ -54,26 +54,24 @@ const (
 // full backwards-compatible reference).
 const TopLevelHelp = `cub: ConfigHub CLI — Zero Hub -> Local Hub -> Cloud Hub.
 
-Zero Hub (Free OSS Agents Tier — no server, no account, ~7 MB binary):
-  cub agent   claude | codex | agy | why | lock | connect | sandbox | share | push | card
-  cub env     share | join | exec | shell | preview | keep-preview | try | tries
+Two plugin extras on classic cub (Free OSS, MIT, ~7 MB):
+  cub agent   claude | codex | agy | connect | sandbox | why | lock | share | join | preview | push
   cub bundle  init | validate | build | inspect | podspec
-  cub repo    attach | inventory | review | drift | starter-export
 
-Local Hub (on-laptop ConfigHub + PostgreSQL, no Docker):
-  cub local   start | stop | status | open | staging | push | copy | to-hub
-  cub repo    adopt | set | upload | deliver | rollback | upgrade | receipts | promote
-  cub secret  set | list | files | pull | pull-key
-  cub agent   require-approval | run | reach | revoke | auth | setup | ask
+Graduate from Zero Hub to a Hub (one command):
+  cub agent push                 Interactive bridge: start Local Hub or sign in to Cloud Hub
+  cub agent push --local --yes   Start free Local Hub (cub server local up) and promote this Space
+  cub agent push --cloud --yes   Sign in to Cloud Hub (cub auth login) and promote this Space
+
+Classic cub (Local Hub & Cloud Hub):
+  cub server local up | down | status | open     (Local Hub via confighub/cub-server)
+  cub auth login                                 (Cloud Hub)
+  cub space | unit | variant | changeorder | release | audit | draft | helm | argo
   cub changeorder list  |  cub variant approve [--change-order BASE/ORDER | --tui | --gui | --web]
 
-Cloud Hub (shared team ConfigHub — add when ready):
-  cub local   connect | offer | offers | copy | to-hub
-  cub space | unit | variant | changeorder | release | audit | draft | helm | argo | auth
-
-Help:
-  cub <noun> --help       Commands and flags for agent, env, bundle, repo, secret, local
-  cub mini --help         Full compatibility reference (cub mini ... remains supported)
+Help & compatibility aliases:
+  cub agent --help | cub bundle --help
+  Compatibility aliases: cub env | cub repo | cub secret | cub local | cub mini --help
 `
 
 var nounHelps = map[string]string{
@@ -112,7 +110,9 @@ Everyday (Zero Hub — no server, no account):
   cub agent connect [STACK...]     Attach stacks (vercel, stripe, fly, cloudflare, flux...) durably to this Space
   cub agent sandbox TARGET -- CMD  Run any command in nono, daytona:SANDBOX, or coder:WORKSPACE with live-key guard
   cub agent share APP [flags]      Share non-secret env + sealed test key or brokered proxy (alias: cub env share)
-  cub agent push [flags]           Promote Space changes & locks into Local or Cloud Hub (alias: cub local to-hub)
+  cub agent join URL -- CMD        Join a shared test environment strictly in memory (alias: cub env join)
+  cub agent preview [flags]        Run the app with staging, production, or try settings (alias: cub env preview)
+  cub agent push [flags]           Promote Space changes & locks to Local or Cloud Hub (--local | --cloud | interactive)
 
 Inspect, undo & setup:
   cub agent changes [flags]        Show what agents changed in this Space/folder (--card, --export-md, --all)
@@ -249,6 +249,8 @@ var nounVerbs = map[string]map[string]string{
 		"connect":          "agent-connect",
 		"sandbox":          "agent-sandbox",
 		"share":            "share-env",
+		"join":             "env-join",
+		"preview":          "preview",
 		"push":             "to-hub",
 		"why":              "why",
 		"status":           "agent-status",
@@ -675,7 +677,7 @@ func standaloneCubNote(argv0, pathEnv string) string {
 	if hasCubOnPath(pathEnv) {
 		return ""
 	}
-	return "\nNote: \"cub\" is not on PATH yet — run Zero Hub commands with \"confighub ...\" (e.g. \"confighub agent why KEY\"), or run \"confighub local shim\".\n"
+	return "\nNote: \"cub\" is not on PATH yet — run \"confighub local shim\" to enable \"cub ...\" safely (never overwrites real cub), or run Zero Hub commands with \"confighub ...\" (e.g. \"confighub agent why KEY\").\n"
 }
 
 func hasCubOnPath(pathEnv string) bool {

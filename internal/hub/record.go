@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"github.com/confighubai/confighub-mini-plugin/internal/words"
 	"os"
 	"os/exec"
@@ -193,15 +194,52 @@ func copyRecord(cub string, args []string) error {
 	return nil
 }
 
-// toHub is cub mini to-hub: the record of what agents changed here, copied into
-// the hub the person's cub is signed in to, which can be their organization's
-// ConfigHub with no confighub mini at all. It is what the plugin's
-// /confighub:to-hub runs, where cub has not named a configuration or context.
-// It says which hub first, and writes only with --yes.
+var (
+	toHubStdinIsTTY = defaultToHubStdinIsTTY
+	toHubPromptIO   = defaultToHubPromptChoice
+	toHubCloudLogin = defaultToHubCloudLogin
+)
+
+func defaultToHubStdinIsTTY() bool {
+	fi, err := os.Stdin.Stat()
+	if err != nil {
+		return false
+	}
+	return fi.Mode()&os.ModeCharDevice != 0
+}
+
+func defaultToHubPromptChoice(out io.Writer) (string, error) {
+	fmt.Fprintln(out, "No ConfigHub Hub is active yet. Where should this Space go?")
+	fmt.Fprintln(out, "  [1] Start a free Local Hub on this laptop (cub server local up)")
+	fmt.Fprintln(out, "  [2] Sign in to Cloud Hub (cub auth login)")
+	fmt.Fprintln(out, "  [q] Stay in Zero Hub for now (preview only)")
+	fmt.Fprint(out, "Choose [1/2/q]: ")
+	var ans string
+	if _, err := fmt.Fscanln(os.Stdin, &ans); err != nil {
+		return "q", nil
+	}
+	return strings.ToLower(strings.TrimSpace(ans)), nil
+}
+
+func defaultToHubCloudLogin(cub, config string) error {
+	cmd := exec.Command(cub, "auth", "login")
+	cmd.Env = append(os.Environ(), "CUB_CONFIG="+config)
+	cmd.Stdin = os.Stdin
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	return cmd.Run()
+}
+
+// toHub is cub agent push / cub local to-hub: the record of what agents
+// changed in this Space or folder, promoted into Local Hub or Cloud Hub.
+// When no Hub is active yet, --local starts Local Hub, --cloud runs
+// `cub auth login`, and an interactive terminal offers a 1-choice bridge.
 func toHub(args []string) error {
 	flags := words.NewFlags("to-hub")
 	context := flags.String("context", "", "the cub context of the hub (default: your current one)")
 	yes := flags.Bool("yes", false, "write the record; without it, say what would be written")
+	wantLocal := flags.Bool("local", false, "if no hub is active, start a free Local Hub (cub server local up)")
+	wantCloud := flags.Bool("cloud", false, "if no hub is active, sign in to Cloud Hub (cub auth login)")
 	dir := flags.String("dir", "", "the folder (default: the Git repository or folder you are in)")
 	space := flags.String("space", "", "local ConfigHub Space to read decisions and locks from (defaults to CONFIGHUB_SPACE if set)")
 	counts := flags.Bool("flow-counts", false, "load which days each flow was used on this machine, instead of the record")
@@ -213,6 +251,9 @@ func toHub(args []string) error {
 	guardResource := flags.String("guard-resource", "", "target resource inside --guard-unit as RESOURCE_NAME or RESOURCE_TYPE:RESOURCE_NAME (auto-resolved to NoSchema:NoName for AppConfig/* units; required for multi-resource toolchains)")
 	if err := words.Parse(flags, args); err != nil {
 		return err
+	}
+	if *wantLocal && *wantCloud {
+		return fmt.Errorf("choose either --local or --cloud, not both")
 	}
 	restoreSpace, err := journal.WithSpace(*space)
 	if err != nil {
@@ -232,13 +273,67 @@ func toHub(args []string) error {
 		return err
 	}
 	name, server := "", ""
-	cub, err := exec.LookPath("cub")
-	if err == nil {
+	cub, cubErr := exec.LookPath("cub")
+	if cubErr == nil {
 		name, server, err = hubForRecord(cub, config, *context)
 	} else {
 		err = errNoHubYet
 	}
+	// Interactive bridge when a human runs `cub agent push` in Zero Hub mode
+	// without specifying --local, --cloud, --context, or --yes.
+	if err == errNoHubYet && *context == "" && !*wantLocal && !*wantCloud && !*yes && toHubStdinIsTTY() {
+		choice, perr := toHubPromptIO(os.Stdout)
+		if perr != nil {
+			return perr
+		}
+		switch choice {
+		case "1", "local":
+			*wantLocal = true
+			*yes = true
+		case "2", "cloud":
+			*wantCloud = true
+			*yes = true
+		}
+	}
 	switch {
+	case err == errNoHubYet && *context == "" && *wantCloud && !*yes:
+		fmt.Println("No hub is active yet. With --cloud --yes, this signs in to Cloud Hub (cub auth login) and promotes what follows:")
+		if *counts || *usage {
+			fmt.Println("Nothing was written. To sign in and write it: cub agent push --cloud --flow-counts --yes")
+			return nil
+		}
+		rest := []string{"--from-record", "--dry-run"}
+		if *dir != "" {
+			rest = append(rest, "--dir", *dir)
+		}
+		if err := copyRecord("", rest); err != nil {
+			return err
+		}
+		if err := mcpToHub("", *dir, "", false); err != nil {
+			return err
+		}
+		if err := locksToHub("", *dir, "", false); err != nil {
+			return err
+		}
+		if *applyGuards {
+			if err := applyLockGuards("", *dir, *guardSpace, *guardUnit, *guardResource, false); err != nil {
+				return err
+			}
+		}
+		fmt.Println("Nothing was written. To sign in to Cloud Hub and push: cub agent push --cloud --yes")
+		return nil
+	case err == errNoHubYet && *context == "" && *wantCloud && *yes:
+		if cubErr != nil || cub == "" {
+			return fmt.Errorf("Cloud Hub requires the cub CLI: curl -fsSL https://hub.confighub.com/cub/install.sh | sh && cub plugin install confighubai/confighub-mini-plugin")
+		}
+		if err := toHubCloudLogin(cub, config); err != nil {
+			return fmt.Errorf("Cloud Hub sign-in failed: %w", err)
+		}
+		name, server, err = hubForRecord(cub, config, "")
+		if err != nil {
+			return fmt.Errorf("signed in to Cloud Hub, but no active context was found: %w", err)
+		}
+		fmt.Printf("Signed in to Cloud Hub: %s, at %s.\n", name, server)
 	case err == errNoHubYet && *context == "" && !*yes:
 		// A dry run downloads and starts nothing: it says what --yes would.
 		fmt.Println(noHubDrySaid)
@@ -265,6 +360,7 @@ func toHub(args []string) error {
 			}
 		}
 		fmt.Println("Nothing was written. To start the hub and write it: /confighub:to-hub --yes")
+		fmt.Println("Or graduate directly: cub agent push --local --yes (Local Hub) · cub agent push --cloud --yes (Cloud Hub)")
 		return nil
 	case err == errNoHubYet && *context == "":
 		if cub, name, err = localHub(config, "to-hub", os.Stdout); err != nil {

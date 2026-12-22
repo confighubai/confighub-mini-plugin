@@ -21,16 +21,18 @@ type cubPluginCommandSpec struct {
 }
 
 // cubPluginCommands lists the exact top-level `cub <noun> <verb>` nouns this
-// plugin contributes when installed into `cub`. It intentionally omits built-in
-// `cub` nouns (variant, changeorder, inbox, unit, space, ...) and `secret`
-// (owned by confighub/cub-secret in the official cub plugin index).
+// plugin contributes when installed into `cub`. The two primary extras are
+// `agent` (Free OSS Agents Tier) and `bundle` (OCI Config Bundles); `env`,
+// `repo`, `local`, and `mini` remain registered as backwards-compatible aliases.
+// Built-in `cub` nouns (variant, changeorder, inbox, unit, space, ...) and
+// `secret` (owned by confighub/cub-secret) are intentionally omitted.
 var cubPluginCommands = []cubPluginCommandSpec{
-	{Name: "mini", Summary: "ConfigHub local agent workflow commands (compatibility prefix)"},
-	{Name: "env", Summary: "Stage, run, and share application environments without pasting .env"},
-	{Name: "bundle", Summary: "Build, verify, and inspect immutable OCI Config Bundles"},
-	{Name: "agent", Summary: "Agent config memory, field locks, undo, halt, and sandbox runs"},
-	{Name: "repo", Summary: "Attach hooks and adopt repository configuration into ConfigHub"},
-	{Name: "local", Summary: "Promote local configuration, locks, and costs to a hub"},
+	{Name: "agent", Summary: "Free OSS Agents Tier: launch agents in a Space, lock settings, and push to Hub"},
+	{Name: "bundle", Summary: "Build, verify, and inspect immutable OCI Config Bundles (K8s 1.36+)"},
+	{Name: "env", Summary: "Stage, run, and share app environments (compatibility alias; see cub agent share/sandbox)"},
+	{Name: "repo", Summary: "Attach hooks and adopt repository config (compatibility alias)"},
+	{Name: "local", Summary: "Local Hub lifecycle & promotion helpers (compatibility alias; see cub server local / cub agent push)"},
+	{Name: "mini", Summary: "Legacy ConfigHub local workflow prefix (compatibility alias)"},
 }
 
 // HandleCubPluginHook implements the `cub plugin install` / `cub plugin upgrade`
