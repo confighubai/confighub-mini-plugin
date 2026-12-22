@@ -24,7 +24,7 @@ coder@agent-1:~$ claude
 Inside chat 1, lock a setting (`confighub agent lock DB_MAX_CONNS --reason "RDS db.t3.medium connection ceiling"`). Open a fresh chat or second terminal inside `agent-1` and ask Claude or Codex to raise `DB_MAX_CONNS` to `80`—ConfigHub pauses the edit pre-write and quotes the exact reason.
 
 ## 3. Cross-sandbox (Cloud Hub Space — durable context across ephemeral containers)
-Promote your local Space locks to a shared Hub Space (`confighub local to-hub --space shop-staging --apply-guards --guard-space shop-staging --guard-unit deploy-config --yes`), then spin up separate sandboxes attached to that same Space:
+Promote your local Space decisions & locks to a shared Hub Space (`cub agent push --cloud --space shop-staging --apply-guards --guard-space shop-staging --guard-unit deploy-config --yes`), then spin up separate sandboxes attached to that same Space:
 ```sh
 coder create agent-2 --template confighub-agent --parameter confighub_space=shop-staging --yes
 coder ssh agent-2
@@ -39,9 +39,10 @@ coder@agent-2:~$ claude
 ● Edit(pgbouncer.yaml)  # adds connection pooling instead of breaking the DB
 ```
 
-## 4. Same Space flow on a laptop (non-global, zero Coder required)
-No Coder server and zero edits to `~/.claude` or `~/.codex`—attach Claude or Codex directly to a local or Hub Space:
+## 4. Same Space flow from a laptop terminal (direct `--in coder:WORKSPACE` or local)
+Launch Claude directly inside a Coder workspace or locally with zero edits to `~/.claude` or `~/.codex`:
 ```sh
-confighub agent run claude --space shop-staging --test
+cub agent claude --space shop-staging --in coder:agent-2   # launches inside Coder workspace agent-2
+cub agent claude --space shop-staging                      # or locally in Zero Hub
 ```
-Every `.env`, TOML, YAML, and JSON decision or lock made inside that session becomes durable in Space `shop-staging`.
+*(Inside the Coder workspace itself, the template already binds `CONFIGHUB_SPACE` and hooks — just type `claude` or `codex`.)*

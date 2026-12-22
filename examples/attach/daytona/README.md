@@ -37,14 +37,15 @@ Run commands safely from your laptop into that Daytona sandbox with live-key ref
 ```sh
 ./run-safe.sh --space shop-staging --sandbox dev-box -- npm test
 ```
-Or preview your staging settings directly inside a running Daytona sandbox (`cub env preview --staging --daytona dev-box`).
+Or preview your staging settings directly inside a running Daytona sandbox (`cub agent preview --staging --daytona dev-box`).
 
-## 4. Non-global Space session (zero edits to `~/.claude` or `~/.codex`)
-Start Claude Code or Codex attached directly to Space `shop-staging` (Zero Hub locally, or verified against Local/Cloud Hub when `cub` is active):
+## 4. Launch directly from your laptop (`--in daytona:SANDBOX`) or promote to Hub
+Start Claude Code or Codex attached directly to Space `shop-staging` (zero edits to `~/.claude` or `~/.codex`; live keys refused automatically):
 ```sh
-confighub agent run claude --space shop-staging --test
+cub agent claude --space shop-staging --in daytona:dev-box
+cub agent sandbox daytona:dev-box --space shop-staging -- npm test
 ```
-Every `.env`, TOML, YAML, and JSON/JSONC decision or lock made inside that session becomes durable in Space `shop-staging`. When you're ready to share across ephemeral Daytona sandboxes or teammates, promote the Space and its locks to a Hub:
+Every `.env`, TOML, YAML, and JSON/JSONC decision or lock made inside that session becomes durable in Space `shop-staging`. When you're ready to share across ephemeral Daytona sandboxes or teammates, graduate the Space and its locks to Local or Cloud Hub in one command:
 ```sh
-cub local to-hub --space shop-staging --yes
+cub agent push --space shop-staging           # interactive Local/Cloud Hub bridge (or --local / --cloud --yes)
 ```

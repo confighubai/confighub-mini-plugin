@@ -21,7 +21,7 @@ You need: `cub` + the ConfigHub plugin (`cub plugin install confighubai/confighu
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Start in one Space & adopt into a Hub | Launch `confighub agent run claude --space fx-api --test` (or `codex`), lock shared ceilings (`cub agent lock`), then `cub local to-hub --space fx-api --yes` or `cub repo adopt . --name fx-api` + `cub agent require-approval fx-api --variant live --agent claude-dev` | "Attach Claude and Codex to Space `fx-api`, adopt into ConfigHub, and issue scoped agent keys for dev, ops, and on-call." |
+| Start in one Space & adopt into a Hub | Launch `cub agent claude --space fx-api` (or `cub agent codex --space fx-api`), lock shared ceilings (`cub agent lock`), then `cub agent push --space fx-api` or `cub repo adopt . --name fx-api` + `cub agent require-approval fx-api --variant live --agent claude-dev` | "Attach Claude and Codex to Space `fx-api`, adopt into ConfigHub, and issue scoped agent keys for dev, ops, and on-call." |
 | Agent 1 ships to staging | `CUB_CONTEXT=claude-dev cub repo set fx-api FX_POLL_INTERVAL_MS=1000 --variant staging --change-desc "1s live FX ticker"` | "Set `FX_POLL_INTERVAL_MS=1000` in staging with a clear reason." |
 | Agent 2 inspects cold and hardens | `CUB_CONTEXT=codex-ops cub revision list --space fx-api-staging app` then propose hardening to `live` | "Inspect what changed in staging, harden rate limits and cache for prod, and propose it for approval." |
 | Agent 3 fixes 2 AM incident cold | `CUB_CONTEXT=agy-oncall cub revision list --space fx-api-live app` then propose `FX_CACHE_TTL_SEC=15` | "Check `fx-api-live` history for why 429s started and propose a surgical fix without reverting the ticker or touching `FX_SPREAD_BPS`." |

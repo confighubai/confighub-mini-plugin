@@ -16,8 +16,8 @@ You need: a Sveltos fleet repository, Git, and Claude Code or Codex CLI. Existin
 | | By hand | Ask your agent |
 |---|---|---|
 | Preview opt-in setup | `./examples/gitops-ai/sveltos/sveltos-ai-setup.sh --dir . --client claude --dry-run` (step 1) | "Preview what sveltos-ai-setup.sh would write in this fleet repo without changing anything." |
-| Apply repo setup (or run non-globally in a Space) | `./examples/gitops-ai/sveltos/sveltos-ai-setup.sh --dir . --client claude` (step 2), or launch non-globally with `cub agent run claude --space fleet-staging --test` | "Apply the project-scoped Sveltos + ConfigHub AI setup for Claude Code." |
-| Plan, lock, & graduate changes | `cub sveltos plan my-fleet.yaml --stage-label env --stages staging,prod`, `cub config check`, and promote local `values.yaml` / `AppConfig/YAML` / K8s changes + guards via `cub local to-hub --space fleet-staging --yes` (step 4) | "Run cub sveltos plan on my-fleet.yaml, validate all rendered objects with cub config check, and promote our staging locks to ConfigHub." |
+| Apply repo setup (or run non-globally in a Space) | `./examples/gitops-ai/sveltos/sveltos-ai-setup.sh --dir . --client claude` (step 2), or launch non-globally with `cub agent claude --space fleet-staging --with sveltos` | "Apply the project-scoped Sveltos + ConfigHub AI setup for Claude Code." |
+| Plan, lock, & graduate changes | `cub sveltos plan my-fleet.yaml --stage-label env --stages staging,prod`, `cub config check`, and promote local `values.yaml` / `AppConfig/YAML` / K8s changes + guards via `cub agent push --space fleet-staging` (step 4) | "Run cub sveltos plan on my-fleet.yaml, validate all rendered objects with cub config check, and promote our staging locks to ConfigHub." |
 | Undo repo setup | `./examples/gitops-ai/sveltos/sveltos-ai-setup.sh --undo --dir .` (step 5) | "Undo the Sveltos AI setup files from this repo and leave all ClusterProfiles untouched." |
 
 Without ConfigHub: an AI agent with `sveltosctl` or `kubectl` can inspect live fleet status but cannot run offline staged promotion plans, schema-check rendered add-on manifests, or hold production fleet rollouts for human approval.
