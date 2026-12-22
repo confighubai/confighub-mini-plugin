@@ -30,10 +30,19 @@ Then suggest the smallest useful thing I could try myself, what it requires and 
 
 ## Or install directly (10 seconds)
 
-Open-source MIT · ~7 MB per platform · `v0.99.78` · macOS & Linux · ~19 ms offline hooks · zero background server:
+Open-source MIT · ~7 MB per platform · `v0.99.79` · macOS & Linux · ~19 ms offline hooks · zero background server:
 
 ```sh
 claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub
+```
+
+Or launch directly in a durable Space with zero global edits to `~/.claude` / `~/.codex` (Free OSS Agents Tier):
+
+```sh
+cub plugin install confighubai/confighub-mini-plugin   # or: brew install confighub/tap/confighub-plugin
+cub agent connect vercel stripe                        # durable stack context for this Space
+cub agent claude --in nono                             # launch Claude in nono + Space memory/locks
+cub agent push                                         # promote Space changes & locks to Local or Cloud Hub
 ```
 
 macOS & Linux · Zero outbound network on normal hooks · MIT · `--scope project` for one repo · `SHA256SUMS` verified ([Security review](docs/security.md))
