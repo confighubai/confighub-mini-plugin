@@ -67,7 +67,7 @@ func RenderCubPluginManifest(entrypoint, version string) string {
 	b.WriteString("commands:\n")
 	for _, c := range cubPluginCommands {
 		fmt.Fprintf(&b, "  - name: %s\n", c.Name)
-		fmt.Fprintf(&b, "    summary: %s\n", c.Summary)
+		fmt.Fprintf(&b, "    summary: %q\n", c.Summary)
 		fmt.Fprintf(&b, "    entrypoint: %s\n", entrypoint)
 		fmt.Fprintf(&b, "    args: [%s]\n", c.Name)
 	}
