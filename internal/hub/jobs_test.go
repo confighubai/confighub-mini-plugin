@@ -602,6 +602,82 @@ func TestToHubWithNoHubStartsOneOnlyWithYes(t *testing.T) {
 	}
 }
 
+func TestToHubLocalCloudAndInteractiveBridge(t *testing.T) {
+	_, cfg := jobFolder(t, "")
+	handed := handedJobs(t, "")
+	installPackage(t, cfg)
+
+	// 1. Passing both --local and --cloud fails closed.
+	if err := toHub([]string{"--local", "--cloud"}); err == nil || !strings.Contains(err.Error(), "not both") {
+		t.Fatalf("expected error for --local --cloud, got %v", err)
+	}
+
+	// 2. --cloud dry-run prints Cloud Hub preview without launching anything.
+	var out bytes.Buffer
+	if err := captureStdout(&out, func() error { return toHub([]string{"--cloud"}) }); err != nil {
+		t.Fatalf("toHub --cloud dry-run: %v", err)
+	}
+	if !strings.Contains(out.String(), "cub agent push --cloud --yes") {
+		t.Errorf("--cloud dry-run output missing hint:\n%s", out.String())
+	}
+
+	// 3. Interactive prompt choosing [1] starts Local Hub and promotes.
+	oldTTY := toHubStdinIsTTY
+	oldPrompt := toHubPromptIO
+	oldCloud := toHubCloudLogin
+	oldHand := handAppJob
+	t.Cleanup(func() {
+		toHubStdinIsTTY = oldTTY
+		toHubPromptIO = oldPrompt
+		toHubCloudLogin = oldCloud
+		handAppJob = oldHand
+	})
+	toHubStdinIsTTY = func() bool { return true }
+	toHubPromptIO = func(io.Writer) (string, error) { return "1", nil }
+	handAppJob = func(program, cfg string, req appJobRequest) (appJobAnswer, error) {
+		*handed = append(*handed, req)
+		return appJobAnswer{Context: "mini"}, nil
+	}
+	out.Reset()
+	if err := captureStdout(&out, func() error { return toHub(nil) }); err != nil {
+		t.Fatalf("interactive choice 1: %v", err)
+	}
+	if len(*handed) != 1 || (*handed)[0].Job != "hub" {
+		t.Errorf("interactive choice 1 handed %+v, want Local Hub start", *handed)
+	}
+
+	// 4. Interactive prompt choosing [q] stays in Zero Hub dry-run without starting anything.
+	*handed = nil
+	toHubPromptIO = func(io.Writer) (string, error) { return "q", nil }
+	out.Reset()
+	if err := captureStdout(&out, func() error { return toHub(nil) }); err != nil {
+		t.Fatalf("interactive choice q: %v", err)
+	}
+	if len(*handed) != 0 {
+		t.Errorf("interactive choice q should not start a hub, got %+v", *handed)
+	}
+	if !strings.Contains(out.String(), "cub agent push --cloud --yes") {
+		t.Errorf("interactive choice q missing graduation hint:\n%s", out.String())
+	}
+
+	// 5. Interactive prompt choosing [2] triggers Cloud Hub login path.
+	cloudCalled := false
+	toHubPromptIO = func(io.Writer) (string, error) { return "2", nil }
+	toHubCloudLogin = func(cub, cfg string) error {
+		cloudCalled = true
+		return fmt.Errorf("mock-auth-stop")
+	}
+	fakeBin := t.TempDir()
+	fakeCub := filepath.Join(fakeBin, "cub")
+	if err := os.WriteFile(fakeCub, []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", fakeBin+":"+os.Getenv("PATH"))
+	if err := captureStdout(&out, func() error { return toHub(nil) }); err == nil || !strings.Contains(err.Error(), "mock-auth-stop") || !cloudCalled {
+		t.Errorf("interactive choice 2: cloudCalled=%v err=%v", cloudCalled, err)
+	}
+}
+
 // A folder linked to Vercel or Fly with no settings file is handed on: the
 // package's program reads production's settings from the host.
 func TestStagingInAFolderLinkedToAHostGoesOn(t *testing.T) {
