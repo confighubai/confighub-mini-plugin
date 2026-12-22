@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 )
 
 func TestWriteCubPluginArchiveLayout(t *testing.T) {
@@ -46,6 +48,22 @@ func TestWriteCubPluginArchiveLayout(t *testing.T) {
 		t.Fatalf("archive missing cub-plugin.yaml; got %v", modes)
 	}
 	text := string(manifest)
+	var parsed struct {
+		Name     string `yaml:"name"`
+		Version  string `yaml:"version"`
+		Commands []struct {
+			Name       string   `yaml:"name"`
+			Summary    string   `yaml:"summary"`
+			Entrypoint string   `yaml:"entrypoint"`
+			Args       []string `yaml:"args"`
+		} `yaml:"commands"`
+	}
+	if err := yaml.Unmarshal(manifest, &parsed); err != nil {
+		t.Fatalf("cub-plugin.yaml failed strict YAML parse: %v\n%s", err, text)
+	}
+	if parsed.Version != "v0.99.78" || len(parsed.Commands) < 6 {
+		t.Errorf("parsed manifest = %+v", parsed)
+	}
 	if !strings.Contains(text, "version: v0.99.78\n") {
 		t.Errorf("manifest missing version:\n%s", text)
 	}
