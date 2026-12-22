@@ -1,0 +1,26 @@
+{
+  "id": "confighub",
+  "version": "0.99.78",
+  "name": "ConfigHub Durable Space CLI & Agent Hooks",
+  "description": "Installs the pinned, SHA-256-verified ConfigHub MIT binary (~7 MB) so ephemeral devcontainers (GitHub Codespaces, DevPod, VS Code, Cursor) attach to a durable ConfigHub Space.",
+  "documentationURL": "https://confighub.github.io/helm-expt/ai-agents/how-it-works.html",
+  "licenseURL": "https://github.com/confighubai/confighub-mini-plugin/blob/main/LICENSE",
+  "options": {
+    "version": {
+      "type": "string",
+      "default": "v0.99.78",
+      "description": "Pinned confighubai/confighub-mini-plugin release tag."
+    },
+    "space": {
+      "type": "string",
+      "default": "",
+      "description": "Optional default CONFIGHUB_SPACE attached inside the container."
+    }
+  },
+  "containerEnv": {
+    "CONFIGHUB_SPACE": "${options.space}"
+  },
+  "installsAfter": [
+    "ghcr.io/devcontainers/features/common-utils"
+  ]
+}
