@@ -7,7 +7,7 @@ budget_seconds: 120
 -->
 # Share a working app + services with a teammate — without pasting `.env` in Slack
 
-Alice has `shop` running locally (**Zero Hub** — no hub or account required) with staging settings and test services (Stripe test mode, Supabase staging, OpenAI). Bob clones the repo to test a branch—and hits `Missing STRIPE_TEST_KEY, OPENAI_API_KEY`. Instead of pasting a raw `.env` into Slack where it lives forever, Alice runs one `cub env share` command to share a 24-hour, test-only invite backed by a **key-to-key handoff**: Bob (or Bob's coding agent) boots the app straight into process memory with **zero `.env` written to disk**, **zero Bob signup**, and **zero real upstream API keys ever exposed** when using a Tier 3 brokered proxy token (`ch_proxy_...`).
+Alice has `shop` running locally (**Zero Hub** — no hub or account required) with staging settings and test services (Stripe test mode, Supabase staging, OpenAI). Bob clones the repo to test a branch—and hits `Missing STRIPE_TEST_KEY, OPENAI_API_KEY`. Instead of pasting a raw `.env` into Slack where it lives forever, Alice runs one `cub agent share` command (`cub env share` alias) to share a 24-hour, test-only invite backed by a **key-to-key handoff**: Bob (or Bob's coding agent) boots the app straight into process memory with **zero `.env` written to disk**, **zero Bob signup**, and **zero real upstream API keys ever exposed** when using a Tier 3 brokered proxy token (`ch_proxy_...`).
 
 ## Quick start
 
@@ -15,9 +15,9 @@ You need: the ConfigHub plugin (**Zero Hub**) and a relay (`agentauth-server` on
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Share env + test services | `cub env share shop --variant staging --mode test --proxy openai=OPENAI_API_KEY --max-requests 50 --server "$RELAY" --approve-wait` (step 2) | "Share my staging env and a 50-request test-mode proxy token for OpenAI so Bob can run this branch without seeing my real key." |
-| Join in memory (Bob) | `cub env join "$INVITE_URL" --as bob -- npm run dev` (step 3) | "Boot this app using Alice's staging env invite in process memory—do not write a .env file to disk." |
-| Capture Bob's fix | `cub env join "$INVITE_URL" --as bob --capture -- npm test` (step 4) | "Run the test suite with Alice's invite and capture any non-secret config tuning back for Alice to review." |
+| Share env + test services | `cub agent share shop --variant staging --mode test --proxy openai=OPENAI_API_KEY --max-requests 50 --server "$RELAY" --approve-wait` (step 2) | "Share my staging env and a 50-request test-mode proxy token for OpenAI so Bob can run this branch without seeing my real key." |
+| Join in memory (Bob) | `cub agent join "$INVITE_URL" --as bob -- npm run dev` (step 3) | "Boot this app using Alice's staging env invite in process memory—do not write a .env file to disk." |
+| Capture Bob's fix | `cub agent join "$INVITE_URL" --as bob --capture -- npm test` (step 4) | "Run the test suite with Alice's invite and capture any non-secret config tuning back for Alice to review." |
 | Revoke anytime | `curl -X POST -H "X-Owner-Token: $OWNER_TOKEN" "$RELAY/v1/proxy/grants/$GRANT_ID/revoke"` (step 5) | "Revoke Bob's proxy grant now so his ch_proxy_ token stops working without rotating my OpenAI key." |
 
 Without ConfigHub: Alice pastes a raw `.env` with long-lived API keys into Slack, Bob saves it to disk where it goes stale the next day, and revoking Bob means rotating every upstream key across the whole team.

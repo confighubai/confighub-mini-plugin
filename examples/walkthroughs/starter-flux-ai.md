@@ -15,9 +15,9 @@ You need: a Flux GitOps repository, Git, and Claude Code or Codex CLI (zero upst
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Wire the repo (or run non-globally in a Space) | Copy `.claude/settings.json`, `AGENTS.md`, and `flux-with-confighub` from [`examples/gitops-ai/flux/`](../gitops-ai/flux/README.md) (step 1), or launch non-globally with `cub agent run claude --space flux-staging --test` | "Add the Flux + ConfigHub repo setup files from examples/gitops-ai/flux without touching cluster manifests." |
+| Wire the repo (or run non-globally in a Space) | Copy `.claude/settings.json`, `AGENTS.md`, and `flux-with-confighub` from [`examples/gitops-ai/flux/`](../gitops-ai/flux/README.md) (step 1), or launch non-globally with `cub agent claude --space flux-staging --with flux` | "Add the Flux + ConfigHub repo setup files from examples/gitops-ai/flux without touching cluster manifests." |
 | Map & diff envs | `/confighub:inventory` and `flux get kustomizations,helmreleases -A` (step 3) | "Map what this Flux repo deploys, compare staging vs. production, and check live Flux reconciliation status." |
-| Explain, lock, & graduate changes | `/confighub:why ORDER_LIMIT` (step 4), lock critical fields with `cub agent lock`, and promote local `values.yaml` / `AppConfig/YAML` / K8s changes + guards via `cub local to-hub --space flux-staging --yes` | "Why is ORDER_LIMIT set to 250 in staging instead of 100? Promote our staging `values.yaml` decisions and locks to ConfigHub." |
+| Explain, lock, & graduate changes | `/confighub:why ORDER_LIMIT` (step 4), lock critical fields with `cub agent lock`, and promote local `values.yaml` / `AppConfig/YAML` / K8s changes + guards via `cub agent push --space flux-staging` | "Why is ORDER_LIMIT set to 250 in staging instead of 100? Promote our staging `values.yaml` decisions and locks to ConfigHub." |
 | Undo repo setup | Delete `.claude/settings.json`, `.claude/skills/flux-with-confighub/`, `AGENTS.md`, and `.mcp.json` (step 5) | "Remove the ConfigHub AI setup files from this repo and leave all Flux manifests untouched." |
 
 Without ConfigHub: an AI agent with Flux CLI or MCP sees live reconciliation status but has no record of why values changed across sessions or which folders differ before committing to Git.

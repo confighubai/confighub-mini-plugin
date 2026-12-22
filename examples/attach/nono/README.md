@@ -9,8 +9,14 @@ Agent runbook: https://confighub.github.io/helm-expt/ai-agents/brief/with/nono.m
 - `.env.example` — standard `NONO_*` starter defaults (`starters/nono.yaml`)
 - `run-safe.sh` — wraps `nono run` with `cub env exec --mode test --capture`
 
-## Try it
+## Try it (native `cub agent` or script)
 ```bash
+# One-line Free OSS Agents Tier launch inside nono with automatic live-key refusal
+cub agent connect vercel stripe
+cub agent claude --in nono
+cub agent sandbox nono -- echo "sandbox booted in safe test mode"
+
+# Or via the standalone wrapper script
 cp .env.example .env
 ./run-safe.sh -- echo "sandbox booted in safe test mode"
 ```

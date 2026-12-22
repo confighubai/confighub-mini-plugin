@@ -28,9 +28,9 @@ You need: the ConfigHub plugin (`cub plugin install confighubai/confighub-mini-p
 | | By hand | Ask your agent |
 |---|---|---|
 | Lock a safety key in a durable Space | `cub agent lock STRIPE_MODE --space shop-staging --reason "Keep test mode"` | "Lock `STRIPE_MODE` in Space `shop-staging` so no agent or sandbox can change it." |
-| Boot a guarded test sandbox | `cub env exec --app shop --mode test --connections .confighub/connections.yaml --capture --reason "Queue spike load test" -- npm test` | "Boot my tests in `--mode test` using `.confighub/connections.yaml`, refuse any live key, and capture tuned settings." |
-| Pair with `nono` & Daytona | `examples/attach/nono/run-safe.sh -- npm test` or `examples/attach/daytona/run-safe.sh --space shop-staging --sandbox dev-box -- npm test` | "Wrap my `nono` or Daytona test run in `--mode test`, attach Space `shop-staging`, and save tuned diffs before exit." |
-| Promote surviving Space config to a Hub | `cub local to-hub --space shop-staging --yes` (or `cub changeorder list` for waiting prod proposals) | "Promote surviving Space `shop-staging` decisions and locks to the Hub and show any waiting production proposals." |
+| Boot a guarded test sandbox | `cub agent sandbox nono --space shop-staging --with vercel,stripe -- npm test` (or `cub env exec --app shop --mode test --connections .confighub/connections.yaml --capture -- npm test`) | "Boot my tests in safe test mode inside `nono`, refuse any live key, and capture tuned settings." |
+| Pair with `nono` & Daytona | `cub agent claude --in nono --with vercel` or `cub agent claude --in daytona:dev-box --space shop-staging` | "Launch Claude inside `nono` or Daytona attached to Space `shop-staging` with live keys blocked." |
+| Promote surviving Space config to a Hub | `cub agent push --space shop-staging` (interactive Local/Cloud Hub bridge, or `cub changeorder list` for waiting prod proposals) | "Promote surviving Space `shop-staging` decisions and locks to the Hub and show any waiting production proposals." |
 | Undo config or export diff | `cub agent undo --dry-run` · `cub agent changes --space shop-staging --export-md diff.md` | "Preview a config-only undo or export a secret-redacted diff note." |
 
 Without ConfigHub: a sandbox run can read real host secrets unless manually isolated, live keys only fail after booting against real APIs, and any tuned settings vanish when the container is deleted.
