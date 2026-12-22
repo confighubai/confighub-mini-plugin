@@ -30,20 +30,22 @@ Then suggest the smallest useful thing I could try myself, what it requires and 
 
 ## Or install directly (10 seconds)
 
-Open-source MIT · ~7 MB per platform · `v0.99.79` · macOS & Linux · ~19 ms offline hooks · zero background server:
+Open-source MIT · ~7 MB per platform · `v0.99.80` · macOS & Linux · ~19 ms offline hooks · zero background server:
 
 ```sh
 claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub
 ```
 
-Or launch directly in a durable Space with zero global edits to `~/.claude` / `~/.codex` (Free OSS Agents Tier):
+Or install on classic `cub` (just **two extras**: `cub agent` and `cub bundle`) and launch in a durable Space with zero edits to `~/.claude` or `~/.codex`:
 
 ```sh
-cub plugin install confighubai/confighub-mini-plugin   # or: brew install confighub/tap/confighub-plugin
+cub plugin install confighubai/confighub-mini-plugin   # standalone Homebrew: brew install confighub/tap/confighub-plugin && confighub local shim
 cub agent connect vercel stripe                        # durable stack context for this Space
-cub agent claude --in nono                             # launch Claude in nono + Space memory/locks
-cub agent push                                         # promote Space changes & locks to Local or Cloud Hub
+cub agent claude --in nono                             # launch Claude in nono + Space memory/locks (or --in coder:WS / --in daytona:SB)
+cub agent push                                         # interactive bridge: start Local Hub (--local) or sign in to Cloud Hub (--cloud)
 ```
+
+*Inside Claude, Codex, or Antigravity you just speak plain English (or `/confighub:*`); inside a Coder/Daytona/Dev Container template just run `claude` or `codex` — the template already binds the Space.*
 
 macOS & Linux · Zero outbound network on normal hooks · MIT · `--scope project` for one repo · `SHA256SUMS` verified ([Security review](docs/security.md))
 
