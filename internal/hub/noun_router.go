@@ -54,10 +54,10 @@ const (
 // full backwards-compatible reference).
 const TopLevelHelp = `cub: ConfigHub CLI — Zero Hub -> Local Hub -> Cloud Hub.
 
-Zero Hub (no server, no account, ~7 MB binary):
+Zero Hub (Free OSS Agents Tier — no server, no account, ~7 MB binary):
+  cub agent   claude | codex | agy | why | lock | connect | sandbox | share | push | card
   cub env     share | join | exec | shell | preview | keep-preview | try | tries
   cub bundle  init | validate | build | inspect | podspec
-  cub agent   why | changes | lock | undo | halt | card | setup | test | permissions | checks
   cub repo    attach | inventory | review | drift | starter-export
 
 Local Hub (on-laptop ConfigHub + PostgreSQL, no Docker):
@@ -72,7 +72,7 @@ Cloud Hub (shared team ConfigHub — add when ready):
   cub space | unit | variant | changeorder | release | audit | draft | helm | argo | auth
 
 Help:
-  cub <noun> --help       Commands and flags for env, bundle, agent, repo, secret, local
+  cub <noun> --help       Commands and flags for agent, env, bundle, repo, secret, local
   cub mini --help         Full compatibility reference (cub mini ... remains supported)
 `
 
@@ -101,27 +101,36 @@ Commands:
   cub bundle inspect OCI_DIR       Verify every blob SHA-256 digest and diff_id and list files
   cub bundle podspec --ref REF     Emit a PSS-hardened Kubernetes 1.36+ volumes[].image PodSpec
 `,
-	"agent": `cub agent: explain, guard, undo, and scope AI agent config edits (Zero Hub + Hub keys).
+	"agent": `cub agent: Free OSS Agents Tier — launch agents in a durable Space, lock settings, and promote to Hub.
 
-Zero Hub:
+Everyday (Zero Hub — no server, no account):
+  cub agent claude [flags]         Start Claude Code in this repo's Space (--in nono|coder:WS|daytona:SB, --with STACK)
+  cub agent codex  [flags]         Start Codex CLI in this repo's Space (--in, --with, --space, --test)
+  cub agent agy    [flags]         Start Antigravity in this repo's Space (--in, --with, --space, --test)
   cub agent why KEY [flags]        Explain every recorded change to KEY (changes --why KEY)
-  cub agent changes [flags]        Show what agents changed in this folder (--card, --export-md, --all)
-  cub agent lock KEY [flags]       Lock KEY against agent overwrites (--reason, --unlock, --list)
+  cub agent lock KEY [flags]       Lock KEY against agent overwrites (--reason, --unlock, --list, --space)
+  cub agent connect [STACK...]     Attach stacks (vercel, stripe, fly, cloudflare, flux...) durably to this Space
+  cub agent sandbox TARGET -- CMD  Run any command in nono, daytona:SANDBOX, or coder:WORKSPACE with live-key guard
+  cub agent share APP [flags]      Share non-secret env + sealed test key or brokered proxy (alias: cub env share)
+  cub agent push [flags]           Promote Space changes & locks into Local or Cloud Hub (alias: cub local to-hub)
+
+Inspect, undo & setup:
+  cub agent changes [flags]        Show what agents changed in this Space/folder (--card, --export-md, --all)
   cub agent undo [TARGET]          Config-only undo without resetting source code (--dry-run)
+  cub agent card [--dir DIR]       Compact status card of tracked settings, locks, and reasons (--space)
   cub agent status [flags]         Inspect active agent ID, session marker, profile, and ledger (--json)
-  cub agent card [--dir DIR]       Compact status card of tracked settings, locks, and reasons
   cub agent halt [--agent NAME]    Stop active agent sessions at their next tool call
   cub agent permissions [flags]    Inspect and tighten Claude Code permission rules
   cub agent checks [LEVEL]         Configure MCP call checks (off|log|warn|repeats|ask)
   cub agent auth [flags]           Zero-install Ed25519 agent identity bootstrap (agent-auth)
   cub agent mcp                    Start read-only local stdio MCP server (5 inspection tools)
-  cub agent setup [--remove]       Auto-detect & wire Claude Code, Codex CLI, and Antigravity hooks
+  cub agent setup [--remove]       Auto-detect & wire Claude Code, Codex CLI, and Antigravity hooks globally
   cub agent test [--json]          Run a 2-second offline pre-write hold self-test (0 repo files touched)
   cub agent hook                   Claude Code / Codex hook entrypoint
 
 Local / Cloud Hub:
   cub agent require-approval ...   Gate a variant on human approval and mint a scoped --agent key
-  cub agent run claude|codex|agy   Launch Claude, Codex, or Antigravity with scoped isolation & --test guard
+  cub agent run claude|codex|agy   Explicit form of cub agent claude|codex|agy
   cub agent reach NAME             Show every right an agent key holds in the hub
   cub agent revoke NAME            Revoke an agent key and active sessions immediately (revoke-agent)
   cub agent ask ...                Record a cross-agent change request
@@ -234,6 +243,13 @@ var nounVerbs = map[string]map[string]string{
 		"podspec":  "podspec",
 	},
 	"agent": {
+		"claude":           "agent-run",
+		"codex":            "agent-run",
+		"agy":              "agent-run",
+		"connect":          "agent-connect",
+		"sandbox":          "agent-sandbox",
+		"share":            "share-env",
+		"push":             "to-hub",
 		"why":              "why",
 		"status":           "agent-status",
 		"changes":          "changes",
@@ -444,6 +460,16 @@ func ResolveNoun(args []string) (NounRoute, error) {
 		case "agent":
 			if verb == "why" {
 				return resolveAgentWhy(rest)
+			}
+			if verb == "claude" || verb == "codex" || verb == "agy" {
+				miniArgs := make([]string, 0, 3+len(rest))
+				miniArgs = append(miniArgs, "agent-run", "--auto-space", verb)
+				miniArgs = append(miniArgs, rest...)
+				return NounRoute{
+					Kind:     RouteMini,
+					Noun:     first,
+					MiniArgs: miniArgs,
+				}, nil
 			}
 			return NounRoute{
 				Kind:     RouteMini,
