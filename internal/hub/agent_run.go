@@ -19,22 +19,29 @@ import (
 	"github.com/confighubai/confighub-mini-plugin/internal/journal"
 )
 
-const agentRunHelp = `cub agent run: launch Claude Code, Codex CLI, or Antigravity inside one progressive ConfigHub flow.
+const agentRunHelp = `cub agent claude | codex | agy | run: launch an AI coding agent inside a ConfigHub Space.
 
 Usage:
-  cub agent run claude [--space SPACE] [--agent NAME] [--test] [--dry-run] [-- <claude args...>]
-  cub agent run codex  [--space SPACE] [--agent NAME] [--test] [--dry-run] [-- <codex args...>]
-  cub agent run agy    [--space SPACE] [--agent NAME] [--test] [--dry-run] [-- <agy args...>]
+  cub agent claude [--space SPACE] [--in SANDBOX] [--with STACK] [--test] [--dry-run] [-- <args...>]
+  cub agent codex  [--space SPACE] [--in SANDBOX] [--with STACK] [--test] [--dry-run] [-- <args...>]
+  cub agent agy    [--space SPACE] [--in SANDBOX] [--with STACK] [--test] [--dry-run] [-- <args...>]
+  cub agent run <claude|codex|agy> [flags] [-- <args...>]
+
+Sandboxes (--in):
+  --in nono                 Wrap the agent in a local nono OS sandbox (nono run --allow-cwd -- ...)
+  --in daytona[:SANDBOX]    Launch inside a Daytona sandbox (or DAYTONA_SANDBOX env var)
+  --in coder[:WORKSPACE]    Launch inside a Coder workspace (or CODER_WORKSPACE env var)
+
+Stacks (--with, or save durably with 'cub agent connect vercel stripe'):
+  vercel, fly, cloudflare, heroku, stripe, supabase, openai, resend, flux, argocd, sveltos
 
 Works progressively across Zero Hub, Local Hub, and Cloud Hub with zero global IDE/agent edits:
-  - Zero Hub (no Hub profile yet): arms session-scoped hooks for this process only (--settings for Claude,
-    ephemeral CODEX_HOME for Codex) — never edits ~/.claude or ~/.codex.
-  - Local Hub & Cloud Hub: auto-discovers this folder's scoped proposer profile (or use --agent NAME)
-    and optionally binds a durable ConfigHub Space (--space SPACE) across chats, worktrees, or sandboxes.
-  - Strips inherited CUB_CONFIG, CUB_CONTEXT, CUB_TOKEN, VERCEL_TOKEN, FLY_API_TOKEN, and HEROKU_API_KEY
-    so owner/prod credentials never leak into the agent session.
-  - Stamps CONFIGHUB_AGENT, CONFIGHUB_SESSION_ID, and CONFIGHUB_SPACE (when set).
-  - With --test, refuses launch if live production keys (sk_live_*, rk_live_*, pk_live_*) are present.
+  - Zero Hub (default): auto-binds a durable Space for .env/TOML/YAML/JSON memory + locks and arms
+    session-scoped hooks (--settings for Claude, ephemeral CODEX_HOME for Codex).
+  - Local Hub & Cloud Hub: auto-discovers this folder's scoped proposer profile (or use --agent NAME).
+  - Strips inherited CUB_CONFIG, CUB_CONTEXT, CUB_TOKEN, VERCEL_TOKEN, FLY_API_TOKEN, and HEROKU_API_KEY.
+  - Live production keys (sk_live_*, rk_live_*, pk_live_*) are refused with --test and automatically
+    whenever --in or a payment/API --with stack is active (pass --allow-live to override).
 `
 
 var (
@@ -42,12 +49,29 @@ var (
 	validSpaceSlugRe   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)
 )
 
+type agentRunOptions struct {
+	Tool       string
+	AgentName  string
+	Space      string
+	AutoSpace  bool
+	SandboxRaw string
+	WithStacks []string
+	TestMode   bool
+	AllowLive  bool
+	DryRun     bool
+	Extra      []string
+	ShowHelp   bool
+}
+
 type agentRunPlan struct {
 	Tool       string
 	AgentName  string
 	AgentDir   string
 	Space      string
 	SpaceState string
+	Sandbox    string
+	Stacks     []string
+	Locks      int
 	Mode       string
 	Binary     string
 	Args       []string
@@ -72,13 +96,13 @@ func runAgentCommand(bin string, args, env []string, stdin io.Reader, stdout, st
 	return cmd.Run()
 }
 
-// AgentRun implements `cub agent run <claude|codex|agy> [--space SPACE] [--agent NAME] [--test] [--dry-run] [-- <args...>]`.
+// AgentRun implements `cub agent claude|codex|agy` and `cub agent run <claude|codex|agy>`.
 func AgentRun(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
-	tool, agentName, space, testMode, dryRun, extra, showHelp, err := parseAgentRunArgs(args)
+	opts, err := parseAgentRunOptions(args)
 	if err != nil {
 		return err
 	}
-	if showHelp {
+	if opts.ShowHelp {
 		_, _ = io.WriteString(stdout, agentRunHelp)
 		return nil
 	}
@@ -86,14 +110,14 @@ func AgentRun(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	plan, err := buildAgentRunPlan(tool, agentName, space, cwd, os.Environ(), extra, testMode, dryRun)
+	plan, err := buildAgentRunPlanWithOptions(opts, cwd, os.Environ())
 	if err != nil {
 		return err
 	}
 	if plan.Cleanup != nil {
 		defer plan.Cleanup()
 	}
-	if dryRun {
+	if opts.DryRun {
 		fmt.Fprintf(stdout, "agent:   %s\n", plan.AgentName)
 		if plan.Mode != "" {
 			fmt.Fprintf(stdout, "mode:    %s\n", plan.Mode)
@@ -105,6 +129,15 @@ func AgentRun(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 				fmt.Fprintf(stdout, "space:   %s\n", plan.Space)
 			}
 		}
+		if plan.Sandbox != "" {
+			fmt.Fprintf(stdout, "sandbox: %s\n", plan.Sandbox)
+		}
+		if len(plan.Stacks) > 0 {
+			fmt.Fprintf(stdout, "stacks:  %s\n", strings.Join(plan.Stacks, ", "))
+		}
+		if plan.Locks > 0 || plan.Space != "" {
+			fmt.Fprintf(stdout, "locks:   %d\n", plan.Locks)
+		}
 		fmt.Fprintf(stdout, "profile: %s\n", plan.ProfileRef)
 		fmt.Fprintf(stdout, "unset:   %s\n", strings.Join(plan.UnsetKeys, ", "))
 		fmt.Fprintf(stdout, "command: %s\n", formatShellCommand(plan.Binary, plan.Args))
@@ -115,79 +148,136 @@ func AgentRun(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		if state == "" {
 			state = "local space · zero-hub"
 		}
-		fmt.Fprintf(stderr, "ConfigHub: space %q (%s) · durable .env/TOML/YAML/JSON context attached\n", plan.Space, state)
+		var details []string
+		if plan.Sandbox != "" {
+			details = append(details, "sandbox "+plan.Sandbox)
+		}
+		if len(plan.Stacks) > 0 {
+			details = append(details, "stacks "+strings.Join(plan.Stacks, ", "))
+		}
+		if plan.Locks > 0 {
+			details = append(details, fmt.Sprintf("%d lock(s) armed", plan.Locks))
+		} else {
+			details = append(details, "durable .env/TOML/YAML/JSON context attached")
+		}
+		fmt.Fprintf(stderr, "ConfigHub: space %q (%s) · %s\n", plan.Space, state, strings.Join(details, " · "))
 	}
 	return agentRunExec(plan.Binary, plan.Args, plan.Env, stdin, stdout, stderr)
 }
 
 func parseAgentRunArgs(args []string) (tool, agentName, space string, testMode, dryRun bool, extra []string, showHelp bool, err error) {
+	opts, err := parseAgentRunOptions(args)
+	if err != nil {
+		return "", "", "", false, false, nil, false, err
+	}
+	return opts.Tool, opts.AgentName, opts.Space, opts.TestMode, opts.DryRun, opts.Extra, opts.ShowHelp, nil
+}
+
+func parseAgentRunOptions(args []string) (agentRunOptions, error) {
+	var opts agentRunOptions
 	if len(args) == 0 {
-		return "", "", "", false, false, nil, true, nil
+		opts.ShowHelp = true
+		return opts, nil
 	}
 	isAgentRunFlag := func(a string) bool {
 		return a == "--agent" || strings.HasPrefix(a, "--agent=") ||
 			a == "--space" || strings.HasPrefix(a, "--space=") ||
+			a == "--in" || strings.HasPrefix(a, "--in=") ||
+			a == "--with" || strings.HasPrefix(a, "--with=") ||
+			a == "--auto-space" || a == "--allow-live" ||
 			a == "--dry-run" || a == "--test" || a == "-h" || a == "--help"
 	}
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		if a == "--" {
-			extra = append(extra, args[i+1:]...)
+			opts.Extra = append(opts.Extra, args[i+1:]...)
 			break
 		}
-		if tool != "" && !isAgentRunFlag(a) {
+		if opts.Tool != "" && !isAgentRunFlag(a) {
 			// Pass any tool-specific flags (e.g. -p, exec, --model) directly through.
-			extra = append(extra, args[i:]...)
+			opts.Extra = append(opts.Extra, args[i:]...)
 			break
 		}
 		switch {
 		case a == "-h" || a == "--help" || a == "help":
-			return "", "", "", false, false, nil, true, nil
+			opts.ShowHelp = true
+			return opts, nil
 		case a == "--dry-run":
-			dryRun = true
+			opts.DryRun = true
 		case a == "--test":
-			testMode = true
+			opts.TestMode = true
+		case a == "--auto-space":
+			opts.AutoSpace = true
+		case a == "--allow-live":
+			opts.AllowLive = true
 		case a == "--agent":
 			if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" {
-				return "", "", "", false, false, nil, false, fmt.Errorf("agent run: --agent requires a name")
+				return opts, fmt.Errorf("agent run: --agent requires a name")
 			}
 			i++
-			agentName = strings.TrimSpace(args[i])
+			opts.AgentName = strings.TrimSpace(args[i])
 		case strings.HasPrefix(a, "--agent="):
-			agentName = strings.TrimSpace(strings.TrimPrefix(a, "--agent="))
-			if agentName == "" {
-				return "", "", "", false, false, nil, false, fmt.Errorf("agent run: --agent requires a name")
+			opts.AgentName = strings.TrimSpace(strings.TrimPrefix(a, "--agent="))
+			if opts.AgentName == "" {
+				return opts, fmt.Errorf("agent run: --agent requires a name")
 			}
 		case a == "--space":
 			if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" {
-				return "", "", "", false, false, nil, false, fmt.Errorf("agent run: --space requires a Space name")
+				return opts, fmt.Errorf("agent run: --space requires a Space name")
 			}
 			i++
-			space = strings.TrimSpace(args[i])
+			opts.Space = strings.TrimSpace(args[i])
 		case strings.HasPrefix(a, "--space="):
-			space = strings.TrimSpace(strings.TrimPrefix(a, "--space="))
-			if space == "" {
-				return "", "", "", false, false, nil, false, fmt.Errorf("agent run: --space requires a Space name")
+			opts.Space = strings.TrimSpace(strings.TrimPrefix(a, "--space="))
+			if opts.Space == "" {
+				return opts, fmt.Errorf("agent run: --space requires a Space name")
 			}
-		case tool == "" && (a == "claude" || a == "codex" || a == "agy" || a == "antigravity"):
+		case a == "--in":
+			if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" {
+				return opts, fmt.Errorf("agent run: --in requires a sandbox (nono, daytona[:SANDBOX], or coder[:WORKSPACE])")
+			}
+			i++
+			opts.SandboxRaw = strings.TrimSpace(args[i])
+		case strings.HasPrefix(a, "--in="):
+			opts.SandboxRaw = strings.TrimSpace(strings.TrimPrefix(a, "--in="))
+			if opts.SandboxRaw == "" {
+				return opts, fmt.Errorf("agent run: --in requires a sandbox (nono, daytona[:SANDBOX], or coder[:WORKSPACE])")
+			}
+		case a == "--with":
+			if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" {
+				return opts, fmt.Errorf("agent run: --with requires a stack name")
+			}
+			i++
+			parsed, err := parseWithStacks(args[i])
+			if err != nil {
+				return opts, fmt.Errorf("agent run: %w", err)
+			}
+			opts.WithStacks = append(opts.WithStacks, parsed...)
+		case strings.HasPrefix(a, "--with="):
+			parsed, err := parseWithStacks(strings.TrimPrefix(a, "--with="))
+			if err != nil {
+				return opts, fmt.Errorf("agent run: %w", err)
+			}
+			opts.WithStacks = append(opts.WithStacks, parsed...)
+		case opts.Tool == "" && (a == "claude" || a == "codex" || a == "agy" || a == "antigravity"):
 			if a == "antigravity" {
-				tool = "agy"
+				opts.Tool = "agy"
 			} else {
-				tool = a
+				opts.Tool = a
 			}
-		case tool == "" && !strings.HasPrefix(a, "-"):
-			return "", "", "", false, false, nil, false, fmt.Errorf("agent run: unsupported tool %q (use 'claude', 'codex', or 'agy')", a)
+		case opts.Tool == "" && !strings.HasPrefix(a, "-"):
+			return opts, fmt.Errorf("agent run: unsupported tool %q (use 'claude', 'codex', or 'agy')", a)
 		default:
-			return "", "", "", false, false, nil, false, fmt.Errorf("agent run: unknown flag %q (pass tool flags after '--')", a)
+			return opts, fmt.Errorf("agent run: unknown flag %q (pass tool flags after '--')", a)
 		}
 	}
-	if tool == "" {
-		return "", "", "", false, false, nil, false, fmt.Errorf("agent run: specify 'claude', 'codex', or 'agy' (e.g. cub agent run claude)")
+	if opts.Tool == "" {
+		return opts, fmt.Errorf("agent run: specify 'claude', 'codex', or 'agy' (e.g. cub agent claude)")
 	}
-	if space != "" && !validSpaceSlugRe.MatchString(space) {
-		return "", "", "", false, false, nil, false, fmt.Errorf("agent run: invalid --space %q (use letters, digits, '.', '_', or '-')", space)
+	if opts.Space != "" && !validSpaceSlugRe.MatchString(opts.Space) {
+		return opts, fmt.Errorf("agent run: invalid --space %q (use letters, digits, '.', '_', or '-')", opts.Space)
 	}
-	return tool, agentName, space, testMode, dryRun, extra, false, nil
+	return opts, nil
 }
 
 var agentRunStripKeys = []string{
@@ -213,11 +303,79 @@ func checkNoLiveKeys(env []string) error {
 }
 
 func buildAgentRunPlan(tool, agentName, space, cwd string, baseEnv, extra []string, testMode, dryRun bool) (agentRunPlan, error) {
-	if testMode {
+	return buildAgentRunPlanWithOptions(agentRunOptions{
+		Tool:      tool,
+		AgentName: agentName,
+		Space:     space,
+		TestMode:  testMode,
+		DryRun:    dryRun,
+		Extra:     extra,
+	}, cwd, baseEnv)
+}
+
+func buildAgentRunPlanWithOptions(opts agentRunOptions, cwd string, baseEnv []string) (agentRunPlan, error) {
+	tool := opts.Tool
+	agentName := opts.AgentName
+	space := opts.Space
+	dryRun := opts.DryRun
+	extra := opts.Extra
+
+	var sbSpec sandboxSpec
+	hasSandbox := false
+	if opts.SandboxRaw != "" {
+		var err error
+		sbSpec, err = parseSandboxTarget(opts.SandboxRaw, baseEnv)
+		if err != nil {
+			return agentRunPlan{}, fmt.Errorf("agent run: %w", err)
+		}
+		hasSandbox = true
+	}
+
+	// Auto-resolve durable Space when called via `cub agent claude|codex|agy`
+	// or when attaching a sandbox (--in) or stacks (--with).
+	if space == "" && (opts.AutoSpace || hasSandbox || len(opts.WithStacks) > 0) {
+		space = journal.DefaultSpaceName(cwd, baseEnv)
+	}
+
+	// Read Space connections + auto-detected repo stacks + active locks.
+	var connectedStacks, detectedStacks []string
+	var lockCount int
+	if space != "" {
+		if restore, err := journal.WithSpace(space); err == nil {
+			proj := journal.Project(cwd)
+			connectedStacks = journal.ListSpaceConnections(proj)
+			lockCount = len(journal.ListLocks(proj))
+			restore()
+		}
+	} else {
+		proj := journal.Project(cwd)
+		connectedStacks = journal.ListSpaceConnections(proj)
+		lockCount = len(journal.ListLocks(proj))
+	}
+	detectedStacks = journal.DetectRepoStacks(cwd)
+	allStacks := mergeUniqueSorted(connectedStacks, detectedStacks, opts.WithStacks)
+
+	// Guard live production keys whenever --test is passed OR when launching
+	// inside a sandbox (--in) or with a payment/API/deploy --with stack (unless --allow-live).
+	needLiveGuard := opts.TestMode
+	if !needLiveGuard && !opts.AllowLive {
+		if hasSandbox {
+			needLiveGuard = true
+		} else {
+			for _, st := range opts.WithStacks {
+				if journal.IsLiveKeyRiskStack(st) {
+					needLiveGuard = true
+					break
+				}
+			}
+		}
+	}
+	if needLiveGuard {
 		if err := checkNoLiveKeys(baseEnv); err != nil {
 			return agentRunPlan{}, err
 		}
 	}
+
 	sanitizedEnv := stripEnvKeys(baseEnv, agentRunStripKeys...)
 	var agentDir, resolvedName string
 	var err error
@@ -238,14 +396,19 @@ func buildAgentRunPlan(tool, agentName, space, cwd string, baseEnv, extra []stri
 		}
 	}
 
-	sanitizedEnv = append(sanitizedEnv, "CONFIGHUB_AGENT="+resolvedName)
-	if envLookup(sanitizedEnv, "CONFIGHUB_SESSION_ID") == "" {
-		sanitizedEnv = append(sanitizedEnv, "CONFIGHUB_SESSION_ID="+newAgentSessionID())
+	sessionID := envLookup(sanitizedEnv, "CONFIGHUB_SESSION_ID")
+	if sessionID == "" {
+		sessionID = newAgentSessionID()
+		sanitizedEnv = append(sanitizedEnv, "CONFIGHUB_SESSION_ID="+sessionID)
 	}
+	sanitizedEnv = append(sanitizedEnv, "CONFIGHUB_AGENT="+resolvedName)
 	var spaceState string
 	if space != "" {
 		sanitizedEnv = append(sanitizedEnv, "CONFIGHUB_SPACE="+space)
 		spaceState = probeHubSpaceState(space, baseEnv)
+	}
+	if len(allStacks) > 0 {
+		sanitizedEnv = append(sanitizedEnv, "CONFIGHUB_STACKS="+strings.Join(allStacks, ","))
 	}
 	selfBin, _ := agentRunSelfExe()
 	if selfBin != "" {
@@ -260,6 +423,43 @@ func buildAgentRunPlan(tool, agentName, space, cwd string, baseEnv, extra []stri
 		mode = "zero-hub (session-scoped, no global edits)"
 	}
 
+	// Remote sandboxes (daytona:<sandbox>, coder:<workspace>) execute the agent
+	// binary inside the remote sandbox rather than using a host-local temp path.
+	if hasSandbox && sbSpec.Remote {
+		sbBin, err := agentRunLookPath(sbSpec.Binary)
+		if err != nil {
+			return agentRunPlan{}, fmt.Errorf("agent run: %q not found on PATH", sbSpec.Binary)
+		}
+		remoteEnv := map[string]string{
+			"CONFIGHUB_AGENT":      resolvedName,
+			"CONFIGHUB_SESSION_ID": sessionID,
+		}
+		if space != "" {
+			remoteEnv["CONFIGHUB_SPACE"] = space
+		}
+		if len(allStacks) > 0 {
+			remoteEnv["CONFIGHUB_STACKS"] = strings.Join(allStacks, ",")
+		}
+		wrappedArgs := wrapSandboxArgs(sbSpec, tool, extra, remoteEnv)
+		return agentRunPlan{
+			Tool:       tool,
+			AgentName:  resolvedName,
+			AgentDir:   agentDir,
+			Space:      space,
+			SpaceState: spaceState,
+			Sandbox:    sbSpec.Display,
+			Stacks:     allStacks,
+			Locks:      lockCount,
+			Mode:       mode + " · remote sandbox",
+			Binary:     sbBin,
+			Args:       wrappedArgs,
+			Env:        sanitizedEnv,
+			UnsetKeys:  append([]string(nil), agentRunStripKeys...),
+			ProfileRef: "remote sandbox (" + sbSpec.Display + ")",
+		}, nil
+	}
+
+	var plan agentRunPlan
 	switch tool {
 	case "claude":
 		claudeBin, err := agentRunLookPath("claude")
@@ -272,38 +472,43 @@ func buildAgentRunPlan(tool, agentName, space, cwd string, baseEnv, extra []stri
 				return agentRunPlan{}, fmt.Errorf("agent run claude: missing %s (create it with 'cub agent require-approval APP --variant live --agent %s')", settings, resolvedName)
 			}
 			cmdArgs := append([]string{"--settings", settings}, extra...)
-			return agentRunPlan{
+			plan = agentRunPlan{
 				Tool:       "claude",
 				AgentName:  resolvedName,
 				AgentDir:   agentDir,
 				Space:      space,
 				SpaceState: spaceState,
+				Stacks:     allStacks,
+				Locks:      lockCount,
 				Mode:       mode,
 				Binary:     claudeBin,
 				Args:       cmdArgs,
 				Env:        sanitizedEnv,
 				UnsetKeys:  append([]string(nil), agentRunStripKeys...),
 				ProfileRef: settings,
-			}, nil
+			}
+		} else {
+			settingsPath, cleanup, err := prepareSessionClaudeSettings(selfBin, space, dryRun)
+			if err != nil {
+				return agentRunPlan{}, err
+			}
+			cmdArgs := append([]string{"--settings", settingsPath}, extra...)
+			plan = agentRunPlan{
+				Tool:       "claude",
+				AgentName:  resolvedName,
+				Space:      space,
+				SpaceState: spaceState,
+				Stacks:     allStacks,
+				Locks:      lockCount,
+				Mode:       mode,
+				Binary:     claudeBin,
+				Args:       cmdArgs,
+				Env:        sanitizedEnv,
+				UnsetKeys:  append([]string(nil), agentRunStripKeys...),
+				ProfileRef: settingsPath,
+				Cleanup:    cleanup,
+			}
 		}
-		settingsPath, cleanup, err := prepareSessionClaudeSettings(selfBin, space, dryRun)
-		if err != nil {
-			return agentRunPlan{}, err
-		}
-		cmdArgs := append([]string{"--settings", settingsPath}, extra...)
-		return agentRunPlan{
-			Tool:       "claude",
-			AgentName:  resolvedName,
-			Space:      space,
-			SpaceState: spaceState,
-			Mode:       mode,
-			Binary:     claudeBin,
-			Args:       cmdArgs,
-			Env:        sanitizedEnv,
-			UnsetKeys:  append([]string(nil), agentRunStripKeys...),
-			ProfileRef: settingsPath,
-			Cleanup:    cleanup,
-		}, nil
 
 	case "codex":
 		if !zeroHubMode {
@@ -311,43 +516,48 @@ func buildAgentRunPlan(tool, agentName, space, cwd string, baseEnv, extra []stri
 			if !runnable(launcher) {
 				return agentRunPlan{}, fmt.Errorf("agent run codex: missing executable %s (create it with 'cub agent require-approval APP --variant live --agent %s')", launcher, resolvedName)
 			}
-			return agentRunPlan{
+			plan = agentRunPlan{
 				Tool:       "codex",
 				AgentName:  resolvedName,
 				AgentDir:   agentDir,
 				Space:      space,
 				SpaceState: spaceState,
+				Stacks:     allStacks,
+				Locks:      lockCount,
 				Mode:       mode,
 				Binary:     launcher,
 				Args:       append([]string(nil), extra...),
 				Env:        sanitizedEnv,
 				UnsetKeys:  append([]string(nil), agentRunStripKeys...),
 				ProfileRef: launcher,
-			}, nil
+			}
+		} else {
+			codexBin, err := agentRunLookPath("codex")
+			if err != nil {
+				return agentRunPlan{}, fmt.Errorf("agent run codex: 'codex' not found on PATH")
+			}
+			codexHome, cleanup, err := prepareSessionCodexHome(selfBin, baseEnv, dryRun)
+			if err != nil {
+				return agentRunPlan{}, err
+			}
+			sanitizedEnv = stripEnvKeys(sanitizedEnv, "CODEX_HOME")
+			sanitizedEnv = append(sanitizedEnv, "CODEX_HOME="+codexHome)
+			plan = agentRunPlan{
+				Tool:       "codex",
+				AgentName:  resolvedName,
+				Space:      space,
+				SpaceState: spaceState,
+				Stacks:     allStacks,
+				Locks:      lockCount,
+				Mode:       mode,
+				Binary:     codexBin,
+				Args:       append([]string(nil), extra...),
+				Env:        sanitizedEnv,
+				UnsetKeys:  append([]string(nil), agentRunStripKeys...),
+				ProfileRef: filepath.Join(codexHome, "hooks.json"),
+				Cleanup:    cleanup,
+			}
 		}
-		codexBin, err := agentRunLookPath("codex")
-		if err != nil {
-			return agentRunPlan{}, fmt.Errorf("agent run codex: 'codex' not found on PATH")
-		}
-		codexHome, cleanup, err := prepareSessionCodexHome(selfBin, baseEnv, dryRun)
-		if err != nil {
-			return agentRunPlan{}, err
-		}
-		sanitizedEnv = stripEnvKeys(sanitizedEnv, "CODEX_HOME")
-		sanitizedEnv = append(sanitizedEnv, "CODEX_HOME="+codexHome)
-		return agentRunPlan{
-			Tool:       "codex",
-			AgentName:  resolvedName,
-			Space:      space,
-			SpaceState: spaceState,
-			Mode:       mode,
-			Binary:     codexBin,
-			Args:       append([]string(nil), extra...),
-			Env:        sanitizedEnv,
-			UnsetKeys:  append([]string(nil), agentRunStripKeys...),
-			ProfileRef: filepath.Join(codexHome, "hooks.json"),
-			Cleanup:    cleanup,
-		}, nil
 
 	case "agy":
 		agyBin, err := agentRunLookPath("agy")
@@ -359,23 +569,39 @@ func buildAgentRunPlan(tool, agentName, space, cwd string, baseEnv, extra []stri
 			profileRef = agentDir
 			sanitizedEnv = append(sanitizedEnv, "CUB_CONFIG="+agentDir, "CUB_CONTEXT="+resolvedName)
 		}
-		return agentRunPlan{
+		plan = agentRunPlan{
 			Tool:       "agy",
 			AgentName:  resolvedName,
 			AgentDir:   agentDir,
 			Space:      space,
 			SpaceState: spaceState,
+			Stacks:     allStacks,
+			Locks:      lockCount,
 			Mode:       mode,
 			Binary:     agyBin,
 			Args:       append([]string(nil), extra...),
 			Env:        sanitizedEnv,
 			UnsetKeys:  append([]string(nil), agentRunStripKeys...),
 			ProfileRef: profileRef,
-		}, nil
+		}
 
 	default:
 		return agentRunPlan{}, fmt.Errorf("agent run: unsupported tool %q", tool)
 	}
+
+	if hasSandbox {
+		sbBin, err := agentRunLookPath(sbSpec.Binary)
+		if err != nil {
+			if plan.Cleanup != nil {
+				plan.Cleanup()
+			}
+			return agentRunPlan{}, fmt.Errorf("agent run: %q not found on PATH", sbSpec.Binary)
+		}
+		plan.Args = wrapSandboxArgs(sbSpec, plan.Binary, plan.Args, nil)
+		plan.Binary = sbBin
+		plan.Sandbox = sbSpec.Display
+	}
+	return plan, nil
 }
 
 func prepareSessionClaudeSettings(selfBin, space string, dryRun bool) (string, func(), error) {
