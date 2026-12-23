@@ -17,6 +17,7 @@ const (
 	reset  = "\x1b[0m"
 	bold   = "\x1b[1m"
 	dim    = "\x1b[2m"
+	red    = "\x1b[31m"
 	cyan   = "\x1b[36m"
 	green  = "\x1b[32m"
 	yellow = "\x1b[33m"
@@ -81,6 +82,28 @@ func Cyan(s string, color bool) string {
 		return s
 	}
 	return cyan + s + reset
+}
+
+func Red(s string, color bool) string {
+	if !color {
+		return s
+	}
+	return red + s + reset
+}
+
+// BadgeOn renders a compact green "● ConfigHub ON" signal (plain Unicode when color is off).
+func BadgeOn(color bool) string {
+	return Green("● ConfigHub ON", color)
+}
+
+// BadgeOff renders a compact dim "○ ConfigHub OFF" signal (plain Unicode when color is off).
+func BadgeOff(color bool) string {
+	return Dim("○ ConfigHub OFF", color)
+}
+
+// BadgeHalted renders a compact red "⛔ ConfigHub HALTED" signal (plain Unicode when color is off).
+func BadgeHalted(color bool) string {
+	return Red("⛔ ConfigHub HALTED", color)
 }
 
 // Branch returns a tree connector ("├── " or "└── ").
