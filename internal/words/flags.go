@@ -14,10 +14,19 @@ import (
 // writes it, when one is mistyped or help is asked for. A flag with no
 // description is kept out of the list: it is left for tests, not for people.
 func NewFlags(name string) *flag.FlagSet {
+	return newPrefixedFlags("cub mini", name)
+}
+
+// NewAgentFlags is like NewFlags, headed as "cub agent <name>".
+func NewAgentFlags(name string) *flag.FlagSet {
+	return newPrefixedFlags("cub agent", name)
+}
+
+func newPrefixedFlags(prefix, name string) *flag.FlagSet {
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	fs.Usage = func() {
-		fmt.Fprintf(os.Stderr, "The flags of cub mini %s:\n", name)
+		fmt.Fprintf(os.Stderr, "The flags of %s %s:\n", prefix, name)
 		fs.VisitAll(func(f *flag.Flag) {
 			value, usage := flag.UnquoteUsage(f)
 			if usage == "" {
