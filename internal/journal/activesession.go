@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/confighubai/confighub-mini-plugin/internal/card"
 )
 
 // DefaultActiveSessionTTL is the freshness window within which a cross-harness
@@ -136,6 +138,9 @@ func ReadActiveSession(cwd string, maxAge time.Duration, now time.Time) (ActiveS
 }
 
 type agentStatusReport struct {
+	Active        bool           `json:"active"`
+	Halted        bool           `json:"halted"`
+	WiredClients  []string       `json:"wired_clients,omitempty"`
 	Agent         string         `json:"agent"`
 	AgentSource   string         `json:"agent_source"`
 	SessionID     string         `json:"session_id,omitempty"`
@@ -193,7 +198,14 @@ func AgentStatus(args []string, w io.Writer) error {
 	envAgent := strings.TrimSpace(os.Getenv("CONFIGHUB_AGENT"))
 	envSession := strings.TrimSpace(os.Getenv("CONFIGHUB_SESSION_ID"))
 
+	wired := WiredClients()
+	halted := haltFileExists()
+	active := !halted && (len(wired) > 0 || envSession != "" || fresh)
+
 	report := agentStatusReport{
+		Active:        active,
+		Halted:        halted,
+		WiredClients:  wired,
 		Project:       project,
 		Mode:          mode,
 		AdoptedApp:    adopted,
@@ -237,6 +249,19 @@ func AgentStatus(args []string, w io.Writer) error {
 		return enc.Encode(report)
 	}
 
+	color := card.UseColor(w)
+	switch {
+	case report.Halted:
+		fmt.Fprintf(w, "status:   %s (~/.confighub/halt active)\n", card.BadgeHalted(color))
+	case report.Active:
+		detail := "session-scoped"
+		if len(report.WiredClients) > 0 {
+			detail = strings.Join(report.WiredClients, ", ")
+		}
+		fmt.Fprintf(w, "status:   %s (%s)\n", card.BadgeOn(color), detail)
+	default:
+		fmt.Fprintf(w, "status:   %s (run 'cub agent setup' or launch via 'cub agent claude')\n", card.BadgeOff(color))
+	}
 	fmt.Fprintf(w, "agent:    %s (%s)\n", report.Agent, report.AgentSource)
 	if report.SessionID != "" {
 		fmt.Fprintf(w, "session:  %s\n", report.SessionID)
