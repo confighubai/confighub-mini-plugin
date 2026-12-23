@@ -78,6 +78,7 @@ type agentRunPlan struct {
 	Env        []string
 	UnsetKeys  []string
 	ProfileRef string
+	Warnings   []string
 	Cleanup    func()
 }
 
@@ -141,6 +142,9 @@ func AgentRun(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		fmt.Fprintf(stdout, "profile: %s\n", plan.ProfileRef)
 		fmt.Fprintf(stdout, "unset:   %s\n", strings.Join(plan.UnsetKeys, ", "))
 		fmt.Fprintf(stdout, "command: %s\n", formatShellCommand(plan.Binary, plan.Args))
+		for _, w := range plan.Warnings {
+			fmt.Fprintf(stdout, "warning: %s\n", w)
+		}
 		return nil
 	}
 	if plan.Space != "" && stderr != nil {
@@ -295,11 +299,59 @@ func checkNoLiveKeys(env []string) error {
 		if !ok {
 			continue
 		}
-		if strings.HasPrefix(v, "sk_live_") || strings.HasPrefix(v, "rk_live_") || strings.HasPrefix(v, "pk_live_") {
+		if hasLiveKeyPrefix(v) {
 			return fmt.Errorf("agent run --test refused: live production credential detected in %s (unset it or use a test key)", k)
 		}
 	}
 	return nil
+}
+
+func hasLiveKeyPrefix(v string) bool {
+	v = strings.TrimSpace(v)
+	v = strings.Trim(v, `"'`)
+	return strings.HasPrefix(v, "sk_live_") || strings.HasPrefix(v, "rk_live_") || strings.HasPrefix(v, "pk_live_")
+}
+
+func checkNoLiveKeysInDir(cwd string, env []string) error {
+	if err := checkNoLiveKeys(env); err != nil {
+		return err
+	}
+	if cwd == "" {
+		return nil
+	}
+	for _, fname := range []string{".env", ".env.local"} {
+		data, err := os.ReadFile(filepath.Join(cwd, fname))
+		if err != nil {
+			continue
+		}
+		for _, line := range strings.Split(string(data), "\n") {
+			line = strings.TrimSpace(line)
+			if line == "" || strings.HasPrefix(line, "#") {
+				continue
+			}
+			line = strings.TrimPrefix(line, "export ")
+			k, v, ok := strings.Cut(line, "=")
+			if !ok {
+				continue
+			}
+			if hasLiveKeyPrefix(v) {
+				return fmt.Errorf("agent run --test refused: live production credential detected in %s (%s; unset it, use a test key, or pass --allow-live)", strings.TrimSpace(k), fname)
+			}
+		}
+	}
+	return nil
+}
+
+func lookPathOrDryRun(bin string, dryRun bool, warnings *[]string) (string, error) {
+	p, err := agentRunLookPath(bin)
+	if err == nil {
+		return p, nil
+	}
+	if dryRun {
+		*warnings = append(*warnings, fmt.Sprintf("%q not found on PATH (install before running live)", bin))
+		return bin, nil
+	}
+	return "", err
 }
 
 func buildAgentRunPlan(tool, agentName, space, cwd string, baseEnv, extra []string, testMode, dryRun bool) (agentRunPlan, error) {
@@ -371,7 +423,7 @@ func buildAgentRunPlanWithOptions(opts agentRunOptions, cwd string, baseEnv []st
 		}
 	}
 	if needLiveGuard {
-		if err := checkNoLiveKeys(baseEnv); err != nil {
+		if err := checkNoLiveKeysInDir(cwd, baseEnv); err != nil {
 			return agentRunPlan{}, err
 		}
 	}
@@ -423,10 +475,12 @@ func buildAgentRunPlanWithOptions(opts agentRunOptions, cwd string, baseEnv []st
 		mode = "zero-hub (session-scoped, no global edits)"
 	}
 
+	var warnings []string
+
 	// Remote sandboxes (daytona:<sandbox>, coder:<workspace>) execute the agent
 	// binary inside the remote sandbox rather than using a host-local temp path.
 	if hasSandbox && sbSpec.Remote {
-		sbBin, err := agentRunLookPath(sbSpec.Binary)
+		sbBin, err := lookPathOrDryRun(sbSpec.Binary, dryRun, &warnings)
 		if err != nil {
 			return agentRunPlan{}, fmt.Errorf("agent run: %q not found on PATH", sbSpec.Binary)
 		}
@@ -456,13 +510,14 @@ func buildAgentRunPlanWithOptions(opts agentRunOptions, cwd string, baseEnv []st
 			Env:        sanitizedEnv,
 			UnsetKeys:  append([]string(nil), agentRunStripKeys...),
 			ProfileRef: "remote sandbox (" + sbSpec.Display + ")",
+			Warnings:   warnings,
 		}, nil
 	}
 
 	var plan agentRunPlan
 	switch tool {
 	case "claude":
-		claudeBin, err := agentRunLookPath("claude")
+		claudeBin, err := lookPathOrDryRun("claude", dryRun, &warnings)
 		if err != nil {
 			return agentRunPlan{}, fmt.Errorf("agent run claude: 'claude' not found on PATH")
 		}
@@ -532,7 +587,7 @@ func buildAgentRunPlanWithOptions(opts agentRunOptions, cwd string, baseEnv []st
 				ProfileRef: launcher,
 			}
 		} else {
-			codexBin, err := agentRunLookPath("codex")
+			codexBin, err := lookPathOrDryRun("codex", dryRun, &warnings)
 			if err != nil {
 				return agentRunPlan{}, fmt.Errorf("agent run codex: 'codex' not found on PATH")
 			}
@@ -560,7 +615,7 @@ func buildAgentRunPlanWithOptions(opts agentRunOptions, cwd string, baseEnv []st
 		}
 
 	case "agy":
-		agyBin, err := agentRunLookPath("agy")
+		agyBin, err := lookPathOrDryRun("agy", dryRun, &warnings)
 		if err != nil {
 			return agentRunPlan{}, fmt.Errorf("agent run agy: 'agy' not found on PATH")
 		}
@@ -590,7 +645,7 @@ func buildAgentRunPlanWithOptions(opts agentRunOptions, cwd string, baseEnv []st
 	}
 
 	if hasSandbox {
-		sbBin, err := agentRunLookPath(sbSpec.Binary)
+		sbBin, err := lookPathOrDryRun(sbSpec.Binary, dryRun, &warnings)
 		if err != nil {
 			if plan.Cleanup != nil {
 				plan.Cleanup()
@@ -601,6 +656,7 @@ func buildAgentRunPlanWithOptions(opts agentRunOptions, cwd string, baseEnv []st
 		plan.Binary = sbBin
 		plan.Sandbox = sbSpec.Display
 	}
+	plan.Warnings = warnings
 	return plan, nil
 }
 
