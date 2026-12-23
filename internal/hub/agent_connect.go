@@ -391,7 +391,7 @@ func AgentSandbox(args []string, stdin io.Reader, stdout, stderr io.Writer) erro
 	defer restore()
 
 	if !allowLive {
-		if err := checkNoLiveKeys(baseEnv); err != nil {
+		if err := checkNoLiveKeysInDir(cwd, baseEnv); err != nil {
 			return fmt.Errorf("agent sandbox refused: %w (pass --allow-live to override)", err)
 		}
 	}
@@ -402,7 +402,8 @@ func AgentSandbox(args []string, stdin io.Reader, stdout, stderr io.Writer) erro
 	allStacks := mergeUniqueSorted(connected, detected, withStacks)
 	locks := len(journal.ListLocks(proj))
 
-	sandboxBin, err := agentRunLookPath(spec.Binary)
+	var warnings []string
+	sandboxBin, err := lookPathOrDryRun(spec.Binary, dryRun, &warnings)
 	if err != nil {
 		return fmt.Errorf("agent sandbox: %q not found on PATH", spec.Binary)
 	}
@@ -433,6 +434,9 @@ func AgentSandbox(args []string, stdin io.Reader, stdout, stderr io.Writer) erro
 		fmt.Fprintf(stdout, "locks:   %d\n", locks)
 		fmt.Fprintf(stdout, "unset:   %s\n", strings.Join(agentRunStripKeys, ", "))
 		fmt.Fprintf(stdout, "command: %s\n", formatShellCommand(sandboxBin, wrappedArgs))
+		for _, w := range warnings {
+			fmt.Fprintf(stdout, "warning: %s\n", w)
+		}
 		return nil
 	}
 

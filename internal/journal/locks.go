@@ -167,7 +167,7 @@ func saveLocks(project string, locks map[string]FieldLock) error {
 
 // FieldLocks manages personal field locks for a folder: lock a key, unlock a key, or list locks.
 func FieldLocks(args []string, w io.Writer) error {
-	flags := words.NewFlags("lock")
+	flags := words.NewAgentFlags("lock")
 	dir := flags.String("dir", "", "the folder (default: current directory)")
 	space := flags.String("space", "", "scope locks to a named ConfigHub Space (defaults to CONFIGHUB_SPACE if set)")
 	reason := flags.String("reason", "", "why this setting is locked")

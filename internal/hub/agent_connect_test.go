@@ -282,6 +282,65 @@ func TestAgentSandboxRunner(t *testing.T) {
 	}
 }
 
+func TestDryRunMissingBinaryAndDotenvLiveKeyRefusal(t *testing.T) {
+	tmp := t.TempDir()
+	home := filepath.Join(tmp, "home")
+	repo := filepath.Join(tmp, "pay")
+	os.MkdirAll(home, 0o755)
+	os.MkdirAll(repo, 0o755)
+
+	oldLook := agentRunLookPath
+	oldProbe := agentRunProbeSpace
+	defer func() {
+		agentRunLookPath = oldLook
+		agentRunProbeSpace = oldProbe
+	}()
+	agentRunLookPath = func(bin string) (string, error) { return "", os.ErrNotExist }
+	agentRunProbeSpace = func(string, []string) string { return "local space · zero-hub" }
+
+	baseEnv := []string{"HOME=" + home, "CUB_CONFIG=" + filepath.Join(tmp, "empty-cub")}
+
+	// 1. --dry-run succeeds with warning when nono & claude are missing from PATH
+	opts, err := parseAgentRunOptions([]string{"claude", "--in", "nono", "--with", "vercel", "--dry-run"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := buildAgentRunPlanWithOptions(opts, repo, baseEnv)
+	if err != nil {
+		t.Fatalf("expected dry-run to succeed without nono on PATH, got %v", err)
+	}
+	if len(plan.Warnings) == 0 {
+		t.Errorf("expected missing-binary warning in dry-run plan")
+	}
+
+	// 2. Non-dry-run still fails closed when binary missing
+	optsLive, err := parseAgentRunOptions([]string{"claude", "--in", "nono"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := buildAgentRunPlanWithOptions(optsLive, repo, baseEnv); err == nil {
+		t.Fatalf("expected live run to fail closed when binary missing")
+	}
+
+	// 3. Live key in repo .env (not exported in process env) is refused even on --dry-run
+	fakeLive := "sk_" + "live_dotenv_unit_test_only"
+	if err := os.WriteFile(filepath.Join(repo, ".env"), []byte("STRIPE_SECRET_KEY="+fakeLive+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := buildAgentRunPlanWithOptions(opts, repo, baseEnv); err == nil || !strings.Contains(err.Error(), "live production credential") || !strings.Contains(err.Error(), ".env") {
+		t.Fatalf("expected .env live key refusal, got %v", err)
+	}
+
+	// 4. --allow-live overrides .env live key refusal
+	optsAllow, err := parseAgentRunOptions([]string{"claude", "--in", "nono", "--allow-live", "--dry-run"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := buildAgentRunPlanWithOptions(optsAllow, repo, baseEnv); err != nil {
+		t.Fatalf("expected --allow-live to override .env refusal, got %v", err)
+	}
+}
+
 type ioDiscard struct{}
 
 func (ioDiscard) Write(p []byte) (int, error) { return len(p), nil }

@@ -15,7 +15,7 @@ import (
 // With --guide, it prints a repo-aware capabilities menu tailored to the
 // files in the folder (backing /confighub:help).
 func StatusCard(args []string, w io.Writer) error {
-	flags := words.NewFlags("card")
+	flags := words.NewAgentFlags("card")
 	dir := flags.String("dir", "", "the folder (default: current directory)")
 	space := flags.String("space", "", "scope status card to a named ConfigHub Space (defaults to CONFIGHUB_SPACE if set)")
 	guide := flags.Bool("guide", false, "print a repo-aware capabilities menu of what ConfigHub can do here")

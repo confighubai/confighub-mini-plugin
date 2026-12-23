@@ -235,7 +235,7 @@ func defaultToHubCloudLogin(cub, config string) error {
 // When no Hub is active yet, --local starts Local Hub, --cloud runs
 // `cub auth login`, and an interactive terminal offers a 1-choice bridge.
 func toHub(args []string) error {
-	flags := words.NewFlags("to-hub")
+	flags := words.NewAgentFlags("push")
 	context := flags.String("context", "", "the cub context of the hub (default: your current one)")
 	yes := flags.Bool("yes", false, "write the record; without it, say what would be written")
 	wantLocal := flags.Bool("local", false, "if no hub is active, start a free Local Hub (cub server local up)")
