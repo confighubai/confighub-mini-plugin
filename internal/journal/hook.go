@@ -254,6 +254,8 @@ func handle(e event, now time.Time, out io.Writer) error {
 		} else if start.Len() == 0 {
 			if line := firstChatConfirmation(project); line != "" {
 				addSystemMessage(&start, line)
+			} else if line := sessionActiveBadge(project); line != "" {
+				addSystemMessage(&start, line)
 			}
 		}
 		_, _ = out.Write(start.Bytes())

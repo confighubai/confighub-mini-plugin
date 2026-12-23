@@ -76,10 +76,11 @@ func StatusCard(args []string, w io.Writer) error {
 		locksLine = fmt.Sprintf("locks        %s %s: %s", card.Yellow("🔒", color), words.Count(len(locks), "active local lock"), strings.Join(parts, ", "))
 	}
 
+	statusLine := hooksStatusLine(color)
 	spaceName := ActiveSpace()
 	var spaceLine, configFilesLine string
 	if spaceName != "" {
-		spaceLine = fmt.Sprintf("space        %s %s (durable local Space · promote via 'cub local to-hub --apply-guards')", card.Green("✓", color), spaceName)
+		spaceLine = fmt.Sprintf("space        %s %s (durable local Space · promote via 'cub agent push --apply-guards')", card.Green("✓", color), spaceName)
 		if localFiles := LocalConfigFiles(project); len(localFiles) > 0 {
 			shown := localFiles
 			if len(shown) > 5 {
@@ -90,7 +91,9 @@ func StatusCard(args []string, w io.Writer) error {
 	}
 
 	if appName == "" {
-		var lines []string
+		lines := []string{
+			card.Branch(false) + statusLine,
+		}
 		if spaceLine != "" {
 			lines = append(lines, card.Branch(false)+spaceLine)
 		}
@@ -120,6 +123,7 @@ func StatusCard(args []string, w io.Writer) error {
 	if cfgPath != "" {
 		if _, err := os.Stat(cfgPath); os.IsNotExist(err) {
 			lines := []string{
+				card.Branch(false) + statusLine,
 				card.Branch(false) + memoryLine,
 			}
 			if locksLine != "" {
@@ -138,6 +142,7 @@ func StatusCard(args []string, w io.Writer) error {
 	// remote staging/production readiness or live Hub connectivity without a
 	// remote check.
 	lines := []string{
+		card.Branch(false) + statusLine,
 		card.Branch(false) + memoryLine,
 	}
 	if locksLine != "" {
@@ -161,6 +166,20 @@ func StatusCard(args []string, w io.Writer) error {
 	)
 	card.Render(w, "ConfigHub · "+appName+" (app marker only · hub unverified)", lines, "/confighub:help · cub mini waiting · /confighub:staging", color)
 	return nil
+}
+
+func hooksStatusLine(color bool) string {
+	if haltFileExists() {
+		return fmt.Sprintf("status       %s (~/.confighub/halt active)", card.BadgeHalted(color))
+	}
+	clients := WiredClients()
+	if len(clients) > 0 {
+		return fmt.Sprintf("status       %s (%s)", card.BadgeOn(color), strings.Join(clients, ", "))
+	}
+	if strings.TrimSpace(os.Getenv("CONFIGHUB_SESSION_ID")) != "" {
+		return fmt.Sprintf("status       %s (session-scoped hooks)", card.BadgeOn(color))
+	}
+	return fmt.Sprintf("status       %s (run 'cub agent setup' or launch via 'cub agent claude')", card.BadgeOff(color))
 }
 
 func renderGuideCard(w io.Writer, project, folderName, appName string, changeCount int, color bool) {

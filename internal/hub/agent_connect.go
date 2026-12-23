@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/confighubai/confighub-mini-plugin/internal/card"
 	"github.com/confighubai/confighub-mini-plugin/internal/journal"
 )
 
@@ -445,7 +446,7 @@ func AgentSandbox(args []string, stdin io.Reader, stdout, stderr io.Writer) erro
 		if len(allStacks) > 0 {
 			stackNote = " · stacks " + strings.Join(allStacks, ", ")
 		}
-		fmt.Fprintf(stderr, "ConfigHub: space %q · sandbox %s%s · %d lock(s) armed\n", space, spec.Display, stackNote, locks)
+		fmt.Fprintf(stderr, "%s · space %q · sandbox %s%s · %d lock(s) armed\n", card.BadgeOn(card.UseColor(stderr)), space, spec.Display, stackNote, locks)
 	}
 	return agentRunExec(sandboxBin, wrappedArgs, sanitizedEnv, stdin, stdout, stderr)
 }

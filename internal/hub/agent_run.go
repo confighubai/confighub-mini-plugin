@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/confighubai/confighub-mini-plugin/internal/card"
 	"github.com/confighubai/confighub-mini-plugin/internal/journal"
 )
 
@@ -164,7 +165,7 @@ func AgentRun(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		} else {
 			details = append(details, "durable .env/TOML/YAML/JSON context attached")
 		}
-		fmt.Fprintf(stderr, "ConfigHub: space %q (%s) · %s\n", plan.Space, state, strings.Join(details, " · "))
+		fmt.Fprintf(stderr, "%s · space %q (%s) · %s\n", card.BadgeOn(card.UseColor(stderr)), plan.Space, state, strings.Join(details, " · "))
 	}
 	return agentRunExec(plan.Binary, plan.Args, plan.Env, stdin, stdout, stderr)
 }
