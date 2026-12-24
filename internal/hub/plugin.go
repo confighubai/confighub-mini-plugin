@@ -195,6 +195,9 @@ func pluginCommand(pkg string, args []string) bool {
 	case "halt":
 		check(haltAgents(func() string { return packageCub(pkg) }, args[1:]))
 		return true
+	case "resume":
+		check(resumeAgents(args[1:]))
+		return true
 	case "preview-run":
 		// Started by preview to supervise the running app process.
 		check(promote.SuperviseApp(args[1:]))
