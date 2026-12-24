@@ -40,7 +40,7 @@ func TestTopLevelAndPerNounHelp(t *testing.T) {
 	wantNouns := map[string][]string{
 		"env":    {"share", "join", "exec", "shell", "preview", "keep-preview", "try", "tries"},
 		"bundle": {"init", "validate", "build", "inspect", "podspec"},
-		"agent":  {"claude", "codex", "agy", "connect", "sandbox", "share", "join", "preview", "push", "why", "changes", "lock", "undo", "halt", "card", "permissions", "checks", "require-approval", "reach", "revoke", "auth", "setup", "test", "hook", "ask"},
+		"agent":  {"claude", "codex", "agy", "connect", "sandbox", "share", "join", "preview", "push", "why", "changes", "lock", "undo", "halt", "resume", "card", "permissions", "checks", "require-approval", "reach", "revoke", "auth", "setup", "test", "hook", "ask"},
 		"repo":   {"attach", "inventory", "review", "adopt", "deliver", "rollback", "upload", "set", "status", "copies", "check", "drift", "upgrade", "receipts", "record-pr", "starter", "starter-export", "need", "provide", "needs", "deploy-from-hub", "back-to-git", "promote"},
 		"secret": {"set", "list", "files", "pull", "pull-key"},
 		"inbox":  {"list", "approve", "refuse", "review"},
@@ -115,6 +115,7 @@ func TestResolveAllSevenNounsAndMiniBackwardsCompat(t *testing.T) {
 		{"agent lock", []string{"agent", "lock", "RATE_LIMIT", "--reason", "holiday"}, RouteMini, []string{"lock", "RATE_LIMIT", "--reason", "holiday"}},
 		{"agent undo", []string{"agent", "undo", "cache"}, RouteMini, []string{"undo", "cache"}},
 		{"agent halt", []string{"agent", "halt", "--agent", "shop-agent"}, RouteMini, []string{"halt", "--agent", "shop-agent"}},
+		{"agent resume", []string{"agent", "resume"}, RouteMini, []string{"resume"}},
 		{"agent card", []string{"agent", "card", "--dir", "/tmp/app"}, RouteMini, []string{"card", "--dir", "/tmp/app"}},
 		{"agent permissions", []string{"agent", "permissions", "--read"}, RouteMini, []string{"permissions", "--read"}},
 		{"agent checks", []string{"agent", "checks", "warn"}, RouteMini, []string{"checks", "warn"}},

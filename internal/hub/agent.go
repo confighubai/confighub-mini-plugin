@@ -989,7 +989,7 @@ func reachAgent(cub string, args []string) error {
 		}
 	}
 	printPast(c, spaces)
-	fmt.Printf("It can change %d of these. This does not count what the machine it runs on can reach outside the hub. To take these away: cub mini halt --agent %s\n", writes, name)
+	fmt.Printf("It can change %d of these. This does not count what the machine it runs on can reach outside the hub. To take these away: cub agent halt --agent %s\n", writes, name)
 	return nil
 }
 
@@ -1010,12 +1010,20 @@ func haltAgents(cub func() string, args []string) error {
 	journal.CountFlow("P10")
 	var agents []string
 	for i := 0; i < len(args); i++ {
+		if args[i] == "-h" || args[i] == "--help" {
+			fmt.Println("usage: cub agent halt [--agent NAME]...")
+			fmt.Println()
+			fmt.Println("Stops active ConfigHub-hooked agent sessions at their next tool call")
+			fmt.Println("(writes the local halt marker at ~/.confighub/halt and optionally revokes named Hub agents).")
+			fmt.Println("Resume anytime with: cub agent resume")
+			return nil
+		}
 		if args[i] == "--agent" && i+1 < len(args) {
 			agents = append(agents, args[i+1])
 			i++
 			continue
 		}
-		return fmt.Errorf("cub mini halt [--agent NAME]...")
+		return fmt.Errorf("usage: cub agent halt [--agent NAME]...")
 	}
 	if err := os.MkdirAll(filepath.Dir(haltFile()), 0o700); err != nil {
 		return err
@@ -1023,7 +1031,7 @@ func haltAgents(cub func() string, args []string) error {
 	if err := os.WriteFile(haltFile(), []byte(time.Now().Format(time.RFC3339)+"\n"), 0o600); err != nil {
 		return err
 	}
-	fmt.Println("Each Claude Code session with the plugin and its hooks intact stops at its next tool call, and new ones at their first.")
+	fmt.Println("⛔ ConfigHub HALTED — each Claude Code / Antigravity session with hooks intact stops at its next tool call, and new ones at their first.")
 	fmt.Println("Not stopped: a process an agent already started, sessions without the plugin, Codex. Credentials on this machine stay valid.")
 	if used := journal.UsedSince(time.Now().Add(-24 * time.Hour)); len(used) > 0 {
 		fmt.Printf("In the last day the record shows agents here using: %s. If those credentials may have been misused, revoke them where they were issued.\n", strings.Join(used, ", "))
@@ -1033,7 +1041,30 @@ func haltAgents(cub func() string, args []string) error {
 			return err
 		}
 	}
-	fmt.Printf("To let them run again, from a terminal: rm %s\n", haltFile())
+	fmt.Printf("To let them run again, run: cub agent resume (or rm %s)\n", haltFile())
+	return nil
+}
+
+// resumeAgents clears the local halt marker created by `cub agent halt`.
+func resumeAgents(args []string) error {
+	for _, a := range args {
+		if a == "-h" || a == "--help" {
+			fmt.Println("usage: cub agent resume")
+			fmt.Println()
+			fmt.Println("Clears the local halt marker (~/.confighub/halt) so ConfigHub-hooked agent sessions can run again.")
+			return nil
+		}
+		return fmt.Errorf("usage: cub agent resume")
+	}
+	path := haltFile()
+	if err := os.Remove(path); err != nil {
+		if os.IsNotExist(err) {
+			fmt.Println("● ConfigHub ON — no active halt marker found.")
+			return nil
+		}
+		return err
+	}
+	fmt.Printf("● ConfigHub ON — cleared halt marker (%s). Agent sessions can run again.\n", path)
 	return nil
 }
 

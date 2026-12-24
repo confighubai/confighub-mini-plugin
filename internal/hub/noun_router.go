@@ -120,6 +120,7 @@ Inspect, undo & setup:
   cub agent card [--dir DIR]       Compact status card of tracked settings, locks, and reasons (--space)
   cub agent status [flags]         Inspect active agent ID, session marker, profile, and ledger (--json)
   cub agent halt [--agent NAME]    Stop active agent sessions at their next tool call
+  cub agent resume                 Clear the local halt marker so agent sessions can run again
   cub agent permissions [flags]    Inspect and tighten Claude Code permission rules
   cub agent checks [LEVEL]         Configure MCP call checks (off|log|warn|repeats|ask)
   cub agent auth [flags]           Zero-install Ed25519 agent identity bootstrap (agent-auth)
@@ -258,6 +259,7 @@ var nounVerbs = map[string]map[string]string{
 		"lock":             "lock",
 		"undo":             "undo",
 		"halt":             "halt",
+		"resume":           "resume",
 		"card":             "card",
 		"permissions":      "permissions",
 		"checks":           "checks",
