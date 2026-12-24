@@ -140,6 +140,8 @@ func ReadActiveSession(cwd string, maxAge time.Duration, now time.Time) (ActiveS
 type agentStatusReport struct {
 	Active        bool           `json:"active"`
 	Halted        bool           `json:"halted"`
+	Space         string         `json:"space"`
+	SpaceScope    string         `json:"space_scope"`
 	WiredClients  []string       `json:"wired_clients,omitempty"`
 	Agent         string         `json:"agent"`
 	AgentSource   string         `json:"agent_source"`
@@ -201,10 +203,13 @@ func AgentStatus(args []string, w io.Writer) error {
 	wired := WiredClients()
 	halted := haltFileExists()
 	active := !halted && (len(wired) > 0 || envSession != "" || fresh)
+	spaceName, spaceScope := SpaceScopeSummary(project)
 
 	report := agentStatusReport{
 		Active:        active,
 		Halted:        halted,
+		Space:         spaceName,
+		SpaceScope:    spaceScope,
 		WiredClients:  wired,
 		Project:       project,
 		Mode:          mode,
@@ -252,15 +257,15 @@ func AgentStatus(args []string, w io.Writer) error {
 	color := card.UseColor(w)
 	switch {
 	case report.Halted:
-		fmt.Fprintf(w, "status:   %s (~/.confighub/halt active)\n", card.BadgeHalted(color))
+		fmt.Fprintf(w, "status:   %s · Space: %s (~/.confighub/halt active — run 'cub agent resume')\n", card.BadgeHalted(color), report.Space)
 	case report.Active:
 		detail := "session-scoped"
 		if len(report.WiredClients) > 0 {
 			detail = strings.Join(report.WiredClients, ", ")
 		}
-		fmt.Fprintf(w, "status:   %s (%s)\n", card.BadgeOn(color), detail)
+		fmt.Fprintf(w, "status:   %s · Space: %s (%s · %s)\n", card.BadgeOn(color), report.Space, report.SpaceScope, detail)
 	default:
-		fmt.Fprintf(w, "status:   %s (run 'cub agent setup' or launch via 'cub agent claude')\n", card.BadgeOff(color))
+		fmt.Fprintf(w, "status:   %s · not recording (run 'cub agent setup' or 'cub agent claude --space %s')\n", card.BadgeOff(color), report.Space)
 	}
 	fmt.Fprintf(w, "agent:    %s (%s)\n", report.Agent, report.AgentSource)
 	if report.SessionID != "" {

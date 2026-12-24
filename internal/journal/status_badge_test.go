@@ -59,8 +59,8 @@ func TestOnOffStatusBadgesAndSessionStartHint(t *testing.T) {
 	if err := StatusCard([]string{"--dir", proj}, &cardBuf); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(cardBuf.String(), "\x1b[32m● ConfigHub ON\x1b[0m") {
-		t.Fatalf("expected ANSI green ON badge with FORCE_COLOR=1, got:\n%q", cardBuf.String())
+	if !strings.Contains(cardBuf.String(), "\x1b[32m● ConfigHub ON\x1b[0m") || !strings.Contains(cardBuf.String(), "Space: app (local durable") {
+		t.Fatalf("expected ANSI green ON badge with Space scope pill, got:\n%q", cardBuf.String())
 	}
 
 	// 3. SessionStart with named Space & lock emits compact "● ConfigHub ON" systemMessage

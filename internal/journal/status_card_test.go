@@ -83,10 +83,10 @@ func TestStatusCardGuideDetectsRepoCapabilities(t *testing.T) {
 		"2. Previews & prod gates",
 		"3. Share what worked",
 		"--export-md diff.md",
-		"starter-export",
-		"cub env share/join",
+		"cub agent starter list",
+		"cub agent share/join",
 		"4. K8s & OCI bundles",
-		"storyboards.html",
+		"brief/intro.html",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("--guide card missing %q:\n%s", want, got)
