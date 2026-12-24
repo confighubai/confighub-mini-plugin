@@ -488,7 +488,7 @@ func carryAndCopyRecord(cub, owner, own, project string) string {
 		}
 	}
 	if err != nil {
-		return fmt.Sprintf("Your app is connected, but what your agents changed here before today was not copied into the hub (%s). /confighub:to-hub --yes copies it.", firstLine(err))
+		return fmt.Sprintf("Your app is connected, but what your agents changed here before today was not copied into the hub (%s). Run `cub agent push --yes` to copy it.", firstLine(err))
 	}
 	if carried != nil {
 		return fmt.Sprintf("What your agents changed here before today is in the hub too: %s to %s, each with its request. Your agent's next sessions here could not be given it (%v).", words.Count(changes, "change"), words.Count(settings, "setting"), carried)

@@ -18,8 +18,7 @@ var (
 		if testing.Testing() {
 			return false
 		}
-		fi, err := os.Stdin.Stat()
-		return err == nil && (fi.Mode()&os.ModeCharDevice) != 0
+		return stdinIsTerminal()
 	}
 	toolsPromptIn      io.Reader = os.Stdin
 	installRealCubFunc           = installRealCub
