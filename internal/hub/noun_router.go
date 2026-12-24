@@ -108,6 +108,7 @@ Everyday (Zero Hub — no server, no account):
   cub agent why KEY [flags]        Explain every recorded change to KEY (changes --why KEY)
   cub agent lock KEY [flags]       Lock KEY against agent overwrites (--reason, --unlock, --list, --space)
   cub agent connect [STACK...]     Attach stacks (vercel, stripe, fly, cloudflare, flux...) durably to this Space
+  cub agent starter [NAME|list]    Apply a curated, secret-free starter (defaults + locks + stack) in Stage Zero
   cub agent sandbox TARGET -- CMD  Run any command in nono, daytona:SANDBOX, or coder:WORKSPACE with live-key guard
   cub agent share APP [flags]      Share non-secret env + sealed test key or brokered proxy (alias: cub env share)
   cub agent join URL -- CMD        Join a shared test environment strictly in memory (alias: cub env join)
@@ -248,6 +249,7 @@ var nounVerbs = map[string]map[string]string{
 		"codex":            "agent-run",
 		"agy":              "agent-run",
 		"connect":          "agent-connect",
+		"starter":          "agent-starter",
 		"sandbox":          "agent-sandbox",
 		"share":            "share-env",
 		"join":             "env-join",
