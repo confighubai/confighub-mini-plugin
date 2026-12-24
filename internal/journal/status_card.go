@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // StatusCard prints a compact, cub-scout-style ASCII card summarizing
@@ -104,15 +105,21 @@ func StatusCard(args []string, w io.Writer) error {
 		if locksLine != "" {
 			lines = append(lines, card.Branch(false)+locksLine)
 		}
+		envHint := "Zero Hub (run cub agent push to promote to Local or Cloud Hub)"
+		footer := "cub agent card · cub agent lock <KEY> · cub agent why <KEY> · cub agent push"
+		if isClaudeWired(ClaudeHome()) {
+			envHint = "Zero Hub (run /cub:staging or cub agent push to add staging + prod)"
+			footer = "/cub:help · /cub:card · /cub:lock · /cub:why <KEY> · /cub:changes · /cub:staging"
+		}
 		lines = append(lines,
-			card.Branch(false)+fmt.Sprintf("environments %s plugin only (run /cub:staging to add staging + prod)", card.Dim("·", color)),
+			card.Branch(false)+fmt.Sprintf("environments %s %s", card.Dim("·", color), envHint),
 			card.Branch(true)+fmt.Sprintf("waiting      %s nothing waiting for your approval", card.Green("✓", color)),
 		)
-		title := "ConfigHub · " + folderName + " (plugin only · offline)"
+		title := "ConfigHub · " + folderName + " (Zero Hub · offline)"
 		if spaceName != "" {
-			title = "ConfigHub · Space " + spaceName + " (" + folderName + " · local)"
+			title = "ConfigHub · Space " + spaceName + " (Zero Hub · local)"
 		}
-		card.Render(w, title, lines, "/cub:help · /cub:why <KEY> · /cub:changes · /cub:staging", color)
+		card.Render(w, title, lines, footer, color)
 		return nil
 	}
 
@@ -211,7 +218,16 @@ func hooksStatusLine(project string, color bool) string {
 	}
 	clients := WiredClients()
 	if len(clients) > 0 {
-		return fmt.Sprintf("status       %s · Space: %s (%s · %s)", card.BadgeOn(color), spaceName, scopeLabel, strings.Join(clients, ", "))
+		display := make([]string, 0, len(clients))
+		_, hasMarker := ReadActiveSession(project, 0, time.Now().UTC())
+		for _, c := range clients {
+			if c == "Codex CLI" && !hasMarker {
+				display = append(display, "Codex CLI (approve /hooks once)")
+				continue
+			}
+			display = append(display, c)
+		}
+		return fmt.Sprintf("status       %s · Space: %s (%s · %s)", card.BadgeOn(color), spaceName, scopeLabel, strings.Join(display, ", "))
 	}
 	if strings.TrimSpace(os.Getenv("CONFIGHUB_SESSION_ID")) != "" {
 		return fmt.Sprintf("status       %s · Space: %s (%s · session-scoped)", card.BadgeOn(color), spaceName, scopeLabel)
@@ -243,7 +259,7 @@ func renderGuideCard(w io.Writer, project, folderName, appName string, changeCou
 		detected = append(detected, "OCI Config Bundle")
 	}
 
-	status := "plugin only · offline (zero servers, no account)"
+	status := "Zero Hub · offline (zero servers, no account)"
 	if appName != "" {
 		status = "app marker " + appName + " (hub status unverified locally; run cub mini waiting)"
 	}

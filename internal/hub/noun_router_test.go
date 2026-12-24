@@ -11,17 +11,17 @@ import (
 )
 
 func TestTopLevelAndPerNounHelp(t *testing.T) {
-	// Top-level help must be concise (~25 lines) and cover Zero/Local/Cloud Hub + all 6 canonical nouns (not cub inbox).
+	// Top-level help must be concise (~15..30 lines) and cover Zero/Local/Cloud Hub + our 2 public plugin extras (cub agent, cub bundle).
 	lines := strings.Split(strings.TrimSpace(TopLevelHelp), "\n")
 	if len(lines) < 15 || len(lines) > 30 {
 		t.Errorf("TopLevelHelp has %d lines, want ~15..30 concise lines", len(lines))
 	}
-	for _, want := range []string{"Zero Hub", "Local Hub", "Cloud Hub", "cub env", "cub bundle", "cub agent", "cub repo", "cub secret", "cub local", "cub changeorder list", "cub variant approve [--change-order BASE/ORDER | --tui | --gui | --web]", "cub mini --help"} {
+	for _, want := range []string{"Zero Hub", "Local Hub", "Cloud Hub", "cub agent", "cub bundle", "cub agent push", "cub changeorder list", "cub variant approve [--change-order BASE/ORDER | --tui | --gui | --web]"} {
 		if !strings.Contains(TopLevelHelp, want) {
 			t.Errorf("TopLevelHelp missing %q", want)
 		}
 	}
-	for _, banned := range []string{"cub inbox", "cub approve", "cub run"} {
+	for _, banned := range []string{"cub env", "cub mini --help", "cub inbox", "cub approve", "cub run"} {
 		if strings.Contains(TopLevelHelp, banned) {
 			t.Errorf("TopLevelHelp must not advertise %q:\n%s", banned, TopLevelHelp)
 		}
@@ -372,7 +372,7 @@ func TestPluginBinarySupportsSevenNounsMiniAndCoreForwarding(t *testing.T) {
 			if err != nil {
 				t.Fatalf("--help failed: %v\n%s", err, out)
 			}
-			for _, want := range []string{"Zero Hub", "Local Hub", "Cloud Hub", "cub env", "cub local"} {
+			for _, want := range []string{"Zero Hub", "Local Hub", "Cloud Hub", "cub agent", "cub bundle"} {
 				if !strings.Contains(string(out), want) {
 					t.Errorf("--help missing %q:\n%s", want, out)
 				}
@@ -432,7 +432,7 @@ func TestPluginBinarySupportsSevenNounsMiniAndCoreForwarding(t *testing.T) {
 				t.Fatalf("expected non-zero exit for space list without cub, got output: %s", out)
 			}
 			gotMissing := strings.TrimSpace(string(out))
-			for _, want := range []string{"❯ cub space list", "cub CLI", "hub.confighub.com/cub/install.sh", "nothing was installed"} {
+			for _, want := range []string{"❯ cub space list", "full cub binary", "hub.confighub.com/cub/install.sh"} {
 				if !strings.Contains(gotMissing, want) {
 					t.Errorf("space list without cub missing %q:\ngot: %q", want, gotMissing)
 				}
@@ -478,7 +478,7 @@ func TestPluginBinarySupportsSevenNounsMiniAndCoreForwarding(t *testing.T) {
 		t.Fatalf("expected non-zero exit when shim cub has no real cub")
 	}
 	gotShim := strings.TrimSpace(string(out))
-	for _, want := range []string{"❯ cub space list", "cub CLI", "nothing was installed"} {
+	for _, want := range []string{"❯ cub space list", "full cub binary", "hub.confighub.com/cub/install.sh"} {
 		if !strings.Contains(gotShim, want) {
 			t.Errorf("shim cub space list missing %q:\ngot: %q", want, gotShim)
 		}
@@ -493,7 +493,7 @@ func TestStandaloneCubNote(t *testing.T) {
 	}
 
 	// Standalone confighub with no cub on PATH gets the 1-line orientation note.
-	if got := standaloneCubNote("/opt/homebrew/bin/confighub", "/nonexistent-dir"); !strings.Contains(got, `run Zero Hub commands with "confighub ..."`) {
+	if got := standaloneCubNote("/opt/homebrew/bin/confighub", "/nonexistent-dir"); !strings.Contains(got, `run "cub agent setup"`) {
 		t.Errorf("expected standalone note when cub missing from PATH, got %q", got)
 	}
 	// When cub IS on PATH, no extra note is added.

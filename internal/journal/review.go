@@ -191,6 +191,9 @@ func Review(args []string, w io.Writer) error {
 		writeReviewMarkdown(w, files, direct)
 		writeTouches(w, touches, true)
 		writeOverlaysMarkdown(w, overlays)
+		if hasUnrecordedWhy(files, overlays) {
+			fmt.Fprintln(w, "\n_Some values show `no record`. To include AI-session reasons automatically in PR reviews, install the MIT `<7 MB` plugin (`curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh`) and opt in with `CUB_MINI_RECORD_IN_REPO=1`, or attach a redacted diff card via `cub agent changes --export-md diff.md`._")
+		}
 	} else {
 		if signed != "" {
 			fmt.Fprintf(w, "%s\n\n", signed)
@@ -201,6 +204,26 @@ func Review(args []string, w io.Writer) error {
 		writeOverlays(w, overlays)
 	}
 	return nil
+}
+
+// hasUnrecordedWhy reports whether any reviewed file or rendered overlay value
+// lacked both a plugin record and a commit-message reason ("no record").
+func hasUnrecordedWhy(files []reviewedFile, overlays []renderedOverlay) bool {
+	for _, f := range files {
+		for _, v := range f.values {
+			if v.why == nil {
+				return true
+			}
+		}
+	}
+	for _, o := range overlays {
+		for _, v := range o.values {
+			if v.why == nil {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // whyText is a value's reason as the review gives it.

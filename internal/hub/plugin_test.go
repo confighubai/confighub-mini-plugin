@@ -16,9 +16,15 @@ import (
 func TestThePluginAloneNamesGetForAPackageCommand(t *testing.T) {
 	t.Setenv("CUB_CONFIG", t.TempDir())
 	t.Setenv("PATH", "")
-	for _, args := range [][]string{{"install"}, {"open"}, {"upload", "app.yaml"}, {"copy", "app", "--to-oci", "ghcr.io/x/y:1"}, {"copy", "--from-oci=ghcr.io/x/y:1"}} {
+	for _, args := range [][]string{{"install"}, {"open"}} {
 		err := Plugin(args)
 		if err == nil || !strings.Contains(err.Error(), "cub plugin install server") || strings.Contains(err.Error(), "\n") {
+			t.Errorf("%v from the plugin alone: %v", args, err)
+		}
+	}
+	for _, args := range [][]string{{"upload", "app.yaml"}, {"copy", "app", "--to-oci", "ghcr.io/x/y:1"}, {"copy", "--from-oci=ghcr.io/x/y:1"}} {
+		err := Plugin(args)
+		if err == nil || !strings.Contains(err.Error(), "hub.confighub.com/cub/install.sh") || strings.Contains(err.Error(), "\n") {
 			t.Errorf("%v from the plugin alone: %v", args, err)
 		}
 	}
