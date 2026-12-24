@@ -1,12 +1,12 @@
 {
   "interface": {
-    "displayName": "ConfigHub"
+    "displayName": "ConfigHub (cub)"
   },
   "name": "confighub",
   "plugins": [
     {
       "category": "Productivity",
-      "name": "confighub",
+      "name": "cub",
       "policy": {
         "authentication": "ON_INSTALL",
         "installation": "AVAILABLE"
