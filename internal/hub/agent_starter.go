@@ -332,7 +332,8 @@ func agentStarter(args []string, w io.Writer) error {
 	if res.ExportedYAML != "" {
 		lines = append(lines, card.Branch(false)+fmt.Sprintf("yaml         %s %s", card.Green("✓", color), res.ExportedYAML))
 	}
-	lines = append(lines, card.Branch(true)+fmt.Sprintf("next         %s", "cub agent card · cub agent claude --in nono · cub agent push --apply-guards"))
+	nextCmd := fmt.Sprintf("cub agent card --space %s · cub agent claude --space %s · cub agent push --cloud --space %s", res.Space, res.Space, res.Space)
+	lines = append(lines, card.Branch(true)+fmt.Sprintf("next         %s", nextCmd))
 	card.Render(w, fmt.Sprintf("ConfigHub · %s starter %q (v%d)", verb, m.Starter, m.Version), lines, "secret-free defaults · never touches .env secrets · promote anytime with cub agent push", color)
 	return nil
 }

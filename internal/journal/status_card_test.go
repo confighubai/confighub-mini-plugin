@@ -13,14 +13,19 @@ func TestStatusCardPluginOnlyAndConnected(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	project := t.TempDir()
 
+	// Without Claude Code wired, footer shows CLI commands instead of /cub:* slash commands.
+	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	var pluginOut bytes.Buffer
 	if err := StatusCard([]string{"--dir", project}, &pluginOut); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"╭─", "plugin only · offline", "memory", "waiting", "/cub:staging", "╰─"} {
+	for _, want := range []string{"╭─", "Zero Hub · offline", "memory", "waiting", "cub agent push", "╰─"} {
 		if !strings.Contains(pluginOut.String(), want) {
-			t.Fatalf("plugin-only status card missing %q:\n%s", want, pluginOut.String())
+			t.Fatalf("Zero Hub status card missing %q:\n%s", want, pluginOut.String())
 		}
+	}
+	if strings.Contains(pluginOut.String(), "/cub:staging") {
+		t.Fatalf("non-Claude status card should not advertise /cub:staging:\n%s", pluginOut.String())
 	}
 
 	if err := FieldLocks([]string{"RATE_LIMIT", "--reason", "Launch surge", "--dir", project, "--card=false"}, &pluginOut); err != nil {

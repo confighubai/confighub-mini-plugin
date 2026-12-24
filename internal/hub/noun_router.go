@@ -54,24 +54,23 @@ const (
 // full backwards-compatible reference).
 const TopLevelHelp = `cub: ConfigHub CLI — Zero Hub -> Local Hub -> Cloud Hub.
 
-Two plugin extras on classic cub (Free OSS, MIT, ~7 MB):
-  cub agent   claude | codex | agy | connect | sandbox | why | lock | share | join | preview | push
+Agents Tier (Zero Hub · MIT · <7 MB · offline):
+  cub agent   setup | card | starter | connect | lock | why | claude | codex | agy | share | join | push
   cub bundle  init | validate | build | inspect | podspec
 
-Graduate from Zero Hub to a Hub (one command):
+Graduate from Zero Hub to a Hub (auto-downloads full cub on first use):
   cub agent push                 Interactive bridge: start Local Hub or sign in to Cloud Hub
   cub agent push --local --yes   Start free Local Hub (cub server local up) and promote this Space
   cub agent push --cloud --yes   Sign in to Cloud Hub (cub auth login) and promote this Space
 
-Classic cub (Local Hub & Cloud Hub):
-  cub server local up | down | status | open     (Local Hub via confighub/cub-server)
+Hub & Fleet (Local Hub & Cloud Hub):
+  cub server local up | down | status | open     (Local Hub, Apple Silicon Mac)
   cub auth login                                 (Cloud Hub)
   cub space | unit | variant | changeorder | release | audit | draft | helm | argo
   cub changeorder list  |  cub variant approve [--change-order BASE/ORDER | --tui | --gui | --web]
 
-Help & compatibility aliases:
+Help:
   cub agent --help | cub bundle --help
-  Compatibility aliases: cub env | cub repo | cub secret | cub local | cub mini --help
 `
 
 var nounHelps = map[string]string{
@@ -108,11 +107,11 @@ Everyday (Zero Hub — no server, no account):
   cub agent why KEY [flags]        Explain every recorded change to KEY (changes --why KEY)
   cub agent lock KEY [flags]       Lock KEY against agent overwrites (--reason, --unlock, --list, --space)
   cub agent connect [STACK...]     Attach stacks (vercel, stripe, fly, cloudflare, flux...) durably to this Space
-  cub agent starter [NAME|list]    Apply a curated, secret-free starter (defaults + locks + stack) in Stage Zero
+  cub agent starter [NAME|list]    Apply a curated, secret-free starter (defaults + locks + stack) in Zero Hub
   cub agent sandbox TARGET -- CMD  Run any command in nono, daytona:SANDBOX, or coder:WORKSPACE with live-key guard
-  cub agent share APP [flags]      Share non-secret env + sealed test key or brokered proxy (alias: cub env share)
-  cub agent join URL -- CMD        Join a shared test environment strictly in memory (alias: cub env join)
-  cub agent preview [flags]        Run the app with staging, production, or try settings (alias: cub env preview)
+  cub agent share APP [flags]      Share non-secret env + sealed test key or brokered proxy strictly in memory
+  cub agent join URL -- CMD        Join a shared test environment strictly in memory
+  cub agent preview [flags]        Run the app with staging, production, or try settings
   cub agent push [flags]           Promote Space changes & locks to Local or Cloud Hub (--local | --cloud | interactive)
 
 Inspect, undo & setup:
@@ -718,7 +717,7 @@ func standaloneCubNote(argv0, pathEnv string) string {
 	if hasCubOnPath(pathEnv) {
 		return ""
 	}
-	return "\nNote: \"cub\" is not on PATH yet — run \"confighub local shim\" to enable \"cub ...\" safely (never overwrites real cub), or run Zero Hub commands with \"confighub ...\" (e.g. \"confighub agent why KEY\").\n"
+	return "\nNote: \"cub\" is not on PATH yet — run \"cub agent setup\" (or add ~/.local/bin to PATH) to enable \"cub\" everywhere.\n"
 }
 
 func hasCubOnPath(pathEnv string) bool {

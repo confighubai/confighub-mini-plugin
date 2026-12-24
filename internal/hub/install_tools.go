@@ -1,7 +1,6 @@
 package hub
 
 import (
-	"bufio"
 	"fmt"
 	"io"
 	"os"
@@ -70,7 +69,7 @@ func ensureOpenSourceTools(cfg string, needServer, needSecret bool, out io.Write
 
 	var items []string
 	if missingCub {
-		items = append(items, "cub CLI (https://hub.confighub.com/cub/install.sh)")
+		items = append(items, "full cub binary")
 	}
 	if missingServer {
 		items = append(items, "confighub/cub-server (Local Hub)")
@@ -79,12 +78,12 @@ func ensureOpenSourceTools(cfg string, needServer, needSecret bool, out io.Write
 		items = append(items, "confighub/cub-secret (ESO/CSI secret inventory)")
 	}
 
-	// Non-interactive (scripts, tests, or unattended agent session):
-	// never silently download `cub`. When `cub` is already installed and only
-	// `cub-server` is missing on an explicit `local start` / `staging`, keep
-	// delegating cleanly via `cub plugin install server`.
-	if !toolsStdinIsTerminal() || agentSession() != "" {
-		if !missingCub && missingServer && !missingSecret {
+	// Non-interactive (scripts, tests, unattended agent sessions) or explicit opt-out
+	// (CUB_NO_AUTO_DOWNLOAD=1): never download full `cub` silently. When `cub` is
+	// already installed and only `cub-server` is missing on an explicit local-hub
+	// command, keep delegating cleanly via `cub plugin install server`.
+	if os.Getenv("CUB_NO_AUTO_DOWNLOAD") == "1" || !toolsStdinIsTerminal() || agentSession() != "" {
+		if os.Getenv("CUB_NO_AUTO_DOWNLOAD") != "1" && !missingCub && missingServer && !missingSecret {
 			if err := installCubPlugin(cubBin, cfg, "server"); err != nil {
 				return "", fmt.Errorf("install server plugin: %w", err)
 			}
@@ -92,27 +91,17 @@ func ensureOpenSourceTools(cfg string, needServer, needSecret bool, out io.Write
 			return cubBin, nil
 		}
 		if missingCub {
-			return "", fmt.Errorf("ConfigHub open source tools are not installed (%s): %s, then %s", strings.Join(items, ", "), cubInstallGuidance, noHubGuidance)
+			return "", fmt.Errorf("requires the full cub binary (you currently have the <7 MB Zero Hub plugin). Install once with: %s", manualToolsInstallCmd(needServer, needSecret))
 		}
-		return "", fmt.Errorf("ConfigHub plugin not installed (%s): run %q", strings.Join(items, ", "), manualToolsInstallCmd(needServer, needSecret))
+		return "", fmt.Errorf("missing %s. Install once with: %s", strings.Join(items, " + "), manualToolsInstallCmd(needServer, needSecret))
 	}
 
-	fmt.Fprintf(out, "ConfigHub needs the following open source tools:\n")
-	for _, item := range items {
-		fmt.Fprintf(out, "  - %s\n", item)
-	}
-	fmt.Fprintf(out, "Install ConfigHub open source tools? [y/N] ")
-	reader := bufio.NewReader(toolsPromptIn)
-	line, _ := reader.ReadString('\n')
-	ans := strings.ToLower(strings.TrimSpace(line))
-	if ans != "y" && ans != "yes" {
-		return "", fmt.Errorf("nothing was installed; install manually with %q (or %s)", manualToolsInstallCmd(needServer, needSecret), noHubGuidance)
-	}
+	fmt.Fprintf(out, "Downloading %s...\n", strings.Join(items, " + "))
 
 	if missingCub {
 		installed, err := installRealCubFunc(cfg, out)
 		if err != nil {
-			return "", fmt.Errorf("install cub CLI: %w", err)
+			return "", fmt.Errorf("download full cub binary: %w (install manually with: %s)", err, manualToolsInstallCmd(needServer, needSecret))
 		}
 		cubBin = installed
 	}
