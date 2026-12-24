@@ -645,13 +645,50 @@ func dispatchCoreCubTo(args []string, out io.Writer) error {
 		}
 	}
 	if cubBin := findRealCub(self, os.Getenv("PATH"), cfg); cubBin != "" {
-		return syscall.Exec(cubBin, append([]string{cubBin}, args...), os.Environ())
+		return execCoreCub(cubBin, args)
 	}
 	if len(args) == 1 && args[0] == "version" {
-		fmt.Fprintf(out, "confighub-plugin %s\n", Version)
+		fmt.Fprintf(out, "cub %s (Zero Hub MIT plugin)\n", Version)
 		return nil
 	}
+	// Progressive installation: when a user runs `cub server ...`, `cub auth ...`,
+	// `cub secret ...`, or another full-Hub command on a fresh <7 MB install,
+	// progressively install real `cub` (+ server/secret plugin) in an interactive
+	// human terminal, clean up the bootstrap shim, and exec the command seamlessly.
+	needServer := len(args) > 0 && args[0] == "server"
+	needSecret := len(args) > 0 && args[0] == "secret"
+	if cubBin, err := ensureOpenSourceTools(cfg, needServer, needSecret, out); err == nil && cubBin != "" {
+		removeBootstrapShimIfOwned(self)
+		return execCoreCub(cubBin, args)
+	} else if err != nil {
+		// Preserve CoreHubGuidance for non-interactive callers/tests when real cub is missing.
+		if !toolsStdinIsTerminal() || agentSession() != "" {
+			return errors.New(CoreHubGuidance)
+		}
+		return err
+	}
 	return errors.New(CoreHubGuidance)
+}
+
+var execCoreCub = func(cubBin string, args []string) error {
+	return syscall.Exec(cubBin, append([]string{cubBin}, args...), os.Environ())
+}
+
+// removeBootstrapShimIfOwned cleans up ~/.local/bin/cub only when it is a
+// symlink pointing directly at our plugin binary (never touching a real cub).
+func removeBootstrapShimIfOwned(selfPath string) {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" || selfPath == "" {
+		return
+	}
+	target := filepath.Join(home, ".local", "bin", "cub")
+	fi, err := os.Lstat(target)
+	if err != nil || fi.Mode()&os.ModeSymlink == 0 {
+		return
+	}
+	if sameExecutable(target, selfPath) {
+		_ = os.Remove(target)
+	}
 }
 
 func resolvedSelfExecutable() (string, error) {

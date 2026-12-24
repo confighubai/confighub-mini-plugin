@@ -42,10 +42,10 @@ func TestThePluginsProgramNamesTheCurrentHub(t *testing.T) {
 		}
 		return strings.TrimSpace(string(out))
 	}
-	if got := run(""); got != "hub: mini" {
+	if got := run(""); got != "❯ cub mini waiting\nhub: mini" {
 		t.Fatalf("with no context named, the package's program was told %q, want the current context, mini", got)
 	}
-	if got := run("chosen"); got != "hub: chosen" {
+	if got := run("chosen"); got != "❯ cub mini waiting\nhub: chosen" {
 		t.Fatalf("a context someone named was told as %q", got)
 	}
 }

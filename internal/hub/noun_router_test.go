@@ -421,18 +421,22 @@ func TestPluginBinarySupportsSevenNounsMiniAndCoreForwarding(t *testing.T) {
 				t.Fatalf("agent card failed: %v\n%s", err, out)
 			}
 
-			// Core cub command without real cub prints exact 1-line guidance
+			// Core cub command without real cub offers progressive open-source cub CLI install
+			// and exits cleanly without installing when stdin is non-interactive.
 			cmd = exec.Command(tc.bin, "space", "list")
 			cmd.Env = cleanEnv
 			out, err = cmd.CombinedOutput()
 			if err == nil {
 				t.Fatalf("expected non-zero exit for space list without cub, got output: %s", out)
 			}
-			if got := strings.TrimSpace(string(out)); got != CoreHubGuidance {
-				t.Errorf("space list without cub:\ngot:  %q\nwant: %q", got, CoreHubGuidance)
+			gotMissing := strings.TrimSpace(string(out))
+			for _, want := range []string{"❯ cub space list", "cub CLI", "hub.confighub.com/cub/install.sh", "nothing was installed"} {
+				if !strings.Contains(gotMissing, want) {
+					t.Errorf("space list without cub missing %q:\ngot: %q", want, gotMissing)
+				}
 			}
 
-			// Core cub command WITH a real cub on PATH forwards transparently
+			// Core cub command WITH a real cub on PATH echoes and forwards transparently
 			fakePathDir := filepath.Join(dir, "fakepath-"+tc.name)
 			os.MkdirAll(fakePathDir, 0o755)
 			fakeCub := filepath.Join(fakePathDir, "cub")
@@ -447,8 +451,9 @@ func TestPluginBinarySupportsSevenNounsMiniAndCoreForwarding(t *testing.T) {
 			if err != nil {
 				t.Fatalf("audit forward failed: %v\n%s", err, out)
 			}
-			if got := strings.TrimSpace(string(out)); got != "FORWARDED: audit report SpaceChanges" {
-				t.Errorf("forwarded output = %q, want %q", got, "FORWARDED: audit report SpaceChanges")
+			wantFwd := "❯ cub audit report SpaceChanges\nFORWARDED: audit report SpaceChanges"
+			if got := strings.TrimSpace(string(out)); got != wantFwd {
+				t.Errorf("forwarded output = %q, want %q", got, wantFwd)
 			}
 		})
 	}
@@ -470,8 +475,11 @@ func TestPluginBinarySupportsSevenNounsMiniAndCoreForwarding(t *testing.T) {
 	if err == nil {
 		t.Fatalf("expected non-zero exit when shim cub has no real cub")
 	}
-	if got := strings.TrimSpace(string(out)); got != CoreHubGuidance {
-		t.Errorf("shim cub space list:\ngot:  %q\nwant: %q", got, CoreHubGuidance)
+	gotShim := strings.TrimSpace(string(out))
+	for _, want := range []string{"❯ cub space list", "cub CLI", "nothing was installed"} {
+		if !strings.Contains(gotShim, want) {
+			t.Errorf("shim cub space list missing %q:\ngot: %q", want, gotShim)
+		}
 	}
 }
 
