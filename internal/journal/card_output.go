@@ -50,7 +50,7 @@ func whyValueCard(w io.Writer, project, name string, ids []string, sets [][]Entr
 		} else {
 			lines = append(lines, card.Branch(true)+"No recorded change to "+name+" in this folder yet.")
 		}
-		card.Render(w, "ConfigHub · Why "+name+" changed", lines, "recorded locally in ~/.confighub (offline, no hub needed) · /confighub:changes", color)
+		card.Render(w, "ConfigHub · Why "+name+" changed", lines, "recorded locally in ~/.confighub (offline, no hub needed) · /cub:changes", color)
 		return
 	}
 
@@ -146,7 +146,7 @@ func whyValueCard(w io.Writer, project, name string, ids []string, sets [][]Entr
 		}
 	}
 
-	card.Render(w, "ConfigHub · Why "+name+" changed", lines, "stored locally in ~/.confighub · share: cub agent changes --export-md diff.md · /confighub:help", color)
+	card.Render(w, "ConfigHub · Why "+name+" changed", lines, "stored locally in ~/.confighub · share: cub agent changes --export-md diff.md · /cub:help", color)
 }
 
 func summarizeCard(w io.Writer, ids []string, sets [][]Entry) {
@@ -180,5 +180,5 @@ func summarizeCard(w io.Writer, ids []string, sets [][]Entry) {
 	if len(order) > limit {
 		lines = append(lines, card.Branch(true)+card.Dim(fmt.Sprintf("... and %d more (run cub agent changes --summary for all)", len(order)-limit), color))
 	}
-	card.Render(w, "ConfigHub · Recorded settings", lines, "stored in ~/.confighub · /confighub:why <KEY> · share: cub agent changes --export-md diff.md · /confighub:help", color)
+	card.Render(w, "ConfigHub · Recorded settings", lines, "stored in ~/.confighub · /cub:why <KEY> · share: cub agent changes --export-md diff.md · /cub:help", color)
 }
