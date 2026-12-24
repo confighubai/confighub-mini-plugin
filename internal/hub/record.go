@@ -216,6 +216,7 @@ func defaultToHubPromptChoice(out io.Writer) (string, error) {
 	fmt.Fprint(out, "Choose [1/2/q]: ")
 	var ans string
 	if _, err := fmt.Fscanln(os.Stdin, &ans); err != nil {
+		fmt.Fprintln(out)
 		return "q", nil
 	}
 	return strings.ToLower(strings.TrimSpace(ans)), nil
@@ -573,11 +574,14 @@ func locksToHub(cub, dir, context string, yes bool) error {
 		return nil
 	}
 
-	baseSlug := strings.Trim(notSlug.ReplaceAllString(strings.ToLower(filepath.Base(project)), "-"), "-")
-	if baseSlug == "" {
-		baseSlug = "project"
+	space := strings.TrimSpace(journal.ActiveSpace())
+	if space == "" {
+		baseSlug := strings.Trim(notSlug.ReplaceAllString(strings.ToLower(filepath.Base(project)), "-"), "-")
+		if baseSlug == "" {
+			baseSlug = "project"
+		}
+		space = baseSlug + "-locks"
 	}
-	space := baseSlug + "-locks"
 
 	var summary []string
 	for _, fl := range locks {
@@ -589,9 +593,12 @@ func locksToHub(cub, dir, context string, yes bool) error {
 	}
 	if !yes {
 		if len(locks) == 0 {
-			fmt.Printf("Field locks (recorded-only): would clear locks in Space %s (unit field-locks)\n", space)
+			fmt.Printf("Field locks -> Space %s (dry-run): would clear recorded locks\n", space)
 		} else {
-			fmt.Printf("Field locks (recorded-only): would keep %s in Space %s (unit field-locks): %s\n", words.Count(len(locks), "lock"), space, strings.Join(summary, ", "))
+			fmt.Printf("Field locks -> Space %s (%s, dry-run; add --apply-guards to enforce server-side):\n", space, words.Count(len(locks), "lock"))
+			for _, item := range summary {
+				fmt.Printf("  - %s\n", item)
+			}
 		}
 		return nil
 	}
@@ -611,9 +618,12 @@ func locksToHub(cub, dir, context string, yes bool) error {
 		}
 	}
 	if len(locks) == 0 {
-		fmt.Printf("Field locks (recorded-only): cleared locks in Space %s (unit field-locks)\n", space)
+		fmt.Printf("Field locks -> Space %s: cleared recorded locks\n", space)
 	} else {
-		fmt.Printf("Field locks (recorded-only): kept %s in Space %s (unit field-locks): %s\n", words.Count(len(locks), "lock"), space, strings.Join(summary, ", "))
+		fmt.Printf("Field locks -> Space %s (%s synced):\n", space, words.Count(len(locks), "lock"))
+		for _, item := range summary {
+			fmt.Printf("  - %s\n", item)
+		}
 	}
 	return nil
 }

@@ -59,8 +59,8 @@ func TestEnsureOpenSourceToolsPromptsAndInstallsOnYes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ensureOpenSourceTools error: %v", err)
 	}
-	if !strings.Contains(out.String(), "Install ConfigHub open source tools? [y/N]") {
-		t.Fatalf("missing prompt in output:\n%s", out.String())
+	if !strings.Contains(out.String(), "Downloading full cub binary") {
+		t.Fatalf("missing download status in output:\n%s", out.String())
 	}
 	if !cubInstalled || !miniRegistered {
 		t.Fatalf("cubInstalled=%v miniRegistered=%v; want both true", cubInstalled, miniRegistered)
@@ -73,34 +73,29 @@ func TestEnsureOpenSourceToolsPromptsAndInstallsOnYes(t *testing.T) {
 	}
 }
 
-func TestEnsureOpenSourceToolsDeclinedInstallsNothing(t *testing.T) {
+func TestEnsureOpenSourceToolsOptOutInstallsNothing(t *testing.T) {
 	cfg := t.TempDir()
 	t.Setenv("PATH", "/nonexistent-empty-path")
 	t.Setenv("CLAUDECODE", "")
+	t.Setenv("CUB_NO_AUTO_DOWNLOAD", "1")
 
 	origTerm := toolsStdinIsTerminal
-	origIn := toolsPromptIn
 	origCub := installRealCubFunc
 	t.Cleanup(func() {
 		toolsStdinIsTerminal = origTerm
-		toolsPromptIn = origIn
 		installRealCubFunc = origCub
 	})
 
 	toolsStdinIsTerminal = func() bool { return true }
-	toolsPromptIn = strings.NewReader("n\n")
 	installRealCubFunc = func(c string, out io.Writer) (string, error) {
-		t.Fatal("installRealCubFunc must not be called when user declines")
+		t.Fatal("installRealCubFunc must not be called when CUB_NO_AUTO_DOWNLOAD=1")
 		return "", nil
 	}
 
 	var out bytes.Buffer
-	_, err := ensureOpenSourceTools(cfg, true, false, &out)
-	if err == nil || !strings.Contains(err.Error(), "nothing was installed") {
-		t.Fatalf("err=%v; want nothing was installed", err)
-	}
-	if !strings.Contains(out.String(), "Install ConfigHub open source tools? [y/N]") {
-		t.Fatalf("missing prompt:\n%s", out.String())
+	_, err := ensureOpenSourceTools(cfg, false, false, &out)
+	if err == nil || !strings.Contains(err.Error(), "full cub binary") || strings.Contains(err.Error(), "cub plugin install server") {
+		t.Fatalf("err=%v; want clean full cub binary message without unrelated server hint", err)
 	}
 }
 

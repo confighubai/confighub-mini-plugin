@@ -292,6 +292,9 @@ var agentRunStripKeys = []string{
 	"VERCEL_TOKEN",
 	"FLY_API_TOKEN",
 	"HEROKU_API_KEY",
+	"STRIPE_API_KEY",
+	"STRIPE_SECRET_KEY",
+	"STRIPE_WEBHOOK_SECRET",
 }
 
 func checkNoLiveKeys(env []string) error {
@@ -663,7 +666,7 @@ func buildAgentRunPlanWithOptions(opts agentRunOptions, cwd string, baseEnv []st
 
 func prepareSessionClaudeSettings(selfBin, space string, dryRun bool) (string, func(), error) {
 	if dryRun {
-		return "<session-temp>/claude-settings.json (ephemeral; ~/.claude untouched)", nil, nil
+		return "<session-temp>/claude-settings.json", nil, nil
 	}
 	if selfBin == "" {
 		selfBin = "confighub"
