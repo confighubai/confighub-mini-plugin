@@ -25,6 +25,7 @@ func main() {
 		return
 	}
 	promote.OCI, promote.Page = share.OCI{}, reviewpage.Render
+	hub.EchoCommandLine(os.Args[1:], os.Stdout)
 	if err := hub.RunPluginCLI(os.Args[1:]); err != nil {
 		// Asking for help is not a failure; the command has printed its flags.
 		if strings.Contains(err.Error(), flag.ErrHelp.Error()) {

@@ -84,14 +84,17 @@ func isClaudeMarketplacePluginInstalled(claudeHome string) bool {
 		var doc map[string]any
 		if json.Unmarshal(raw, &doc) == nil {
 			if ep, ok := doc["enabledPlugins"].(map[string]any); ok {
-				if v, ok := ep["confighub@confighub"].(bool); ok && v {
-					return true
+				for _, id := range []string{"cub@confighub", "confighub@confighub"} {
+					if v, ok := ep[id].(bool); ok && v {
+						return true
+					}
 				}
 			}
 		}
 	}
 	if raw, err := os.ReadFile(filepath.Join(claudeHome, "plugins", "installed_plugins.json")); err == nil {
-		if strings.Contains(string(raw), "confighub@confighub") {
+		s := string(raw)
+		if strings.Contains(s, "cub@confighub") || strings.Contains(s, "confighub@confighub") {
 			return true
 		}
 	}
@@ -228,10 +231,12 @@ func AgentSetup(args []string, w io.Writer) error {
 		if *dry {
 			fmt.Fprintf(w, "Codex CLI: %s", cBuf.String())
 		} else if *remove {
-			fmt.Fprintf(w, "Codex CLI: removed hooks from %s\n", filepath.Join(CodexHome(), "hooks.json"))
+			_ = os.RemoveAll(filepath.Join(CodexHome(), "skills", "cub"))
+			fmt.Fprintf(w, "Codex CLI: removed hooks + cub skill from %s\n", filepath.Join(CodexHome(), "hooks.json"))
 			removed = append(removed, "Codex CLI")
 		} else {
-			fmt.Fprintf(w, "Codex CLI: wired hooks in %s (open codex and run /hooks once to approve)\n", filepath.Join(CodexHome(), "hooks.json"))
+			_ = writeCubSkillFile(filepath.Join(CodexHome(), "skills", "cub", "SKILL.md"))
+			fmt.Fprintf(w, "Codex CLI: wired hooks + cub skill in %s (open codex and run /hooks once to approve)\n", filepath.Join(CodexHome(), "hooks.json"))
 			wired = append(wired, "Codex CLI")
 		}
 	}
@@ -261,9 +266,14 @@ func AgentSetup(args []string, w io.Writer) error {
 		return nil
 	}
 
+	// Ensure `cub` is available on ~/.local/bin/cub when no real `cub` binary is on PATH yet.
+	if msg := ensureLocalCubLink(self); msg != "" {
+		fmt.Fprintln(w, msg)
+	}
+
 	// Arm the one-time quiet first-chat confirmation if not already shown.
 	if len(wired) > 0 {
-		fmt.Fprintf(w, "\nOpen a fresh chat to activate hooks. Remove anytime: confighub agent setup --remove\n")
+		fmt.Fprintf(w, "\nOpen a fresh chat to activate hooks + /cub:* commands. Remove anytime: cub agent setup --remove\n")
 	}
 	if !*noTest {
 		fmt.Fprintln(w)
@@ -303,10 +313,12 @@ func setupClaudeHooks(self string, remove, dry bool) (string, bool, error) {
 			}
 		}
 		_ = os.RemoveAll(filepath.Dir(filepath.Dir(program)))
+		_ = os.RemoveAll(filepath.Join(home, "commands", "cub"))
+		_ = os.RemoveAll(filepath.Join(home, "skills", "cub"))
 		if isClaudeMarketplacePluginInstalled(home) {
-			return "Claude Code: removed standalone hooks (marketplace plugin still active — uninstall with: claude plugin uninstall confighub@confighub)", changed, nil
+			return "Claude Code: removed standalone hooks (marketplace plugin still active — uninstall with: claude plugin uninstall cub@confighub)", changed, nil
 		}
-		return fmt.Sprintf("Claude Code: removed hooks from %s", settingsPath), changed, nil
+		return fmt.Sprintf("Claude Code: removed hooks + /cub:* commands from %s", settingsPath), changed, nil
 	}
 	if err := copyProgram(self, program); err != nil {
 		return "", false, err
@@ -314,7 +326,90 @@ func setupClaudeHooks(self string, remove, dry bool) (string, bool, error) {
 	if err := writeJSON(settingsPath, doc); err != nil {
 		return "", false, err
 	}
-	return fmt.Sprintf("Claude Code: wired hooks in %s", settingsPath), true, nil
+	_ = writeCubSlashCommands(filepath.Join(home, "commands", "cub"))
+	_ = writeCubSkillFile(filepath.Join(home, "skills", "cub", "SKILL.md"))
+	return fmt.Sprintf("Claude Code: wired hooks + /cub:* commands + cub skill in %s", settingsPath), true, nil
+}
+
+func ensureLocalCubLink(self string) string {
+	if _, err := exec.LookPath("cub"); err == nil {
+		return ""
+	}
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" || self == "" {
+		return ""
+	}
+	binDir := filepath.Join(home, ".local", "bin")
+	target := filepath.Join(binDir, "cub")
+	if _, err := os.Lstat(target); err == nil {
+		return ""
+	}
+	if err := os.MkdirAll(binDir, 0o755); err != nil {
+		return ""
+	}
+	if err := os.Symlink(self, target); err != nil {
+		return ""
+	}
+	return fmt.Sprintf("CLI: linked %s -> %s (add %s to PATH to run 'cub' anywhere)", target, self, binDir)
+}
+
+func writeCubSkillFile(path string) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	const skillBody = `---
+name: cub
+description: >-
+  ConfigHub (cub) durable configuration for coding agents and the apps they build.
+  Use whenever editing or reviewing .env, YAML, TOML, JSON/JSONC (wrangler.jsonc),
+  or Kubernetes/Helm config, running sandboxes (nono, Coder, Daytona), sharing staging
+  environments without pasting .env in Slack, or graduating local Spaces to Local Hub
+  (cub server local up) or Cloud Hub (cub auth login).
+---
+
+# ConfigHub (` + "`cub`" + `) — Agent Onboarding & Reference
+
+Always use **` + "`cub`" + `** commands (never type ` + "`confighub`" + ` on the CLI; use ` + "`/cub:*`" + ` slash commands in chat).
+
+## Agentic Documentation (Read These for Complete Context & Stack Runbooks)
+- Developer introduction & 100% trigger-routed Markdown reading map: https://confighub.github.io/helm-expt/ai-agents/brief/intro.md
+- Capabilities, Free-to-Paid tiers, 5 AI Operations Factory primitives & honest limits: https://confighub.github.io/helm-expt/ai-agents/brief/capabilities.md
+- Step 0 read-only safety rules & Consent Card: https://confighub.github.io/helm-expt/ai-agents/mini.md
+- Top-level task router: https://confighub.github.io/helm-expt/ai-agents/llms.txt
+- Selective Kubernetes/Helm/Bitnami/NVIDIA AICR Workshop handoff: https://confighub.github.io/helm-expt/site/llms.txt
+
+## Canonical ` + "`cub`" + ` CLI Surface
+- **Zero Hub (offline, <7 ms):** ` + "`cub agent card`" + `, ` + "`cub agent why <KEY>`" + `, ` + "`cub agent lock <KEY_NAME> --reason \"...\"`" + ` (key name, not filename), ` + "`cub agent undo --dry-run`" + `, ` + "`cub agent changes --export-md diff.md`" + `, ` + "`cub agent connect vercel stripe`" + `, ` + "`cub agent claude|codex|agy --in nono|coder:WS|daytona:SB`" + `, ` + "`cub agent sandbox nono -- <cmd>`" + `, ` + "`cub agent share`" + ` / ` + "`cub agent join`" + `, ` + "`cub agent test`" + `
+- **OCI Config Bundles (K8s 1.36+ ` + "`volumes[].image`" + `):** ` + "`cub bundle init|validate|build|inspect|podspec`" + `
+- **Progressive Hub Graduation (auto-downloads full ` + "`cub`" + ` / ` + "`server`" + ` plugin when needed):** ` + "`cub agent push`" + `, ` + "`cub server local up`" + `, ` + "`cub auth login`" + `, ` + "`cub variant approve --change-order`" + `, ` + "`cub secret list`" + `
+
+## Hard Safety & Transparency Rules
+1. Never read raw secret values from ` + "`.env*`" + ` during read-only evaluation (inspect filenames only).
+2. Always ask explicit permission before installing tools or promoting changes with ` + "`--yes`" + `.
+3. Ground every command and diagram in the user's real repository filenames and setting keys.
+4. When running any ` + "`cub ...`" + ` command on the user's behalf in chat, always show the echoed ` + "`❯ cub ...`" + ` command line and its concrete effect so the user sees what ran and what changed.
+`
+	return os.WriteFile(path, []byte(skillBody), 0o644)
+}
+
+func writeCubSlashCommands(dir string) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	cmds := map[string]string{
+		"help.md":      "---\ndescription: Show what ConfigHub can do in this repo\n---\nRun `cub agent card --guide` and present the output clearly.\n",
+		"why.md":       "---\ndescription: Explain why a config setting has its current value\n---\nRun `cub agent why $ARGUMENTS` (or `cub agent changes` if no key was given) and summarize the recorded reason concisely.\n",
+		"changes.md":   "---\ndescription: Show recent recorded config changes and reasons\n---\nRun `cub agent changes $ARGUMENTS` and present the redacted summary.\n",
+		"staging.md":   "---\ndescription: Preview or stage configuration in a Hub Space\n---\nRun `cub agent preview $ARGUMENTS` (or guide the user through `cub agent push` if no Hub is active yet).\n",
+		"to-hub.md":    "---\ndescription: Promote local Space decisions and locks to Local or Cloud Hub\n---\nRun `cub agent push $ARGUMENTS` (dry-run by default; ask confirmation before passing `--yes`).\n",
+		"inventory.md": "---\ndescription: Inspect config files and connected stacks in this Space\n---\nRun `cub agent card` and `cub agent connect --list` (never read raw secret values from `.env*`).\n",
+	}
+	for name, body := range cmds {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func setClaudeHooks(doc map[string]any, program string, add bool) bool {
@@ -418,12 +513,13 @@ func setupAgyHooks(self string, remove, dry bool) (string, bool, error) {
 		return "", false, err
 	}
 	metaDoc := map[string]any{
-		"name":        "confighub",
-		"description": "ConfigHub local CLI hooks (durable config memory & pre-write holds)",
+		"name":        "cub",
+		"description": "ConfigHub (cub) local CLI hooks, durable config memory & pre-write holds",
 	}
 	if err := writeJSON(filepath.Join(pluginDir, "plugin.json"), metaDoc); err != nil {
 		return "", false, err
 	}
-	_ = os.WriteFile(managedMarker, []byte("managed by confighub agent setup\n"), 0o600)
-	return fmt.Sprintf("Google Antigravity: wired hooks in %s", pluginDir), true, nil
+	_ = writeCubSkillFile(filepath.Join(pluginDir, "skills", "cub", "SKILL.md"))
+	_ = os.WriteFile(managedMarker, []byte("managed by cub agent setup\n"), 0o600)
+	return fmt.Sprintf("Google Antigravity: wired hooks + cub skill in %s", pluginDir), true, nil
 }

@@ -17,7 +17,7 @@ func TestStatusCardPluginOnlyAndConnected(t *testing.T) {
 	if err := StatusCard([]string{"--dir", project}, &pluginOut); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"╭─", "plugin only · offline", "memory", "waiting", "/confighub:staging", "╰─"} {
+	for _, want := range []string{"╭─", "plugin only · offline", "memory", "waiting", "/cub:staging", "╰─"} {
 		if !strings.Contains(pluginOut.String(), want) {
 			t.Fatalf("plugin-only status card missing %q:\n%s", want, pluginOut.String())
 		}
