@@ -76,7 +76,7 @@ func StatusCard(args []string, w io.Writer) error {
 		locksLine = fmt.Sprintf("locks        %s %s: %s", card.Yellow("🔒", color), words.Count(len(locks), "active local lock"), strings.Join(parts, ", "))
 	}
 
-	statusLine := hooksStatusLine(color)
+	statusLine := hooksStatusLine(project, color)
 	spaceName := ActiveSpace()
 	var spaceLine, configFilesLine string
 	if spaceName != "" {
@@ -131,7 +131,7 @@ func StatusCard(args []string, w io.Writer) error {
 			}
 			lines = append(lines,
 				card.Branch(false)+fmt.Sprintf("environments %s local hub removed (stale .confighub-app for %s)", card.Dim("·", color), appName),
-				card.Branch(true)+fmt.Sprintf("cleanup      %s remove .confighub-app or run /confighub:staging to reconnect", card.Dim("·", color)),
+				card.Branch(true)+fmt.Sprintf("cleanup      %s remove .confighub-app or run /cub:staging to reconnect", card.Dim("·", color)),
 			)
 			card.Render(w, "ConfigHub · "+folderName+" (hub removed · plugin only)", lines, "/cub:help · /cub:changes · /cub:staging", color)
 			return nil
@@ -162,24 +162,61 @@ func StatusCard(args []string, w io.Writer) error {
 	}
 	lines = append(lines,
 		card.Branch(false)+fmt.Sprintf("hub          %s .confighub-app names %q, but no hub connection is verified locally", card.Dim("·", color), appName),
-		card.Branch(true)+fmt.Sprintf("verify       %s run cub mini waiting or /confighub:staging to verify staging/prod (approve via cub variant approve --change-order)", card.Dim("·", color)),
+		card.Branch(true)+fmt.Sprintf("verify       %s run cub mini waiting or /cub:staging to verify staging/prod (approve via cub variant approve --change-order)", card.Dim("·", color)),
 	)
 	card.Render(w, "ConfigHub · "+appName+" (app marker only · hub unverified)", lines, "/cub:help · cub mini waiting · /cub:staging", color)
 	return nil
 }
 
-func hooksStatusLine(color bool) string {
+// SpaceScopeSummary returns the active Space name and human-readable scope
+// label ("local durable", "Local Hub", "Cloud Hub", or "hub configured") so
+// users always know at a glance which durable context is in scope.
+func SpaceScopeSummary(project string) (string, string) {
+	spaceName := ActiveSpace()
+	appName := AdoptedName(project)
+	if spaceName == "" {
+		if appName != "" {
+			spaceName = appName
+		} else {
+			base := filepath.Base(project)
+			if base == "" || base == "." || base == "/" {
+				base = "project"
+			}
+			spaceName = base
+		}
+	}
+	if appName == "" {
+		return spaceName, "local durable"
+	}
+	cfgPath, ctxName := RegisteredAgentSession(project)
+	if cfgPath != "" {
+		if _, err := os.Stat(cfgPath); err == nil {
+			lc := strings.ToLower(strings.TrimSpace(ctxName))
+			if lc == "mini" || lc == "local" || strings.HasPrefix(lc, "local-") {
+				return spaceName, "Local Hub"
+			}
+			if lc != "" {
+				return spaceName, "Cloud Hub"
+			}
+			return spaceName, "Local Hub"
+		}
+	}
+	return spaceName, "hub configured"
+}
+
+func hooksStatusLine(project string, color bool) string {
+	spaceName, scopeLabel := SpaceScopeSummary(project)
 	if haltFileExists() {
-		return fmt.Sprintf("status       %s (~/.confighub/halt active)", card.BadgeHalted(color))
+		return fmt.Sprintf("status       %s · Space: %s (~/.confighub/halt active — run 'cub agent resume')", card.BadgeHalted(color), spaceName)
 	}
 	clients := WiredClients()
 	if len(clients) > 0 {
-		return fmt.Sprintf("status       %s (%s)", card.BadgeOn(color), strings.Join(clients, ", "))
+		return fmt.Sprintf("status       %s · Space: %s (%s · %s)", card.BadgeOn(color), spaceName, scopeLabel, strings.Join(clients, ", "))
 	}
 	if strings.TrimSpace(os.Getenv("CONFIGHUB_SESSION_ID")) != "" {
-		return fmt.Sprintf("status       %s (session-scoped hooks)", card.BadgeOn(color))
+		return fmt.Sprintf("status       %s · Space: %s (%s · session-scoped)", card.BadgeOn(color), spaceName, scopeLabel)
 	}
-	return fmt.Sprintf("status       %s (run 'cub agent setup' or launch via 'cub agent claude')", card.BadgeOff(color))
+	return fmt.Sprintf("status       %s · not recording (run 'cub agent setup' or 'cub agent claude --space %s')", card.BadgeOff(color), spaceName)
 }
 
 func renderGuideCard(w io.Writer, project, folderName, appName string, changeCount int, color bool) {
@@ -220,37 +257,37 @@ func renderGuideCard(w io.Writer, project, folderName, appName string, changeCou
 	}
 
 	lines = append(lines,
-		card.Branch(false)+fmt.Sprintf("%s  Ask \"Why is <KEY> set?\" · /confighub:changes · /confighub:why <KEY>", card.Bold("1. Memory", color)),
-		card.SubBranch(false, true)+card.Dim("Guardrails: cub agent lock <KEY> --reason \"...\" · cub agent undo --dry-run · cub agent checks", color),
+		card.Branch(false)+fmt.Sprintf("%s  Ask \"Why is <KEY> set?\" · /cub:changes · /cub:why <KEY>", card.Bold("1. Memory", color)),
+		card.SubBranch(false, true)+card.Dim("Guardrails: cub agent lock <KEY> --reason \"...\" · cub agent undo --dry-run · cub agent starter vercel", color),
 	)
 
 	if appName == "" {
 		lines = append(lines,
-			card.Branch(false)+fmt.Sprintf("%s  Ask \"Try <KEY>=<VAL> in a preview\" or run /confighub:staging", card.Bold("2. Previews & prod gates", color)),
-			card.SubBranch(false, true)+card.Dim("Sandboxes: cub env exec --mode test --capture -- <CMD> (blocks sk_live_* before boot)", color),
+			card.Branch(false)+fmt.Sprintf("%s  Ask \"Try <KEY>=<VAL> in a preview\" or run /cub:staging", card.Bold("2. Previews & prod gates", color)),
+			card.SubBranch(false, true)+card.Dim("Sandboxes: cub agent claude --in nono --with vercel (blocks sk_live_* before boot)", color),
 		)
 	} else {
 		lines = append(lines,
 			card.Branch(false)+fmt.Sprintf("%s  Ask \"Open Friday's prod settings as a preview\" · cub changeorder list", card.Bold("2. Previews & prod gates", color)),
-			card.SubBranch(false, true)+card.Dim("Deliver & drift: cub repo deliver --compare --card · cub env exec --mode test --capture", color),
+			card.SubBranch(false, true)+card.Dim("Deliver & drift: cub repo deliver --compare --card · cub agent sandbox nono -- <CMD>", color),
 		)
 	}
 
 	lines = append(lines,
-		card.Branch(false)+fmt.Sprintf("%s  cub agent changes --export-md diff.md · cub repo starter-export --out starter.yaml", card.Bold("3. Share what worked", color)),
-		card.SubBranch(false, true)+card.Dim("Team handoff: cub env share/join (memory-only, no .env in Slack) · /confighub:to-hub", color),
+		card.Branch(false)+fmt.Sprintf("%s  cub agent changes --export-md diff.md · cub agent starter list", card.Bold("3. Share what worked", color)),
+		card.SubBranch(false, true)+card.Dim("Team handoff: cub agent share/join (memory-only, no .env in Slack) · /cub:to-hub", color),
 	)
 
 	ociHint := "cub bundle init|validate|build|podspec (K8s 1.36+ volumes[].image, >1 MiB OK)"
 	if hasBundle {
 		ociHint = "cub bundle validate · cub bundle build --out dist/bundle.oci (PostToolUse active)"
 	} else if hasK8s {
-		ociHint = "/confighub:inventory (read-only GitOps map) · " + ociHint
+		ociHint = "/cub:inventory (read-only GitOps map) · " + ociHint
 	}
 	lines = append(lines,
 		card.Branch(true)+fmt.Sprintf("%s  %s", card.Bold("4. K8s & OCI bundles", color), ociHint),
-		card.SubBranch(true, true)+card.Dim("Interactive storyboards & guide: https://confighub.github.io/helm-expt/ai-agents/storyboards.html", color),
+		card.SubBranch(true, true)+card.Dim("Interactive storyboards & guide: https://confighub.github.io/helm-expt/ai-agents/brief/intro.html", color),
 	)
 
-	card.Render(w, header, lines, "Just ask Claude in plain English — or run /confighub:changes · /confighub:staging · /confighub:inventory", color)
+	card.Render(w, header, lines, "Just ask in plain English — or run /cub:card · /cub:lock · /cub:why · /cub:changes · /cub:staging", color)
 }

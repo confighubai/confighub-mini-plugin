@@ -120,6 +120,9 @@ func pluginCommand(pkg string, args []string) bool {
 	case "agent-connect":
 		check(AgentConnect(args[1:], os.Stdout))
 		return true
+	case "agent-starter":
+		check(agentStarter(args[1:], os.Stdout))
+		return true
 	case "agent-sandbox":
 		check(AgentSandbox(args[1:], os.Stdin, os.Stdout, os.Stderr))
 		return true

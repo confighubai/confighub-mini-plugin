@@ -34,7 +34,8 @@ func firstChatConfirmation(project string) string {
 	if err := markFirstChatShown(marker); err != nil {
 		return ""
 	}
-	return `● ConfigHub ON — ConfigHub: local hooks active (offline, ~19 ms) — edit any config file with a reason to record it, or run "cub agent test" / "/confighub:help".`
+	spaceName, scopeLabel := SpaceScopeSummary(project)
+	return fmt.Sprintf(`● ConfigHub ON · Space: %s (%s) — ConfigHub: local hooks active (offline, ~7 ms) — edit any config file with a reason to record it, or run "cub agent test" / "/cub:help".`, spaceName, scopeLabel)
 }
 
 // sessionActiveBadge returns a compact 1-line human-only SessionStart signal
@@ -45,24 +46,19 @@ func sessionActiveBadge(project string) string {
 	if os.Getenv("CUB_MINI_QUIET") == "1" || os.Getenv("CUB_MINI_TIPS") == "0" {
 		return ""
 	}
+	spaceName, scopeLabel := SpaceScopeSummary(project)
 	if haltFileExists() {
-		return "⛔ ConfigHub HALTED (~/.confighub/halt active — remove it or run 'cub agent halt --clear' to resume)"
+		return fmt.Sprintf("⛔ ConfigHub HALTED · Space: %s (~/.confighub/halt active — run 'cub agent resume')", spaceName)
 	}
-	space := ActiveSpace()
+	explicitSpace := ActiveSpace()
 	locks := ListLocks(project)
 	forced := os.Getenv("CUB_MINI_BADGE") == "1"
-	if space == "" && len(locks) == 0 && !forced {
+	if explicitSpace == "" && len(locks) == 0 && !forced {
 		return ""
 	}
-	var parts []string
-	if space != "" {
-		parts = append(parts, fmt.Sprintf("space %q", space))
-	}
+	parts := []string{fmt.Sprintf("Space: %s (%s)", spaceName, scopeLabel)}
 	if len(locks) > 0 {
 		parts = append(parts, fmt.Sprintf("%d lock(s) armed", len(locks)))
-	}
-	if len(parts) == 0 {
-		parts = append(parts, "local hooks active")
 	}
 	return "● ConfigHub ON · " + strings.Join(parts, " · ")
 }
