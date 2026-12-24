@@ -228,7 +228,7 @@ func holdText(changes []productionChange, whats []string, dir string, strict boo
 				b.WriteString("If the person wants production to wait for their yes instead, connect this folder to a Cloud Hub (hub.confighub.com via `cub auth login`) and propose this change there for the person to approve via `cub variant approve --change-order`. Credentials stay on the host.")
 			}
 		} else {
-			b.WriteString("If the person wants production to wait for their yes instead, ask them to type /confighub:staging in this folder. A hub on this computer then keeps a staging and a production copy of the app's settings, and you propose this change to production's copy for them to approve; approving puts it live. Credentials stay on the host.")
+			b.WriteString("If the person wants production to wait for their yes instead, ask them to type /cub:staging in this folder. A hub on this computer then keeps a staging and a production copy of the app's settings, and you propose this change to production's copy for them to approve; approving puts it live. Credentials stay on the host.")
 		}
 	}
 	if strict {
@@ -325,7 +325,7 @@ func (s session) hostDeployHint(prompt string) string {
 	if preferCloudHubHoldHint() {
 		return "ConfigHub plugin note: this folder is currently plugin-only (no hub attached). Direct production secret/env commands (vercel env add ... production, fly secrets set, heroku config:set) are held so you can ask first. Mention that for staging + human-approved production delivery on Vercel/Fly/Heroku/Unikraft, the person can link the host (e.g. vercel link or fly launch), connect a Cloud Hub (cub auth login), approve with cub variant approve --change-order, and deliver settings with cub repo deliver."
 	}
-	return "ConfigHub plugin note: this folder is currently plugin-only (no hub attached). Direct production secret/env commands (vercel env add ... production, fly secrets set, heroku config:set) are held so you can ask first. Mention that for staging + human-approved production delivery on Vercel/Fly/Heroku/Unikraft, the person can link the host (e.g. vercel link or fly launch), type /confighub:staging, approve with cub variant approve --change-order, and deliver settings with cub repo deliver."
+	return "ConfigHub plugin note: this folder is currently plugin-only (no hub attached). Direct production secret/env commands (vercel env add ... production, fly secrets set, heroku config:set) are held so you can ask first. Mention that for staging + human-approved production delivery on Vercel/Fly/Heroku/Unikraft, the person can link the host (e.g. vercel link or fly launch), type /cub:staging, approve with cub variant approve --change-order, and deliver settings with cub repo deliver."
 }
 
 func isOrAre(n int) string {
