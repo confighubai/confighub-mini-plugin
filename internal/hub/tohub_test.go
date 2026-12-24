@@ -30,7 +30,7 @@ esac
 	}
 	config := t.TempDir()
 	t.Setenv("CUB_CONTEXT", "someone-elses")
-	if _, _, err := hubForRecord(cub, config, ""); err == nil || !strings.Contains(err.Error(), "cub auth login") || !strings.Contains(err.Error(), "/confighub:staging") {
+	if _, _, err := hubForRecord(cub, config, ""); err == nil || !strings.Contains(err.Error(), "cub auth login") || !strings.Contains(err.Error(), "cub server local up") {
 		t.Errorf("with no sign-in, want how to get one, got %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(config, "signed-in"), nil, 0o600); err != nil {

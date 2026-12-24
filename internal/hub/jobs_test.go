@@ -476,7 +476,7 @@ func TestARecordThatIsNotCopiedLeavesTheAppConnected(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(said, "Your app is connected, but what your agents changed here before today was not copied into the hub (cub unit create: the hub refused). /confighub:to-hub --yes copies it.") {
+	if !strings.Contains(said, "Your app is connected, but what your agents changed here before today was not copied into the hub (cub unit create: the hub refused). Run `cub agent push --yes` to copy it.") {
 		t.Errorf("got:\n%s", said)
 	}
 	if journal.AdoptedName(project) != "shop" {
@@ -572,7 +572,7 @@ func TestToHubWithNoHubStartsOneOnlyWithYes(t *testing.T) {
 	if err := captureStdout(&out, func() error { return toHub(nil) }); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), noHubDrySaid) || !strings.Contains(out.String(), "/confighub:to-hub --yes") {
+	if !strings.Contains(out.String(), noHubDrySaid) || !strings.Contains(out.String(), "cub agent push --local --yes") {
 		t.Errorf("dry run said:\n%s", out.String())
 	}
 	if len(*handed) != 0 || installedProgram(cfg) != "" {

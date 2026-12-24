@@ -201,11 +201,7 @@ var (
 )
 
 func defaultToHubStdinIsTTY() bool {
-	fi, err := os.Stdin.Stat()
-	if err != nil {
-		return false
-	}
-	return fi.Mode()&os.ModeCharDevice != 0
+	return stdinIsTerminal()
 }
 
 func defaultToHubPromptChoice(out io.Writer) (string, error) {
@@ -339,7 +335,7 @@ func toHub(args []string) error {
 		// A dry run downloads and starts nothing: it says what --yes would.
 		fmt.Println(noHubDrySaid)
 		if *counts || *usage {
-			fmt.Println("Nothing was written. To start the hub and write it: /confighub:to-hub --flow-counts --yes")
+			fmt.Println("Nothing was written. To start the hub and write it: cub agent push --flow-counts --yes")
 			return nil
 		}
 		rest := []string{"--from-record", "--dry-run"}
@@ -360,7 +356,7 @@ func toHub(args []string) error {
 				return err
 			}
 		}
-		fmt.Println("Nothing was written. To start the hub and write it: /confighub:to-hub --yes")
+		fmt.Println("Nothing was written. Preview only (Zero Hub).")
 		fmt.Println("Or graduate directly: cub agent push --local --yes (Local Hub) · cub agent push --cloud --yes (Cloud Hub)")
 		return nil
 	case err == errNoHubYet && *context == "":
@@ -408,7 +404,7 @@ func toHub(args []string) error {
 		}
 	}
 	if !*yes {
-		fmt.Printf("Nothing was written. To write it to %s: /confighub:to-hub --yes\n", name)
+		fmt.Printf("Nothing was written. To write it to %s: cub agent push --yes\n", name)
 	}
 	return nil
 }
@@ -439,7 +435,7 @@ func flowCountsToHub(cub, hub string, yes bool) error {
 	}
 	fmt.Printf("This is everything that would be loaded, as %s in the Space %s. A date and a flow, and nothing else:\n\n%s\n", id, countsSpace, log)
 	if !yes {
-		fmt.Printf("Nothing was written. To write it to %s: /confighub:to-hub --flow-counts --yes\n", hub)
+		fmt.Printf("Nothing was written. To write it to %s: cub agent push --flow-counts --yes\n", hub)
 		return nil
 	}
 	if err := saveText(cub, countsSpace, id, log, "Flow counts to "+time.Now().Format("2006-01-02")); err != nil {
@@ -926,7 +922,7 @@ func applyLockGuards(cub, dir, space, unit, resourceSpec string, yes bool) error
 	return nil
 }
 
-const noHubYet = "Your cub is not signed in to a hub yet. For your organization's ConfigHub, install cub and sign in with: cub auth login. For a hub of your own on this machine, type /confighub:staging in an app's folder, or /confighub:to-hub --yes for the record alone."
+const noHubYet = "Your cub is not signed in to a hub yet. For Cloud Hub, sign in with `cub auth login`. For a free Local Hub on this laptop, run `cub server local up` or `cub agent push --local --yes`."
 
 // errNoHubYet is hubForRecord's answer when cub names no hub at all.
 var errNoHubYet = errors.New(noHubYet)
