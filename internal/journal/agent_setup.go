@@ -379,7 +379,8 @@ Always use **` + "`cub`" + `** commands (never type ` + "`confighub`" + ` on the
 - Selective Kubernetes/Helm/Bitnami/NVIDIA AICR Workshop handoff: https://confighub.github.io/helm-expt/site/llms.txt
 
 ## Canonical ` + "`cub`" + ` CLI Surface
-- **Zero Hub (offline, <7 ms):** ` + "`cub agent card`" + `, ` + "`cub agent why <KEY>`" + `, ` + "`cub agent lock <KEY_NAME> --reason \"...\"`" + ` (key name, not filename), ` + "`cub agent undo --dry-run`" + `, ` + "`cub agent changes --export-md diff.md`" + `, ` + "`cub agent connect vercel stripe`" + `, ` + "`cub agent claude|codex|agy --in nono|coder:WS|daytona:SB`" + `, ` + "`cub agent sandbox nono -- <cmd>`" + `, ` + "`cub agent share`" + ` / ` + "`cub agent join`" + `, ` + "`cub agent test`" + `
+- **Zero Hub (offline, <7 ms):** ` + "`cub agent card`" + `, ` + "`cub agent why <KEY>`" + `, ` + "`cub agent lock <KEY_NAME> --reason \"...\"`" + ` (key name, not filename), ` + "`cub agent undo --dry-run`" + `, ` + "`cub agent changes --export-md diff.md`" + `, ` + "`cub agent halt`" + ` / ` + "`cub agent resume`" + `, ` + "`cub agent connect vercel stripe`" + `, ` + "`cub agent claude|codex|agy --in nono|coder:WS|daytona:SB`" + `, ` + "`cub agent sandbox nono -- <cmd>`" + `, ` + "`cub agent share`" + ` / ` + "`cub agent join`" + `, ` + "`cub agent test`" + `
+- **Slash commands in chat:** ` + "`/cub:help`" + `, ` + "`/cub:card`" + `, ` + "`/cub:lock <KEY>`" + `, ` + "`/cub:why <KEY>`" + `, ` + "`/cub:changes`" + `, ` + "`/cub:staging`" + `, ` + "`/cub:to-hub`" + `, ` + "`/cub:inventory`" + `
 - **OCI Config Bundles (K8s 1.36+ ` + "`volumes[].image`" + `):** ` + "`cub bundle init|validate|build|inspect|podspec`" + `
 - **Progressive Hub Graduation (auto-downloads full ` + "`cub`" + ` / ` + "`server`" + ` plugin when needed):** ` + "`cub agent push`" + `, ` + "`cub server local up`" + `, ` + "`cub auth login`" + `, ` + "`cub variant approve --change-order`" + `, ` + "`cub secret list`" + `
 
@@ -398,6 +399,8 @@ func writeCubSlashCommands(dir string) error {
 	}
 	cmds := map[string]string{
 		"help.md":      "---\ndescription: Show what ConfigHub can do in this repo\n---\nRun `cub agent card --guide` and present the output clearly.\n",
+		"card.md":      "---\ndescription: Show ConfigHub ON/OFF/HALTED status, tracked settings, and active locks\n---\nRun `cub agent card $ARGUMENTS` and present the output clearly.\n",
+		"lock.md":      "---\ndescription: Lock a config setting key name against agent overwrites with a reason\n---\nRun `cub agent lock $ARGUMENTS` (expects a setting KEY name like `DB_MAX_CONNS`, not a filename; include `--reason \"...\"`) and show the echoed `❯ cub ...` line and result.\n",
 		"why.md":       "---\ndescription: Explain why a config setting has its current value\n---\nRun `cub agent why $ARGUMENTS` (or `cub agent changes` if no key was given) and summarize the recorded reason concisely.\n",
 		"changes.md":   "---\ndescription: Show recent recorded config changes and reasons\n---\nRun `cub agent changes $ARGUMENTS` and present the redacted summary.\n",
 		"staging.md":   "---\ndescription: Preview or stage configuration in a Hub Space\n---\nRun `cub agent preview $ARGUMENTS` (or guide the user through `cub agent push` if no Hub is active yet).\n",

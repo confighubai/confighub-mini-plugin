@@ -58,7 +58,7 @@ func TestAnAgentsDirectProductionChangeIsHeldOnce(t *testing.T) {
 				t.Fatal(err)
 			}
 			ok := true
-			wantHint := "/confighub:staging"
+			wantHint := "/cub:staging"
 			if preferCloudHubHoldHint() {
 				wantHint = "Cloud Hub"
 			}
@@ -118,7 +118,7 @@ func TestWithAHubTheAgentIsToldToProposeTheChange(t *testing.T) {
 			out := send("s1", "fly secrets set RATE_LIMIT=200 -a shop")
 			ok := held(out) && strings.Contains(out, "kept in the hub as shop") &&
 				strings.Contains(out, `cub mini set shop RATE_LIMIT=VALUE --variant live --change-desc \"WHY\"`) &&
-				strings.Contains(out, "Approving puts it live on Fly") && !strings.Contains(out, "/confighub:staging")
+				strings.Contains(out, "Approving puts it live on Fly") && !strings.Contains(out, "/cub:staging")
 			if fault == "" && !ok {
 				t.Errorf("the agent should be told to propose it to the hub:\n%s", out)
 			}
@@ -147,7 +147,7 @@ func TestHoldCatchesNpxAndImportAndDeployEnvAndRequiresNextPrompt(t *testing.T) 
 
 	// Host-mention prompt in unattached repo gives Claude a one-line ConfigHub hint.
 	hint := sendEv("s-host", map[string]any{"hook_event_name": "UserPromptSubmit", "prompt": "Put this on Vercel and set the production cache to 60 seconds."})
-	wantHostSetup := "/confighub:staging"
+	wantHostSetup := "/cub:staging"
 	if preferCloudHubHoldHint() {
 		wantHostSetup = "Cloud Hub"
 	}
@@ -266,7 +266,7 @@ func TestHostDeployHintMatchesFlyAndGenericProdWithCanonicalCommands(t *testing.
 		return out.String()
 	}
 
-	wantSetup := "/confighub:staging"
+	wantSetup := "/cub:staging"
 	if preferCloudHubHoldHint() {
 		wantSetup = "Cloud Hub"
 	}
@@ -307,11 +307,11 @@ func TestHoldTextIsHubAware(t *testing.T) {
 		holdGOOS, holdGOARCH = origGOOS, origGOARCH
 	})
 
-	t.Run("apple silicon default suggests /confighub:staging", func(t *testing.T) {
+	t.Run("apple silicon default suggests /cub:staging", func(t *testing.T) {
 		holdGOOS, holdGOARCH = "darwin", "arm64"
 		_, send := holdFolder(t)
 		out := send("s-local", "fly secrets set RATE_LIMIT=200 -a shop")
-		if !held(out) || !strings.Contains(out, "/confighub:staging") || !strings.Contains(out, "A hub on this computer") {
+		if !held(out) || !strings.Contains(out, "/cub:staging") || !strings.Contains(out, "A hub on this computer") {
 			t.Errorf("expected Apple Silicon local hub hint, got: %s", out)
 		}
 	})
@@ -327,7 +327,7 @@ func TestHoldTextIsHubAware(t *testing.T) {
 			!strings.Contains(out, "cub variant approve --change-order") {
 			t.Errorf("expected Cloud Hub hint for CUB_SERVER, got: %s", out)
 		}
-		if strings.Contains(out, "/confighub:staging") || strings.Contains(out, "A hub on this computer") {
+		if strings.Contains(out, "/cub:staging") || strings.Contains(out, "A hub on this computer") {
 			t.Errorf("CUB_SERVER hold must not suggest local hub: %s", out)
 		}
 	})
@@ -344,7 +344,7 @@ func TestHoldTextIsHubAware(t *testing.T) {
 			!strings.Contains(out, "cub variant approve --change-order") {
 			t.Errorf("expected Cloud Hub hint for WORKSPACE_ID, got: %s", out)
 		}
-		if strings.Contains(out, "/confighub:staging") || strings.Contains(out, "A hub on this computer") {
+		if strings.Contains(out, "/cub:staging") || strings.Contains(out, "A hub on this computer") {
 			t.Errorf("WORKSPACE_ID hold must not suggest local hub: %s", out)
 		}
 	})
@@ -360,7 +360,7 @@ func TestHoldTextIsHubAware(t *testing.T) {
 				!strings.Contains(out, "cub variant approve --change-order") {
 				t.Errorf("%s/%s: expected Cloud Hub hint, got: %s", plat[0], plat[1], out)
 			}
-			if strings.Contains(out, "/confighub:staging") || strings.Contains(out, "A hub on this computer") {
+			if strings.Contains(out, "/cub:staging") || strings.Contains(out, "A hub on this computer") {
 				t.Errorf("%s/%s: must not suggest local hub: %s", plat[0], plat[1], out)
 			}
 		})
