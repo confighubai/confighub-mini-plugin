@@ -105,14 +105,14 @@ func StatusCard(args []string, w io.Writer) error {
 			lines = append(lines, card.Branch(false)+locksLine)
 		}
 		lines = append(lines,
-			card.Branch(false)+fmt.Sprintf("environments %s plugin only (run /confighub:staging to add staging + prod)", card.Dim("·", color)),
+			card.Branch(false)+fmt.Sprintf("environments %s plugin only (run /cub:staging to add staging + prod)", card.Dim("·", color)),
 			card.Branch(true)+fmt.Sprintf("waiting      %s nothing waiting for your approval", card.Green("✓", color)),
 		)
 		title := "ConfigHub · " + folderName + " (plugin only · offline)"
 		if spaceName != "" {
 			title = "ConfigHub · Space " + spaceName + " (" + folderName + " · local)"
 		}
-		card.Render(w, title, lines, "/confighub:help · /confighub:why <KEY> · /confighub:changes · /confighub:staging", color)
+		card.Render(w, title, lines, "/cub:help · /cub:why <KEY> · /cub:changes · /cub:staging", color)
 		return nil
 	}
 
@@ -133,7 +133,7 @@ func StatusCard(args []string, w io.Writer) error {
 				card.Branch(false)+fmt.Sprintf("environments %s local hub removed (stale .confighub-app for %s)", card.Dim("·", color), appName),
 				card.Branch(true)+fmt.Sprintf("cleanup      %s remove .confighub-app or run /confighub:staging to reconnect", card.Dim("·", color)),
 			)
-			card.Render(w, "ConfigHub · "+folderName+" (hub removed · plugin only)", lines, "/confighub:help · /confighub:changes · /confighub:staging", color)
+			card.Render(w, "ConfigHub · "+folderName+" (hub removed · plugin only)", lines, "/cub:help · /cub:changes · /cub:staging", color)
 			return nil
 		}
 	}
@@ -157,14 +157,14 @@ func StatusCard(args []string, w io.Writer) error {
 			card.Branch(false)+fmt.Sprintf("hub          %s %s (remote status not queried by offline card)", card.Dim("·", color), hubLabel),
 			card.Branch(true)+fmt.Sprintf("verify       %s run cub mini waiting to check live staging/prod state (approve via cub variant approve --change-order)", card.Dim("·", color)),
 		)
-		card.Render(w, "ConfigHub · "+appName+" (hub configured · remote unverified)", lines, "/confighub:help · cub mini waiting · cub variant approve --change-order", color)
+		card.Render(w, "ConfigHub · "+appName+" (hub configured · remote unverified)", lines, "/cub:help · cub mini waiting · cub variant approve --change-order", color)
 		return nil
 	}
 	lines = append(lines,
 		card.Branch(false)+fmt.Sprintf("hub          %s .confighub-app names %q, but no hub connection is verified locally", card.Dim("·", color), appName),
 		card.Branch(true)+fmt.Sprintf("verify       %s run cub mini waiting or /confighub:staging to verify staging/prod (approve via cub variant approve --change-order)", card.Dim("·", color)),
 	)
-	card.Render(w, "ConfigHub · "+appName+" (app marker only · hub unverified)", lines, "/confighub:help · cub mini waiting · /confighub:staging", color)
+	card.Render(w, "ConfigHub · "+appName+" (app marker only · hub unverified)", lines, "/cub:help · cub mini waiting · /cub:staging", color)
 	return nil
 }
 

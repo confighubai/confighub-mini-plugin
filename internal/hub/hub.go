@@ -99,7 +99,12 @@ func keyCommand(owner, name string) {
 }
 
 func signedInAs() string {
-	out, err := exec.Command("cub", "context", "get", "-o", "json").Output()
+	self, _ := resolvedSelfExecutable()
+	cubBin := findRealCub(self, os.Getenv("PATH"), os.Getenv("CUB_CONFIG"))
+	if cubBin == "" {
+		return ""
+	}
+	out, err := exec.Command(cubBin, "context", "get", "-o", "json").Output()
 	if err != nil {
 		return ""
 	}

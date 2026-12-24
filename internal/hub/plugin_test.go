@@ -113,7 +113,7 @@ func TestThePluginHandsACommandToThePackage(t *testing.T) {
 	cmd := exec.Command(plugin, "mini", "upload", "app.yaml", "--change-desc", "two words")
 	cmd.Env = append(os.Environ(), "HOME="+home, "CUB_CONFIG=")
 	out, err := cmd.Output()
-	if want := filepath.Join(home, ".confighub") + ": mini upload app.yaml --change-desc two words\n"; string(out) != want {
+	if want := "❯ cub mini upload app.yaml --change-desc \"two words\"\n" + filepath.Join(home, ".confighub") + ": mini upload app.yaml --change-desc two words\n"; string(out) != want {
 		t.Errorf("ran %q, want %q", out, want)
 	}
 	if exit, ok := err.(*exec.ExitError); !ok || exit.ExitCode() != 3 {

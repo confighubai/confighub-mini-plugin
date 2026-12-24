@@ -99,16 +99,16 @@ func main() {
 	market := map[string]any{
 		"name":        "confighub",
 		"owner":       map[string]string{"name": "ConfigHub"},
-		"description": "ConfigHub for Claude Code & Codex: ship faster with durable config that remembers every setting and why it changed, previews safely, approves production on your terms, and migrates across services keeping your config.",
-		"plugins":     []map[string]any{{"name": "confighub", "source": "./plugins/confighub", "description": m["description"], "version": *version}},
+		"description": "ConfigHub (`cub`) for Claude Code, Codex & Antigravity: ship faster with durable config that remembers every setting and why it changed, previews safely, approves production on your terms, and migrates across services keeping your config.",
+		"plugins":     []map[string]any{{"name": "cub", "source": "./plugins/confighub", "description": m["description"], "version": *version}},
 	}
 	check(os.MkdirAll(filepath.Join(*out, ".claude-plugin"), 0o755))
 	check(os.WriteFile(filepath.Join(*out, ".claude-plugin", "marketplace.json"), append(must(json.MarshalIndent(market, "", "  ")), '\n'), 0o644))
 	codex := map[string]any{
 		"name":      "confighub",
-		"interface": map[string]string{"displayName": "ConfigHub"},
+		"interface": map[string]string{"displayName": "ConfigHub (cub)"},
 		"plugins": []map[string]any{{
-			"name":     "confighub",
+			"name":     "cub",
 			"source":   map[string]string{"source": "local", "path": "./plugins/confighub"},
 			"policy":   map[string]string{"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
 			"category": "Productivity",
