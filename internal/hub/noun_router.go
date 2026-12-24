@@ -42,7 +42,7 @@ type NounRoute struct {
 
 // CoreHubGuidance is printed when a core-cub hub command is run on the
 // standalone plugin binary with no real cub binary installed.
-const CoreHubGuidance = "Needs a hub — run `cub local start` (Local Hub) or `cub auth login` (Cloud Hub)."
+const CoreHubGuidance = "Requires the full cub binary (you have the <7 MB Zero Hub plugin). Run interactively to auto-download, or install once: curl -fsSL https://hub.confighub.com/cub/install.sh | sh (then `cub server local up` for Local Hub or `cub auth login` for Cloud Hub)."
 
 const (
 	cubInstallGuidance = `install cub (curl -fsSL https://hub.confighub.com/cub/install.sh | sh — see https://docs.confighub.com)`
@@ -664,10 +664,6 @@ func dispatchCoreCubTo(args []string, out io.Writer) error {
 		removeBootstrapShimIfOwned(self)
 		return execCoreCub(cubBin, args)
 	} else if err != nil {
-		// Preserve CoreHubGuidance for non-interactive callers/tests when real cub is missing.
-		if !toolsStdinIsTerminal() || agentSession() != "" {
-			return errors.New(CoreHubGuidance)
-		}
 		return err
 	}
 	return errors.New(CoreHubGuidance)
