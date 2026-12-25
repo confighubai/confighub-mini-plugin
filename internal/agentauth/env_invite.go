@@ -341,7 +341,7 @@ func (h *Handler) handleGetEnvInvitePage(w http.ResponseWriter, r *http.Request,
 	ogDesc := fmt.Sprintf("%d non-secret staging setting(s) + %d sealed/brokered test key(s) in memory · live prod keys blocked · expires %s", nSettings, nSecrets, expiresHuman)
 	inviteURL := fmt.Sprintf("%s/env/%s", base, code)
 	joinCmd := fmt.Sprintf("cub agent join %s -- npm run dev", inviteURL)
-	bootstrapCmd := fmt.Sprintf("curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh -s -- --no-setup && %s", joinCmd)
+	bootstrapCmd := fmt.Sprintf("curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh -s -- --no-setup && export PATH=\"$HOME/.local/bin:$PATH\" && %s", joinCmd)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Robots-Tag", "noindex, nofollow")

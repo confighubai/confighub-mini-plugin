@@ -222,9 +222,9 @@ func TestShareEnvTier3BrokeredProxyTokenEndToEnd(t *testing.T) {
 		}
 	}
 	flatCard := strings.Join(strings.Fields(strings.NewReplacer("│", " ", "├", " ", "└", " ", "─", " ").Replace(recipientCard)), " ")
-	if !strings.Contains(flatCard, "install.sh | sh -s -- --no-setup && cub agent join") ||
+	if !strings.Contains(flatCard, "install.sh | sh -s -- --no-setup && export PATH=\"$HOME/.local/bin:$PATH\" && cub agent join") ||
 		!strings.Contains(flatCard, "--as bob -- npm run dev") {
-		t.Fatalf("recipient invite card missing working --no-setup 1st-run command with --as bob:\n%s", recipientCard)
+		t.Fatalf("recipient invite card missing PATH-safe --no-setup 1st-run command with --as bob:\n%s", recipientCard)
 	}
 	if strings.Contains(recipientCard, "claude plugin install") {
 		t.Fatalf("recipient invite card should not tell fresh recipient to run claude plugin install && confighub:\n%s", recipientCard)

@@ -1,0 +1,23 @@
+# A Coder cloud workspace starter attaching disposable sandboxes to a durable
+# ConfigHub Space with test-mode defaults and teardown handoff capture.
+# Never store live API secrets or personal owner tokens in starter defaults.
+starter: coder
+version: 1
+after: [web]
+
+about: Coder cloud workspaces attached to a durable ConfigHub Space so locks, reasons, and tuned settings survive workspace rebuilds and cross-sandbox parallel agents.
+looks_for:
+  any_file: [main.tf, .coder]
+owns: [CODER_]
+defaults:
+  - key: CODER_SANDBOX_MODE
+    value: test
+    reason: Keep Coder agent workspaces in test mode by default so live production keys are refused before boot.
+  - key: CODER_SPACE_SYNC
+    value: "true"
+    reason: Bind workspace boot to CONFIGHUB_SPACE so sibling Coder sandboxes share active field locks and config intent.
+  - key: CODER_CAPTURE_HANDOFF
+    value: "true"
+    reason: Preserve scrubbed non-secret configuration changes in the Space before a Coder workspace is stopped or deleted.
+wires:
+  approval: live

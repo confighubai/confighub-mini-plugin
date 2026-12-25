@@ -366,8 +366,9 @@ func toHub(args []string) error {
 			spaceFlag = " --space " + sp
 		}
 		fmt.Println("Nothing was written. Preview only (Zero Hub).")
-		fmt.Printf("Promote to Cloud Hub:  cub agent push --cloud%s --yes  (add --apply-guards --guard-unit <unit> for server guards)\n", spaceFlag)
-		fmt.Printf("Or offline Local Hub:  cub agent push --local%s --yes  (Apple Silicon Mac solo eval, no SaaS)\n", spaceFlag)
+		fmt.Printf("Cloud Hub:   cub agent push --cloud%s --yes\n", spaceFlag)
+		fmt.Printf("  (+ server guards: add --apply-guards --guard-unit <unit>)\n")
+		fmt.Printf("Local Hub:   cub agent push --local%s --yes (offline Mac eval, no SaaS)\n", spaceFlag)
 		return nil
 	case err == errNoHubYet && *context == "":
 		if cub, name, err = localHub(config, "to-hub", os.Stdout); err != nil {
@@ -937,8 +938,8 @@ const noHubYet = "Your cub is not signed in to a hub yet. For Cloud Hub, sign in
 // errNoHubYet is hubForRecord's answer when cub names no hub at all.
 var errNoHubYet = errors.New(noHubYet)
 
-// noHubDrySaid opens /confighub:to-hub's dry run where no hub is reachable.
-const noHubDrySaid = "No hub is reachable from your cub, and none was named with --context. With --yes, this starts a Local Hub via confighub/cub-server and copies into it what follows."
+// noHubDrySaid opens `cub agent push` dry-run output when no hub is active yet.
+const noHubDrySaid = "No hub is active yet (Zero Hub preview). Promote to Cloud Hub or Local Hub:"
 
 // hubForRecord is the context to copy the record into, and its hub's address:
 // the one named, or the current one in config.
