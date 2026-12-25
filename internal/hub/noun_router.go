@@ -55,8 +55,8 @@ const (
 const TopLevelHelp = `cub: ConfigHub CLI — Zero Hub -> Local Hub -> Cloud Hub.
 
 Agents Tier (Zero Hub · MIT · <7 MB · offline):
-  cub agent   setup | card | starter | connect | lock | why | claude | codex | agy | share | join | push
-  cub bundle  init | validate | build | inspect | podspec
+  cub agent   setup | story | card | starter | connect | lock | why | claude | codex | agy | share | join | push
+  cub bundle  init | validate | build | inspect | podspec   (K8s 1.36+ Image Volumes preview)
 
 Graduate from Zero Hub to a Hub (auto-downloads full cub on first use):
   cub agent push                 Interactive bridge: start Local Hub or sign in to Cloud Hub
@@ -108,6 +108,7 @@ Everyday (Zero Hub — no server, no account):
   cub agent lock KEY [flags]       Lock KEY against agent overwrites (--reason, --unlock, --list, --space)
   cub agent connect [STACK...]     Attach stacks (vercel, stripe, fly, cloudflare, flux...) durably to this Space
   cub agent starter [NAME|list]    Apply a curated, secret-free starter (defaults + locks + stack) in Zero Hub
+  cub agent story [SLUG|list]      Play an interactive AI-led ConfigHub story in an isolated scratch Space (--in, --with, --cli)
   cub agent sandbox TARGET -- CMD  Run any command in nono, daytona:SANDBOX, or coder:WORKSPACE with live-key guard
   cub agent share APP [flags]      Share non-secret env + sealed test key or brokered proxy strictly in memory
   cub agent join URL -- CMD        Join a shared test environment strictly in memory
@@ -249,6 +250,7 @@ var nounVerbs = map[string]map[string]string{
 		"agy":              "agent-run",
 		"connect":          "agent-connect",
 		"starter":          "agent-starter",
+		"story":            "agent-story",
 		"sandbox":          "agent-sandbox",
 		"share":            "share-env",
 		"join":             "env-join",

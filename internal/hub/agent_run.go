@@ -23,9 +23,9 @@ import (
 const agentRunHelp = `cub agent claude | codex | agy | run: launch an AI coding agent inside a ConfigHub Space.
 
 Usage:
-  cub agent claude [--space SPACE] [--in SANDBOX] [--with STACK] [--test] [--dry-run] [-- <args...>]
-  cub agent codex  [--space SPACE] [--in SANDBOX] [--with STACK] [--test] [--dry-run] [-- <args...>]
-  cub agent agy    [--space SPACE] [--in SANDBOX] [--with STACK] [--test] [--dry-run] [-- <args...>]
+  cub agent claude [--space SPACE] [--in SANDBOX] [--with STACK] [--story SLUG] [--test] [--dry-run] [-- <args...>]
+  cub agent codex  [--space SPACE] [--in SANDBOX] [--with STACK] [--story SLUG] [--test] [--dry-run] [-- <args...>]
+  cub agent agy    [--space SPACE] [--in SANDBOX] [--with STACK] [--story SLUG] [--test] [--dry-run] [-- <args...>]
   cub agent run <claude|codex|agy> [flags] [-- <args...>]
 
 Sandboxes (--in):
@@ -35,6 +35,9 @@ Sandboxes (--in):
 
 Stacks (--with, or save durably with 'cub agent connect vercel stripe'):
   vercel, fly, cloudflare, heroku, stripe, supabase, openai, resend, flux, argocd, sveltos
+
+Stories (--story, or 'cub agent story [list|<SLUG|1..36>]'):
+  3-agents, rds-lock, prod-hold, share-env, sandbox, approval-gate, gitops-fleet, app-config
 
 Works progressively across Zero Hub, Local Hub, and Cloud Hub with zero global IDE/agent edits:
   - Zero Hub (default): auto-binds a durable Space for .env/TOML/YAML/JSON memory + locks and arms
@@ -51,23 +54,26 @@ var (
 )
 
 type agentRunOptions struct {
-	Tool       string
-	AgentName  string
-	Space      string
-	AutoSpace  bool
-	SandboxRaw string
-	WithStacks []string
-	TestMode   bool
-	AllowLive  bool
-	DryRun     bool
-	Extra      []string
-	ShowHelp   bool
+	Tool         string
+	AgentName    string
+	Space        string
+	AutoSpace    bool
+	SandboxRaw   string
+	WithStacks   []string
+	Story        string
+	SkipHubProbe bool
+	TestMode     bool
+	AllowLive    bool
+	DryRun       bool
+	Extra        []string
+	ShowHelp     bool
 }
 
 type agentRunPlan struct {
 	Tool       string
 	AgentName  string
 	AgentDir   string
+	WorkDir    string
 	Space      string
 	SpaceState string
 	Sandbox    string
@@ -90,12 +96,30 @@ var (
 )
 
 func runAgentCommand(bin string, args, env []string, stdin io.Reader, stdout, stderr io.Writer) error {
+	return runAgentCommandInDir("", bin, args, env, stdin, stdout, stderr)
+}
+
+func runAgentCommandInDir(dir, bin string, args, env []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	cmd := exec.Command(bin, args...)
+	if dir != "" {
+		cmd.Dir = dir
+	}
 	cmd.Env = env
 	cmd.Stdin = stdin
 	cmd.Stdout = stdout
 	cmd.Stderr = stderr
 	return cmd.Run()
+}
+
+func agentRunExecInDir(dir, bin string, args, env []string, stdin io.Reader, stdout, stderr io.Writer) error {
+	if dir == "" {
+		return agentRunExec(bin, args, env, stdin, stdout, stderr)
+	}
+	// If tests mocked agentRunExec, delegate to it while passing dir via PWD in env.
+	if fmt.Sprintf("%p", agentRunExec) != fmt.Sprintf("%p", runAgentCommand) {
+		return agentRunExec(bin, args, setEnvKey(env, "PWD", dir), stdin, stdout, stderr)
+	}
+	return runAgentCommandInDir(dir, bin, args, env, stdin, stdout, stderr)
 }
 
 // AgentRun implements `cub agent claude|codex|agy` and `cub agent run <claude|codex|agy>`.
@@ -107,6 +131,18 @@ func AgentRun(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	if opts.ShowHelp {
 		_, _ = io.WriteString(stdout, agentRunHelp)
 		return nil
+	}
+	if opts.Story != "" {
+		return runStoryExecute(agentStoryOptions{
+			Action:  "run",
+			Target:  opts.Story,
+			Space:   opts.Space,
+			Sandbox: opts.SandboxRaw,
+			With:    opts.WithStacks,
+			Tool:    opts.Tool,
+			DryRun:  opts.DryRun,
+			Extra:   opts.Extra,
+		}, stdin, stdout, stderr)
 	}
 	cwd, err := os.Getwd()
 	if err != nil {
@@ -189,6 +225,7 @@ func parseAgentRunOptions(args []string) (agentRunOptions, error) {
 			a == "--space" || strings.HasPrefix(a, "--space=") ||
 			a == "--in" || strings.HasPrefix(a, "--in=") ||
 			a == "--with" || strings.HasPrefix(a, "--with=") ||
+			a == "--story" || strings.HasPrefix(a, "--story=") ||
 			a == "--auto-space" || a == "--allow-live" ||
 			a == "--dry-run" || a == "--test" || a == "-h" || a == "--help"
 	}
@@ -264,6 +301,17 @@ func parseAgentRunOptions(args []string) (agentRunOptions, error) {
 				return opts, fmt.Errorf("agent run: %w", err)
 			}
 			opts.WithStacks = append(opts.WithStacks, parsed...)
+		case a == "--story":
+			if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" {
+				return opts, fmt.Errorf("agent run: --story requires a story slug or number (e.g. '3-agents')")
+			}
+			i++
+			opts.Story = strings.TrimSpace(args[i])
+		case strings.HasPrefix(a, "--story="):
+			opts.Story = strings.TrimSpace(strings.TrimPrefix(a, "--story="))
+			if opts.Story == "" {
+				return opts, fmt.Errorf("agent run: --story requires a story slug or number (e.g. '3-agents')")
+			}
 		case opts.Tool == "" && (a == "claude" || a == "codex" || a == "agy" || a == "antigravity"):
 			if a == "antigravity" {
 				opts.Tool = "agy"
@@ -461,7 +509,11 @@ func buildAgentRunPlanWithOptions(opts agentRunOptions, cwd string, baseEnv []st
 	var spaceState string
 	if space != "" {
 		sanitizedEnv = append(sanitizedEnv, "CONFIGHUB_SPACE="+space)
-		spaceState = probeHubSpaceState(space, baseEnv)
+		if opts.SkipHubProbe {
+			spaceState = "local space · zero-hub"
+		} else {
+			spaceState = probeHubSpaceState(space, baseEnv)
+		}
 	}
 	if len(allStacks) > 0 {
 		sanitizedEnv = append(sanitizedEnv, "CONFIGHUB_STACKS="+strings.Join(allStacks, ","))

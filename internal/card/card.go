@@ -139,8 +139,8 @@ func Render(w io.Writer, title string, lines []string, footer string, color bool
 		wrappedFooter = wrapPlainLine(footer, maxInner)
 	}
 
-	if VisibleWidth(title) > maxInner-2 {
-		title = truncateVisible(title, maxInner-2)
+	if VisibleWidth(title) > maxInner-3 {
+		title = truncateVisible(title, maxInner-3)
 	}
 
 	inner := VisibleWidth(title) + 2
