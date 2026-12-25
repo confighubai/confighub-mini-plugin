@@ -15,7 +15,7 @@
 #   curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh -s -- --full
 set -eu
 
-VERSION="${CONFIGHUB_VERSION:-v0.99.91}"
+VERSION="${CONFIGHUB_VERSION:-v0.99.92}"
 REPO="confighubai/confighub-mini-plugin"
 BIN_DIR="${CONFIGHUB_BIN_DIR:-$HOME/.local/bin}"
 DO_SETUP=1
