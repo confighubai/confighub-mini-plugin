@@ -20,15 +20,17 @@ import (
 const agentStarterHelp = `cub agent starter: apply curated, secret-free ConfigHub starters in Stage Zero (offline).
 
 Usage:
-  cub agent starter [list] [--json]
+  cub agent starter [list] [--dir DIR] [--json]
   cub agent starter inspect <NAME> [--json]
-  cub agent starter <NAME> [--space SPACE] [--dir DIR] [--dry-run] [--no-lock] [--out FILE] [--json]
+  cub agent starter apply [FILE] [--space SPACE] [--dir DIR] [--dry-run] [--no-lock] [--json]
+  cub agent starter <NAME> [--space SPACE] [--dir DIR] [--dry-run] [--no-lock] [--save] [--out FILE] [--json]
 
 What applying a starter does (Stage Zero — offline, zero secrets):
   1. Connects the matching stack(s) to this Space (connections.json)
   2. Appends missing secret-free defaults + reasons to .env.example (never touches .env)
   3. Locks each starter default in this Space with its rationale (use --no-lock to skip)
-  4. Ready to graduate to Local or Cloud Hub anytime via: cub agent push --apply-guards
+  4. With --save, writes confighub.starter.yaml so teammates cloning this repo can run:
+       cub agent starter apply
 
 Aliases:
   fly -> rails-fly · nextjs -> nextjs-vercel · resend -> resend-mail
@@ -38,9 +40,8 @@ Aliases:
 Examples:
   cub agent starter list
   cub agent starter inspect vercel
-  cub agent starter vercel --dry-run
-  cub agent starter stripe --space shop-staging
-  cub agent starter nono --space shop-staging
+  cub agent starter vercel --space shop-staging --save
+  cub agent starter apply
 `
 
 var starterAliases = map[string]string{
@@ -96,26 +97,116 @@ func loadBuiltinStarters() ([]*starter.Manifest, error) {
 	return out, nil
 }
 
+func normalizeStarterToken(s string) string {
+	s = strings.ToLower(strings.TrimSpace(s))
+	s = strings.TrimSuffix(s, ".yaml")
+	s = strings.NewReplacer("-", "", "_", "", ".", "", " ", "").Replace(s)
+	return s
+}
+
+func editDistance(a, b string) int {
+	ar, br := []rune(a), []rune(b)
+	m, n := len(ar), len(br)
+	if m == 0 {
+		return n
+	}
+	if n == 0 {
+		return m
+	}
+	prev := make([]int, n+1)
+	curr := make([]int, n+1)
+	for j := 0; j <= n; j++ {
+		prev[j] = j
+	}
+	for i := 1; i <= m; i++ {
+		curr[0] = i
+		for j := 1; j <= n; j++ {
+			cost := 1
+			if ar[i-1] == br[j-1] {
+				cost = 0
+			}
+			del := prev[j] + 1
+			ins := curr[j-1] + 1
+			sub := prev[j-1] + cost
+			best := del
+			if ins < best {
+				best = ins
+			}
+			if sub < best {
+				best = sub
+			}
+			curr[j] = best
+		}
+		prev, curr = curr, prev
+	}
+	return prev[n]
+}
+
+func wrapList(items []string, maxWidth int) string {
+	var lines []string
+	cur := "  "
+	for i, it := range items {
+		sep := ", "
+		if i == len(items)-1 {
+			sep = ""
+		}
+		token := it + sep
+		if len(cur)+len(token) > maxWidth && cur != "  " {
+			lines = append(lines, strings.TrimRight(cur, " "))
+			cur = "  " + token
+		} else {
+			cur += token
+		}
+	}
+	if cur != "  " {
+		lines = append(lines, strings.TrimRight(cur, " "))
+	}
+	return strings.Join(lines, "\n")
+}
+
 func findBuiltinStarter(name string) (*starter.Manifest, error) {
 	want := strings.ToLower(strings.TrimSpace(name))
 	want = strings.TrimSuffix(want, ".yaml")
 	if alias, ok := starterAliases[want]; ok {
 		want = alias
 	}
+	normWant := normalizeStarterToken(want)
+	if alias, ok := starterAliases[normWant]; ok {
+		want = alias
+		normWant = normalizeStarterToken(alias)
+	}
 	all, err := loadBuiltinStarters()
 	if err != nil {
 		return nil, err
 	}
 	for _, m := range all {
-		if strings.ToLower(m.Starter) == want {
+		if strings.ToLower(m.Starter) == want || normalizeStarterToken(m.Starter) == normWant {
 			return m, nil
 		}
 	}
+	// Fuzzy suggestion (edit distance or prefix/substring match) + wrapped <=76-col list.
 	var names []string
+	bestName := ""
+	bestDist := 999
 	for _, m := range all {
 		names = append(names, m.Starter)
+		nm := normalizeStarterToken(m.Starter)
+		d := editDistance(normWant, nm)
+		if strings.Contains(nm, normWant) || strings.Contains(normWant, nm) {
+			if d > 1 {
+				d = 1
+			}
+		}
+		if d < bestDist {
+			bestDist = d
+			bestName = m.Starter
+		}
 	}
-	return nil, fmt.Errorf("unknown starter %q (available: %s)", name, strings.Join(names, ", "))
+	hint := ""
+	if bestName != "" && bestDist <= 4 {
+		hint = fmt.Sprintf(" — did you mean %q?", bestName)
+	}
+	return nil, fmt.Errorf("unknown starter %q%s\nAvailable starters:\n%s", name, hint, wrapList(names, 76))
 }
 
 type starterListEntry struct {
@@ -146,6 +237,7 @@ func agentStarter(args []string, w io.Writer) error {
 		outFile string
 		dryRun  bool
 		noLock  bool
+		save    bool
 		asJSON  bool
 		pos     []string
 	)
@@ -159,6 +251,8 @@ func agentStarter(args []string, w io.Writer) error {
 			dryRun = true
 		case a == "--no-lock":
 			noLock = true
+		case a == "--save":
+			save = true
 		case a == "--json":
 			asJSON = true
 		case a == "--dir" && i+1 < len(args):
@@ -183,8 +277,21 @@ func agentStarter(args []string, w io.Writer) error {
 		}
 	}
 
+	cwd := strings.TrimSpace(dir)
+	if cwd == "" {
+		var err error
+		cwd, err = os.Getwd()
+		if err != nil {
+			return err
+		}
+	}
+	project := journal.Project(cwd)
+	if project == "" {
+		project = cwd
+	}
+
 	if len(pos) == 0 || pos[0] == "list" {
-		return renderStarterList(w, asJSON)
+		return renderStarterList(w, project, asJSON)
 	}
 	if pos[0] == "inspect" {
 		if len(pos) < 2 {
@@ -197,21 +304,26 @@ func agentStarter(args []string, w io.Writer) error {
 		return renderStarterInspect(w, m, asJSON)
 	}
 
-	m, err := findBuiltinStarter(pos[0])
-	if err != nil {
-		return err
-	}
-
-	cwd := strings.TrimSpace(dir)
-	if cwd == "" {
-		cwd, err = os.Getwd()
+	var m *starter.Manifest
+	var err error
+	if pos[0] == "apply" {
+		manifestPath := filepath.Join(project, "confighub.starter.yaml")
+		if len(pos) >= 2 {
+			manifestPath = pos[1]
+		}
+		raw, rerr := os.ReadFile(manifestPath)
+		if rerr != nil {
+			return fmt.Errorf("read %s: %w (run 'cub agent starter <name> --save' to create one)", manifestPath, rerr)
+		}
+		m, err = starter.Parse(filepath.Base(manifestPath), raw)
+		if err != nil {
+			return fmt.Errorf("parse %s: %w", manifestPath, err)
+		}
+	} else {
+		m, err = findBuiltinStarter(pos[0])
 		if err != nil {
 			return err
 		}
-	}
-	project := journal.Project(cwd)
-	if project == "" {
-		project = cwd
 	}
 
 	restore, err := journal.WithSpace(space)
@@ -290,15 +402,30 @@ func agentStarter(args []string, w io.Writer) error {
 		}
 	}
 
-	// 4. Optional starter YAML export (--out FILE)
+	// 4. Optional starter YAML export (--out FILE or --save -> confighub.starter.yaml)
+	if save && outFile == "" {
+		outFile = filepath.Join(project, "confighub.starter.yaml")
+	}
 	if outFile != "" {
 		res.ExportedYAML = outFile
 		if !dryRun {
-			if err := os.MkdirAll(filepath.Dir(outFile), 0o755); err != nil {
-				return err
-			}
-			if err := os.WriteFile(outFile, m.Raw, 0o644); err != nil {
-				return err
+			if save {
+				var sink bytes.Buffer
+				if err := journal.StarterExport([]string{project, "--out", outFile}, &sink); err != nil {
+					if err := os.MkdirAll(filepath.Dir(outFile), 0o755); err != nil {
+						return err
+					}
+					if err := os.WriteFile(outFile, m.Raw, 0o644); err != nil {
+						return err
+					}
+				}
+			} else {
+				if err := os.MkdirAll(filepath.Dir(outFile), 0o755); err != nil {
+					return err
+				}
+				if err := os.WriteFile(outFile, m.Raw, 0o644); err != nil {
+					return err
+				}
 			}
 		}
 	}
@@ -314,11 +441,15 @@ func agentStarter(args []string, w io.Writer) error {
 	if dryRun {
 		verb = "Dry-run"
 	}
+	totalLocks := len(journal.ListLocks(project))
+	allStacks := journal.ListSpaceConnections(project)
 	lines := []string{
 		card.Branch(false) + fmt.Sprintf("space        %s %s (%s)", card.Green("●", color), res.Space, res.SpaceScope),
 		card.Branch(false) + fmt.Sprintf("about        %s", m.About),
 	}
-	if len(res.ConnectedStacks) > 0 {
+	if len(allStacks) > 0 {
+		lines = append(lines, card.Branch(false)+fmt.Sprintf("stacks       %s %s", card.Green("✓", color), strings.Join(allStacks, ", ")))
+	} else if len(res.ConnectedStacks) > 0 {
 		lines = append(lines, card.Branch(false)+fmt.Sprintf("stacks       %s connected %s", card.Green("✓", color), strings.Join(res.ConnectedStacks, ", ")))
 	}
 	if len(res.DefaultsAdded) > 0 {
@@ -327,18 +458,54 @@ func agentStarter(args []string, w io.Writer) error {
 		lines = append(lines, card.Branch(false)+fmt.Sprintf(".env.example %s kept existing key(s): %s", card.Dim("·", color), strings.Join(res.DefaultsKept, ", ")))
 	}
 	if len(res.LocksArmed) > 0 {
-		lines = append(lines, card.Branch(false)+fmt.Sprintf("locks        %s armed %d lock(s) with starter reasons", card.Yellow("🔒", color), len(res.LocksArmed)))
+		lockNote := fmt.Sprintf("armed %d lock(s)", len(res.LocksArmed))
+		if totalLocks > len(res.LocksArmed) {
+			lockNote = fmt.Sprintf("armed %d lock(s) (%d total in Space)", len(res.LocksArmed), totalLocks)
+		}
+		lines = append(lines, card.Branch(false)+fmt.Sprintf("locks        %s %s", card.Yellow("🔒", color), lockNote))
 	}
 	if res.ExportedYAML != "" {
-		lines = append(lines, card.Branch(false)+fmt.Sprintf("yaml         %s %s", card.Green("✓", color), res.ExportedYAML))
+		lines = append(lines, card.Branch(false)+fmt.Sprintf("manifest     %s %s (commit for teammates: cub agent starter apply)", card.Green("✓", color), filepath.Base(res.ExportedYAML)))
 	}
-	nextCmd := fmt.Sprintf("cub agent card --space %s · cub agent claude --space %s · cub agent push --cloud --space %s", res.Space, res.Space, res.Space)
+	nextCmd := fmt.Sprintf("cub agent card --space %s · cub agent <claude|codex|agy> --space %s", res.Space, res.Space)
 	lines = append(lines, card.Branch(true)+fmt.Sprintf("next         %s", nextCmd))
-	card.Render(w, fmt.Sprintf("ConfigHub · %s starter %q (v%d)", verb, m.Starter, m.Version), lines, "secret-free defaults · never touches .env secrets · promote anytime with cub agent push", color)
+	card.Render(w, fmt.Sprintf("ConfigHub · %s starter %q (v%d)", verb, m.Starter, m.Version), lines, "secret-free · never touches .env · add --save to share confighub.starter.yaml", color)
 	return nil
 }
 
-func renderStarterList(w io.Writer, asJSON bool) error {
+func detectRecommendedStarters(project string) []string {
+	has := func(rel string) bool {
+		_, err := os.Stat(filepath.Join(project, rel))
+		return err == nil
+	}
+	var rec []string
+	if has("vercel.json") || has("next.config.js") || has("next.config.mjs") || has("next.config.ts") {
+		rec = append(rec, "nextjs-vercel")
+	}
+	if has("fly.toml") {
+		rec = append(rec, "rails-fly")
+	}
+	if has("kustomization.yaml") || has("Chart.yaml") {
+		rec = append(rec, "kustomize-flux")
+	}
+	if has(".env") || has(".env.example") {
+		if raw, err := os.ReadFile(filepath.Join(project, ".env.example")); err == nil {
+			s := string(raw)
+			if strings.Contains(s, "STRIPE_") {
+				rec = append(rec, "stripe")
+			}
+			if strings.Contains(s, "OPENAI_") {
+				rec = append(rec, "openai")
+			}
+			if strings.Contains(s, "SUPABASE_") {
+				rec = append(rec, "supabase")
+			}
+		}
+	}
+	return rec
+}
+
+func renderStarterList(w io.Writer, project string, asJSON bool) error {
 	all, err := loadBuiltinStarters()
 	if err != nil {
 		return err
@@ -359,15 +526,20 @@ func renderStarterList(w io.Writer, asJSON bool) error {
 		return enc.Encode(entries)
 	}
 	color := card.UseColor(w)
-	lines := make([]string, 0, len(all))
+	var lines []string
+	if _, err := os.Stat(filepath.Join(project, "confighub.starter.yaml")); err == nil {
+		lines = append(lines, card.Branch(false)+fmt.Sprintf("%s confighub.starter.yaml found — run: cub agent starter apply", card.Green("★", color)))
+	} else if rec := detectRecommendedStarters(project); len(rec) > 0 {
+		lines = append(lines, card.Branch(false)+fmt.Sprintf("%s Recommended for this repo: %s", card.Green("★", color), strings.Join(rec, ", ")))
+	}
 	for i, m := range all {
 		about := m.About
-		if len(about) > 74 {
-			about = about[:71] + "..."
+		if len(about) > 54 {
+			about = about[:51] + "..."
 		}
-		lines = append(lines, card.Branch(i == len(all)-1)+fmt.Sprintf("%-18s %s (%d defaults)", card.Bold(m.Starter, color), about, len(m.Defaults)))
+		lines = append(lines, card.Branch(i == len(all)-1)+fmt.Sprintf("%-18s %s (%d)", card.Bold(m.Starter, color), about, len(m.Defaults)))
 	}
-	card.Render(w, fmt.Sprintf("ConfigHub · %d Built-In Stage-Zero Starters (offline · secret-free)", len(all)), lines, "Try: cub agent starter vercel --dry-run · cub agent starter stripe · cub agent starter inspect nono", color)
+	card.Render(w, fmt.Sprintf("ConfigHub · %d Built-In Stage-Zero Starters (offline)", len(all)), lines, "Try: cub agent starter vercel --save · cub agent starter apply", color)
 	return nil
 }
 

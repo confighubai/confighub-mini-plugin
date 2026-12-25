@@ -236,7 +236,7 @@ func AgentSetup(args []string, w io.Writer) error {
 			removed = append(removed, "Codex CLI")
 		} else {
 			_ = writeCubSkillFile(filepath.Join(CodexHome(), "skills", "cub", "SKILL.md"))
-			fmt.Fprintf(w, "Codex CLI: wired hooks + cub skill in %s (open codex and run /hooks once to approve)\n", filepath.Join(CodexHome(), "hooks.json"))
+			fmt.Fprintf(w, "Codex CLI: wired hooks + cub skill in %s (run /hooks once in Codex to approve)\n", shortHomePath(filepath.Join(CodexHome(), "hooks.json")))
 			wired = append(wired, "Codex CLI")
 		}
 	}
@@ -328,7 +328,15 @@ func setupClaudeHooks(self string, remove, dry bool) (string, bool, error) {
 	}
 	_ = writeCubSlashCommands(filepath.Join(home, "commands", "cub"))
 	_ = writeCubSkillFile(filepath.Join(home, "skills", "cub", "SKILL.md"))
-	return fmt.Sprintf("Claude Code: wired hooks + /cub:* commands + cub skill in %s", settingsPath), true, nil
+	return fmt.Sprintf("Claude Code: wired hooks + /cub:* + cub skill in %s", shortHomePath(settingsPath)), true, nil
+}
+
+func shortHomePath(p string) string {
+	home, err := os.UserHomeDir()
+	if err == nil && home != "" && strings.HasPrefix(p, home+string(os.PathSeparator)) {
+		return "~" + p[len(home):]
+	}
+	return p
 }
 
 func ensureLocalCubLink(self string) string {
@@ -350,7 +358,7 @@ func ensureLocalCubLink(self string) string {
 	if err := os.Symlink(self, target); err != nil {
 		return ""
 	}
-	return fmt.Sprintf("CLI: linked %s -> %s (add %s to PATH to run 'cub' anywhere)", target, self, binDir)
+	return "CLI: ~/.local/bin/cub ready (add to PATH: export PATH=\"$HOME/.local/bin:$PATH\")"
 }
 
 func writeCubSkillFile(path string) error {
@@ -524,5 +532,5 @@ func setupAgyHooks(self string, remove, dry bool) (string, bool, error) {
 	}
 	_ = writeCubSkillFile(filepath.Join(pluginDir, "skills", "cub", "SKILL.md"))
 	_ = os.WriteFile(managedMarker, []byte("managed by cub agent setup\n"), 0o600)
-	return fmt.Sprintf("Google Antigravity: wired hooks + cub skill in %s", pluginDir), true, nil
+	return fmt.Sprintf("Google Antigravity: wired hooks + cub skill in %s", shortHomePath(pluginDir)), true, nil
 }

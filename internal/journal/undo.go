@@ -37,6 +37,10 @@ func Undo(args []string, w io.Writer) error {
 	}
 	order, byValue := latestValues(ids, sets)
 	if len(order) == 0 {
+		if *dryRun {
+			fmt.Fprintf(w, "Nothing to undo in %s yet (no recorded setting changes).\n", filepath.Base(project))
+			return nil
+		}
 		return fmt.Errorf("no recorded setting changes in this folder to undo")
 	}
 

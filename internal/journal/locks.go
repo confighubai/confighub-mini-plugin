@@ -224,9 +224,18 @@ func FieldLocks(args []string, w io.Writer) error {
 		if k == "" {
 			return fmt.Errorf("name a setting key to lock, e.g. cub agent lock STRIPE_MODE --reason \"Keep test mode\"")
 		}
+		if looksLikeConfigFilename(k, project) {
+			return fmt.Errorf("ConfigHub locks setting keys inside files, not filenames like %q — try: cub agent lock DB_MAX_CONNS --reason \"...\"", k)
+		}
 		locks[k] = FieldLock{Key: k, Reason: strings.TrimSpace(*reason), LockedAt: time.Now().UTC()}
 		if err := saveLocks(project, locks); err != nil {
 			return err
+		}
+		spaceSuffix := ""
+		title := "ConfigHub · Field lock"
+		if sp := ActiveSpace(); sp != "" {
+			spaceSuffix = " --space " + sp
+			title = "ConfigHub · Space " + sp + " lock"
 		}
 		if *cardFlag {
 			lines := []string{
@@ -234,8 +243,10 @@ func FieldLocks(args []string, w io.Writer) error {
 			}
 			if r := strings.TrimSpace(*reason); r != "" {
 				lines = append(lines, card.SubBranch(true, true)+card.Dim("reason: "+r, color))
+			} else {
+				lines = append(lines, card.SubBranch(true, true)+card.Dim("tip: add --reason \"...\" so agents know why to adapt instead of retrying", color))
 			}
-			card.Render(w, "ConfigHub · Personal field lock", lines, "unlock anytime: cub agent lock --unlock "+k, color)
+			card.Render(w, title, lines, "unlock anytime: cub agent lock --unlock "+k+spaceSuffix, color)
 		} else {
 			fmt.Fprintf(w, "Locked %s.\n", k)
 		}
@@ -270,6 +281,30 @@ func FieldLocks(args []string, w io.Writer) error {
 		}
 	}
 	return nil
+}
+
+// looksLikeConfigFilename reports whether key looks like a bare file path or
+// config filename (e.g. ".env", "config/app.yaml", "wrangler.jsonc") rather
+// than a setting key name ("DB_MAX_CONNS") or explicit file:key selector (".env:DB_URL").
+func looksLikeConfigFilename(key, project string) bool {
+	if strings.Contains(key, ":") {
+		return false
+	}
+	if strings.HasPrefix(key, ".") || strings.Contains(key, "/") || strings.Contains(key, `\`) {
+		return true
+	}
+	lower := strings.ToLower(key)
+	for _, ext := range []string{".env", ".yaml", ".yml", ".json", ".jsonc", ".toml", ".ini", ".properties", ".conf", ".cfg"} {
+		if strings.HasSuffix(lower, ext) {
+			return true
+		}
+	}
+	if project != "" {
+		if fi, err := os.Stat(filepath.Join(project, key)); err == nil && !fi.IsDir() {
+			return true
+		}
+	}
+	return false
 }
 
 // checkLockedFields blocks any PreToolUse file edit that modifies a locked setting key.

@@ -47,8 +47,9 @@ func TestStatusCardPluginOnlyAndConnected(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := hubOut.String()
+	flatGot := strings.Join(strings.Fields(strings.NewReplacer("│", " ", "├", " ", "└", " ", "─", " ").Replace(got)), " ")
 	for _, want := range []string{"╭─", "ConfigHub · shop (app marker only · hub unverified)", "RATE_LIMIT (Launch surge)", "no hub connection is verified locally", "cub variant approve --change-order", "╰─"} {
-		if !strings.Contains(got, want) {
+		if !strings.Contains(got, want) && !strings.Contains(flatGot, want) {
 			t.Fatalf("unverified-marker status card missing %q:\n%s", want, got)
 		}
 	}
@@ -79,6 +80,7 @@ func TestStatusCardGuideDetectsRepoCapabilities(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := out.String()
+	flatGot := strings.Join(strings.Fields(strings.NewReplacer("│", " ", "├", " ", "└", " ", "─", " ").Replace(got)), " ")
 	for _, want := range []string{
 		"What you can do in",
 		"app config (.env / JSON)",
@@ -93,7 +95,7 @@ func TestStatusCardGuideDetectsRepoCapabilities(t *testing.T) {
 		"4. K8s & OCI bundles",
 		"brief/intro.html",
 	} {
-		if !strings.Contains(got, want) {
+		if !strings.Contains(got, want) && !strings.Contains(flatGot, want) {
 			t.Fatalf("--guide card missing %q:\n%s", want, got)
 		}
 	}

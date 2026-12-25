@@ -206,8 +206,8 @@ func defaultToHubStdinIsTTY() bool {
 
 func defaultToHubPromptChoice(out io.Writer) (string, error) {
 	fmt.Fprintln(out, "No ConfigHub Hub is active yet. Where should this Space go?")
-	fmt.Fprintln(out, "  [1] Start a free Local Hub on this laptop (cub server local up)")
-	fmt.Fprintln(out, "  [2] Sign in to Cloud Hub (cub auth login)")
+	fmt.Fprintln(out, "  [1] Sign in to Cloud Hub (cub auth login — shared Spaces, team locks & HTTP 403 prod gates)")
+	fmt.Fprintln(out, "  [2] Start an offline Local Hub on this Mac (cub server local up — solo eval, no SaaS)")
 	fmt.Fprintln(out, "  [q] Stay in Zero Hub for now (preview only)")
 	fmt.Fprint(out, "Choose [1/2/q]: ")
 	var ans string
@@ -258,8 +258,13 @@ func toHub(args []string) error {
 	}
 	defer restoreSpace()
 	if *applyGuards {
+		if strings.TrimSpace(*guardSpace) == "" {
+			if active := strings.TrimSpace(journal.ActiveSpace()); active != "" {
+				*guardSpace = active
+			}
+		}
 		if strings.TrimSpace(*guardSpace) == "" || strings.TrimSpace(*guardUnit) == "" {
-			return fmt.Errorf("--apply-guards requires explicit --guard-space <space> and --guard-unit <unit> (target destination is never inferred)")
+			return fmt.Errorf("--apply-guards requires explicit --guard-space <space> (or --space <space>) and --guard-unit <unit>")
 		}
 	}
 	if *shareSetup {
@@ -284,11 +289,11 @@ func toHub(args []string) error {
 			return perr
 		}
 		switch choice {
-		case "1", "local":
-			*wantLocal = true
-			*yes = true
-		case "2", "cloud":
+		case "1", "cloud":
 			*wantCloud = true
+			*yes = true
+		case "2", "local":
+			*wantLocal = true
 			*yes = true
 		}
 	}
@@ -356,8 +361,13 @@ func toHub(args []string) error {
 				return err
 			}
 		}
+		spaceFlag := ""
+		if sp := strings.TrimSpace(journal.ActiveSpace()); sp != "" {
+			spaceFlag = " --space " + sp
+		}
 		fmt.Println("Nothing was written. Preview only (Zero Hub).")
-		fmt.Println("Or graduate directly: cub agent push --local --yes (Local Hub) · cub agent push --cloud --yes (Cloud Hub)")
+		fmt.Printf("Promote to Cloud Hub:  cub agent push --cloud%s --yes  (add --apply-guards --guard-unit <unit> for server guards)\n", spaceFlag)
+		fmt.Printf("Or offline Local Hub:  cub agent push --local%s --yes  (Apple Silicon Mac solo eval, no SaaS)\n", spaceFlag)
 		return nil
 	case err == errNoHubYet && *context == "":
 		if cub, name, err = localHub(config, "to-hub", os.Stdout); err != nil {

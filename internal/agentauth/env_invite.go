@@ -316,6 +316,18 @@ func (h *Handler) handleGetEnvInvitePage(w http.ResponseWriter, r *http.Request,
 	status, appName, variant, mode := inv.Status, inv.AppName, inv.Variant, inv.Mode
 	nSettings, nSecrets := len(inv.NonSecretEnv), len(inv.SecretKeyNames)
 	expires := inv.ExpiresAt.Format(time.RFC3339)
+	expiresHuman := "expired"
+	if rem := time.Until(inv.ExpiresAt); rem > 0 {
+		if rem >= time.Hour {
+			expiresHuman = fmt.Sprintf("in %dh %dm", int(rem.Hours()), int(rem.Minutes())%60)
+		} else {
+			mins := int(rem.Minutes())
+			if mins < 1 {
+				mins = 1
+			}
+			expiresHuman = fmt.Sprintf("in %dm", mins)
+		}
+	}
 
 	h.mu.RLock()
 	base := h.baseURL
@@ -326,29 +338,31 @@ func (h *Handler) handleGetEnvInvitePage(w http.ResponseWriter, r *http.Request,
 	}
 	esc := html.EscapeString
 	ogTitle := fmt.Sprintf("Run %s (%s) without pasting .env — ConfigHub", appName, variant)
-	ogDesc := fmt.Sprintf("%d non-secret staging setting(s) + %d sealed/brokered test key(s) in memory · live prod keys blocked · expires %s", nSettings, nSecrets, expires)
+	ogDesc := fmt.Sprintf("%d non-secret staging setting(s) + %d sealed/brokered test key(s) in memory · live prod keys blocked · expires %s", nSettings, nSecrets, expiresHuman)
 	inviteURL := fmt.Sprintf("%s/env/%s", base, code)
-	joinCmd := fmt.Sprintf("confighub env join %s -- npm run dev", inviteURL)
-	bootstrapCmd := fmt.Sprintf("claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub && %s", joinCmd)
+	joinCmd := fmt.Sprintf("cub agent join %s -- npm run dev", inviteURL)
+	bootstrapCmd := fmt.Sprintf("curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh -s -- --no-setup && %s", joinCmd)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 	w.Header().Set("X-Frame-Options", "DENY")
 	fmt.Fprintf(w, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ConfigHub Env Invite · %s</title>
 <meta property="og:type" content="website"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="%s"><meta name="twitter:description" content="%s">
-<style>body{font:15px/1.55 -apple-system,BlinkMacSystemFont,"DM Sans",sans-serif;background:#ffffff;color:#171614;margin:0;padding:36px 20px}main{max-width:700px;margin:0 auto}.kicker{display:inline-flex;align-items:center;gap:8px;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#171614;margin:0 0 14px}.kicker:before{content:"";width:9px;height:9px;background:#b83b04;display:inline-block}h1{font:600 32px/1.12 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.03em;margin:0 0 12px}.lead{font-size:16px;color:#44403c;margin:0 0 22px}.band{background:#f5f4ef;border:1px solid #e4e1d8;border-left:3px solid #b83b04;padding:12px 16px;font:12px/1.6 ui-monospace,Menlo,monospace;color:#292524;margin:0 0 22px}h2{font:600 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#57534e;margin:20px 0 8px}code,pre{font-family:ui-monospace,Menlo,monospace}pre{background:#171614;color:#faf8f5;padding:14px 16px;font-size:13px;line-height:1.55;overflow-x:auto;margin:0}p.foot{margin-top:26px;padding-top:14px;border-top:1px solid #e5e2dc;font:12px/1.5 ui-monospace,Menlo,monospace;color:#57534e}</style></head>
+<style>body{font:15px/1.55 -apple-system,BlinkMacSystemFont,"DM Sans",sans-serif;background:#ffffff;color:#171614;margin:0;padding:36px 20px}main{max-width:700px;margin:0 auto}.kicker{display:inline-flex;align-items:center;gap:8px;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#171614;margin:0 0 14px}.kicker:before{content:"";width:9px;height:9px;background:#b83b04;display:inline-block}h1{font:600 32px/1.12 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.03em;margin:0 0 12px}.lead{font-size:16px;color:#44403c;margin:0 0 22px}.band{background:#f5f4ef;border:1px solid #e4e1d8;border-left:3px solid #b83b04;padding:12px 16px;font:12px/1.6 ui-monospace,Menlo,monospace;color:#292524;margin:0 0 22px}h2{font:600 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#57534e;margin:20px 0 8px}.box{position:relative}code,pre{font-family:ui-monospace,Menlo,monospace}pre{background:#171614;color:#faf8f5;padding:14px 72px 14px 16px;font-size:13px;line-height:1.55;overflow-x:auto;margin:0;border-radius:4px}.copy{position:absolute;top:10px;right:10px;background:#292524;color:#faf8f5;border:1px solid #44403c;border-radius:3px;padding:4px 10px;font:11px/1.2 ui-monospace,Menlo,monospace;cursor:pointer}.copy:hover{background:#44403c}.trust{background:#faf9f6;border:1px solid #e7e5e4;border-radius:4px;padding:14px 16px;margin:22px 0;font-size:13px;color:#44403c}.trust strong{color:#171614}p.foot{margin-top:26px;padding-top:14px;border-top:1px solid #e5e2dc;font:12px/1.5 ui-monospace,Menlo,monospace;color:#57534e}a{color:#b83b04}</style></head>
 <body><main><p class="kicker">ConfigHub · %s · mode=%s · %s</p><h1>Run %s (%s) without copying .env</h1>
 <p class="lead">This invite shares <strong>%d staging setting(s)</strong> and <strong>%d E2E-sealed test key(s)</strong> directly into process memory — zero secrets written to disk, live keys structurally refused.</p>
-<div class="band">status: %s · expires: %s · revocable anytime by owner</div>
-<h2>Already have ConfigHub installed?</h2>
-<pre><code>%s</code></pre>
-<h2>First time? Install plugin + join in one paste</h2>
-<pre><code>%s</code></pre>
-<p class="foot">Zero-knowledge invite relay · Nothing written to disk · Open source (MIT)</p>
+<div class="band">status: %s · expires %s (%s) · revocable anytime by owner</div>
+<h2>Already have cub installed?</h2>
+<div class="box"><button class="copy" onclick="cp(this)">Copy</button><pre><code>%s</code></pre></div>
+<h2>First time? Install &lt;7 MB MIT cub (--no-setup, zero IDE edits) + join</h2>
+<div class="box"><button class="copy" onclick="cp(this)">Copy</button><pre><code>%s</code></pre></div>
+<div class="trust"><strong>What this stateless relay sees / cannot see:</strong> Sealed test keys are end-to-end encrypted (X25519 + AES-256-GCM) between your terminal and the owner's terminal after both sides verify the 16-char key fingerprint. Brokered <code>--proxy</code> tokens are request-capped and never expose raw upstream keys. Zero disk persistence — self-hostable MIT relay (<a href="https://github.com/confighubai/confighub-mini-plugin/tree/main/cmd/agentauth-server">source</a> · <a href="https://confighub.github.io/helm-expt/ai-agents/brief/trust.html">security model</a>).</div>
+<p class="foot">Share your own branch without pasting <code>.env</code> in Slack: <code>cub agent share</code> · <a href="https://confighub.github.io/helm-expt/ai-agents/brief/intro.html">Developer intro</a></p>
+<script>function cp(b){var t=b.nextElementSibling.innerText;navigator.clipboard&&navigator.clipboard.writeText(t).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1400)})}</script>
 </main></body></html>`,
 		esc(appName), esc(ogTitle), esc(ogDesc), esc(ogTitle), esc(ogDesc),
 		esc(status), esc(mode), esc(code), esc(appName), esc(variant),
-		nSettings, nSecrets, esc(status), esc(expires), esc(joinCmd), esc(bootstrapCmd))
+		nSettings, nSecrets, esc(status), esc(expiresHuman), esc(expires), esc(joinCmd), esc(bootstrapCmd))
 }
 
 func (h *Handler) handleEnvInviteSubroute(w http.ResponseWriter, r *http.Request) {

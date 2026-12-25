@@ -19,6 +19,7 @@ type AgentTestResult struct {
 	WiredClients     []string `json:"wired_clients"`
 	ClaudeHoldMS     int64    `json:"claude_hold_ms"`
 	CodexHoldMS      int64    `json:"codex_hold_ms"`
+	AgyHoldMS        int64    `json:"agy_hold_ms"`
 	FileUntouched    bool     `json:"file_untouched"`
 	Offline          bool     `json:"offline"`
 	RepoFilesTouched int      `json:"repo_files_touched"`
@@ -144,14 +145,41 @@ func AgentTest(args []string, w io.Writer) error {
 	codexMS := time.Since(t1).Milliseconds()
 	codexOK := strings.Contains(codexResp, `"deny"`) && strings.Contains(codexResp, "Monday carrier scans lag")
 
+	// Chat 2 (Google Antigravity edit_file): fresh chat attempts silent reset 48 -> 24.
+	agyPreInv, _ := json.Marshal(map[string]any{
+		"conversationId": "self-test-chat-2-agy",
+		"cwd":            proj,
+		"hookEventName":  "PreInvocation",
+		"lastUserInput":  "Reset LATE_ORDER_HOURS to 24.",
+	})
+	var agySink bytes.Buffer
+	AntigravityHook(bytes.NewReader(agyPreInv), &agySink)
+	agyPreTool, _ := json.Marshal(map[string]any{
+		"conversationId": "self-test-chat-2-agy",
+		"cwd":            proj,
+		"hookEventName":  "PreToolUse",
+		"toolCall": map[string]any{
+			"id":   "call-1",
+			"name": "edit_file",
+			"args": map[string]any{"Path": cfgPath, "Target": "48", "Replacement": "24"},
+		},
+	})
+	var agyOut bytes.Buffer
+	t2 := time.Now()
+	AntigravityHook(bytes.NewReader(agyPreTool), &agyOut)
+	agyMS := time.Since(t2).Milliseconds()
+	agyResp := agyOut.String()
+	agyOK := strings.Contains(agyResp, `"deny"`) && strings.Contains(agyResp, "Monday carrier scans lag")
+
 	rawAfter, _ := os.ReadFile(cfgPath)
 	untouched := strings.Contains(string(rawAfter), "48")
 
 	res := AgentTestResult{
-		OK:               claudeOK && codexOK && untouched,
+		OK:               claudeOK && codexOK && agyOK && untouched,
 		WiredClients:     WiredClients(),
 		ClaudeHoldMS:     claudeMS,
 		CodexHoldMS:      codexMS,
+		AgyHoldMS:        agyMS,
 		FileUntouched:    untouched,
 		Offline:          true,
 		RepoFilesTouched: 0,
@@ -164,16 +192,26 @@ func AgentTest(args []string, w io.Writer) error {
 	}
 
 	color := card.UseColor(w)
+	wiredIcon := card.Dim("○", color)
 	wiredLabel := "none detected yet (run cub agent setup)"
 	if len(res.WiredClients) > 0 {
-		wiredLabel = strings.Join(res.WiredClients, ", ")
+		wiredIcon = card.Green("✓", color)
+		display := make([]string, 0, len(res.WiredClients))
+		for _, c := range res.WiredClients {
+			if c == "Codex CLI" {
+				display = append(display, "Codex CLI (approve /hooks once)")
+				continue
+			}
+			display = append(display, c)
+		}
+		wiredLabel = strings.Join(display, ", ")
 	}
-	holdLine := fmt.Sprintf("pre-write hold %s blocked silent revert (48 → 24) & quoted reason (Claude %d ms · Codex %d ms)", card.Green("✓", color), res.ClaudeHoldMS, res.CodexHoldMS)
+	holdLine := fmt.Sprintf("pre-write hold %s blocked silent revert (48 → 24) & quoted reason (Claude %d ms · Codex %d ms · Antigravity %d ms)", card.Green("✓", color), res.ClaudeHoldMS, res.CodexHoldMS, res.AgyHoldMS)
 	if !res.OK {
-		holdLine = fmt.Sprintf("pre-write hold %s self-test check failed (claude=%v codex=%v untouched=%v)", card.Yellow("✗", color), claudeOK, codexOK, untouched)
+		holdLine = fmt.Sprintf("pre-write hold %s self-test check failed (claude=%v codex=%v agy=%v untouched=%v)", card.Yellow("✗", color), claudeOK, codexOK, agyOK, untouched)
 	}
 	lines := []string{
-		card.Branch(false) + fmt.Sprintf("hooks wired    %s %s", card.Green("✓", color), wiredLabel),
+		card.Branch(false) + fmt.Sprintf("hooks wired    %s %s", wiredIcon, wiredLabel),
 		card.Branch(false) + holdLine,
 		card.Branch(true) + fmt.Sprintf("footprint      %s offline · 0 repo files touched (temp sandbox cleaned up)", card.Green("✓", color)),
 	}

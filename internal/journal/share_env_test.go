@@ -221,9 +221,10 @@ func TestShareEnvTier3BrokeredProxyTokenEndToEnd(t *testing.T) {
 			t.Fatalf("recipient stdout leaked %q:\n%s", forbidden, recipientCard)
 		}
 	}
-	if !strings.Contains(recipientCard, "brew install confighub/tap/confighub-plugin && confighub env join") ||
-		!strings.Contains(recipientCard, "--as bob -- npm run dev") {
-		t.Fatalf("recipient invite card missing working brew 1st-run command with --as bob:\n%s", recipientCard)
+	flatCard := strings.Join(strings.Fields(strings.NewReplacer("│", " ", "├", " ", "└", " ", "─", " ").Replace(recipientCard)), " ")
+	if !strings.Contains(flatCard, "install.sh | sh -s -- --no-setup && cub agent join") ||
+		!strings.Contains(flatCard, "--as bob -- npm run dev") {
+		t.Fatalf("recipient invite card missing working --no-setup 1st-run command with --as bob:\n%s", recipientCard)
 	}
 	if strings.Contains(recipientCard, "claude plugin install") {
 		t.Fatalf("recipient invite card should not tell fresh recipient to run claude plugin install && confighub:\n%s", recipientCard)
@@ -286,17 +287,12 @@ func TestShareEnvForRecipientRejectsWrongRequester(t *testing.T) {
 	var printedJoinArgs []string
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
-		for _, line := range strings.Split(shareOut.String(), "\n") {
-			if idx := strings.Index(line, "confighub env join "); idx >= 0 && !strings.Contains(line, "brew install") {
-				cmdPart := strings.TrimSpace(line[idx+len("confighub env join "):])
-				// Strip box border suffix if present.
-				if bar := strings.Index(cmdPart, "│"); bar >= 0 {
-					cmdPart = strings.TrimSpace(cmdPart[:bar])
-				}
-				if dash := strings.Index(cmdPart, " -- "); dash >= 0 {
-					printedJoinArgs = strings.Fields(cmdPart[:dash])
-					break
-				}
+		flat := strings.Join(strings.Fields(strings.NewReplacer("│", " ", "├", " ", "└", " ", "─", " ").Replace(shareOut.String())), " ")
+		if idx := strings.Index(flat, "run cub agent join "); idx >= 0 {
+			cmdPart := strings.TrimSpace(flat[idx+len("run cub agent join "):])
+			if dash := strings.Index(cmdPart, " -- "); dash >= 0 {
+				printedJoinArgs = strings.Fields(cmdPart[:dash])
+				break
 			}
 		}
 		if len(printedJoinArgs) > 0 {

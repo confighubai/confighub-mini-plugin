@@ -113,7 +113,7 @@ func TestZeroKnowledgeEnvInviteSealedBoxEndToEnd(t *testing.T) {
 	}
 	pageBody, _ := io.ReadAll(pageResp.Body)
 	pageResp.Body.Close()
-	if pageResp.StatusCode != http.StatusOK || !strings.Contains(string(pageBody), "confighub env join") {
+	if pageResp.StatusCode != http.StatusOK || !strings.Contains(string(pageBody), "cub agent join") || !strings.Contains(string(pageBody), "--no-setup") {
 		t.Fatalf("invite page unexpected: %d %s", pageResp.StatusCode, pageBody)
 	}
 

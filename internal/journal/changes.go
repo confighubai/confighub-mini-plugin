@@ -889,7 +889,30 @@ func whyValue(w io.Writer, project, name string, ids []string, sets [][]Entry) {
 		byCommand, byCommandValue = commandHistory(clusterIDs, clusterSets, loose)
 	}
 	if len(order) == 0 && len(byCommand) == 0 {
-		fmt.Fprintf(w, "No recorded change to %s in %s.\n", name, project)
+		locks := ListLocks(project)
+		for _, fl := range locks {
+			if strings.EqualFold(fl.Key, name) {
+				if fl.Reason != "" {
+					fmt.Fprintf(w, "%s is locked in %s: %s\n", fl.Key, filepath.Base(project), fl.Reason)
+				} else {
+					fmt.Fprintf(w, "%s is locked in %s (no reason recorded yet — update with: cub agent lock %s --reason \"...\").\n", fl.Key, filepath.Base(project), fl.Key)
+				}
+				return
+			}
+		}
+		fmt.Fprintf(w, "No recorded change to %s in %s.\n", name, filepath.Base(project))
+		if len(locks) > 0 {
+			var sample []string
+			for i, fl := range locks {
+				if i >= 3 {
+					break
+				}
+				sample = append(sample, fl.Key)
+			}
+			fmt.Fprintf(w, "Locked keys here: %s (run 'cub agent card' to inspect).\n", strings.Join(sample, ", "))
+		} else {
+			fmt.Fprintln(w, "Run 'cub agent card' to check status or 'cub agent lock <KEY> --reason \"...\"' to record a constraint.")
+		}
 		return
 	}
 	inFiles := map[string]bool{}
