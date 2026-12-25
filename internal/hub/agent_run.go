@@ -23,9 +23,9 @@ import (
 const agentRunHelp = `cub agent claude | codex | agy | run: launch an AI coding agent inside a ConfigHub Space.
 
 Usage:
-  cub agent claude [--space SPACE] [--in SANDBOX] [--with STACK] [--story SLUG] [--test] [--dry-run] [-- <args...>]
-  cub agent codex  [--space SPACE] [--in SANDBOX] [--with STACK] [--story SLUG] [--test] [--dry-run] [-- <args...>]
-  cub agent agy    [--space SPACE] [--in SANDBOX] [--with STACK] [--story SLUG] [--test] [--dry-run] [-- <args...>]
+  cub agent claude [--space SPACE] [--in SANDBOX] [--with STACK] [--story SLUG] [--from-repo DIR] [--test] [--dry-run] [-- <args...>]
+  cub agent codex  [--space SPACE] [--in SANDBOX] [--with STACK] [--story SLUG] [--from-repo DIR] [--test] [--dry-run] [-- <args...>]
+  cub agent agy    [--space SPACE] [--in SANDBOX] [--with STACK] [--story SLUG] [--from-repo DIR] [--test] [--dry-run] [-- <args...>]
   cub agent run <claude|codex|agy> [flags] [-- <args...>]
 
 Sandboxes (--in):
@@ -61,6 +61,7 @@ type agentRunOptions struct {
 	SandboxRaw   string
 	WithStacks   []string
 	Story        string
+	FromRepo     string
 	SkipHubProbe bool
 	TestMode     bool
 	AllowLive    bool
@@ -134,14 +135,15 @@ func AgentRun(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	}
 	if opts.Story != "" {
 		return runStoryExecute(agentStoryOptions{
-			Action:  "run",
-			Target:  opts.Story,
-			Space:   opts.Space,
-			Sandbox: opts.SandboxRaw,
-			With:    opts.WithStacks,
-			Tool:    opts.Tool,
-			DryRun:  opts.DryRun,
-			Extra:   opts.Extra,
+			Action:   "run",
+			Target:   opts.Story,
+			FromRepo: opts.FromRepo,
+			Space:    opts.Space,
+			Sandbox:  opts.SandboxRaw,
+			With:     opts.WithStacks,
+			Tool:     opts.Tool,
+			DryRun:   opts.DryRun,
+			Extra:    opts.Extra,
 		}, stdin, stdout, stderr)
 	}
 	cwd, err := os.Getwd()
@@ -226,6 +228,7 @@ func parseAgentRunOptions(args []string) (agentRunOptions, error) {
 			a == "--in" || strings.HasPrefix(a, "--in=") ||
 			a == "--with" || strings.HasPrefix(a, "--with=") ||
 			a == "--story" || strings.HasPrefix(a, "--story=") ||
+			a == "--from-repo" || strings.HasPrefix(a, "--from-repo=") ||
 			a == "--auto-space" || a == "--allow-live" ||
 			a == "--dry-run" || a == "--test" || a == "-h" || a == "--help"
 	}
@@ -311,6 +314,17 @@ func parseAgentRunOptions(args []string) (agentRunOptions, error) {
 			opts.Story = strings.TrimSpace(strings.TrimPrefix(a, "--story="))
 			if opts.Story == "" {
 				return opts, fmt.Errorf("agent run: --story requires a story slug or number (e.g. '3-agents')")
+			}
+		case a == "--from-repo":
+			if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" {
+				return opts, fmt.Errorf("agent run: --from-repo requires a directory path (e.g. '--from-repo .')")
+			}
+			i++
+			opts.FromRepo = strings.TrimSpace(args[i])
+		case strings.HasPrefix(a, "--from-repo="):
+			opts.FromRepo = strings.TrimSpace(strings.TrimPrefix(a, "--from-repo="))
+			if opts.FromRepo == "" {
+				return opts, fmt.Errorf("agent run: --from-repo requires a directory path (e.g. '--from-repo .')")
 			}
 		case opts.Tool == "" && (a == "claude" || a == "codex" || a == "agy" || a == "antigravity"):
 			if a == "antigravity" {
