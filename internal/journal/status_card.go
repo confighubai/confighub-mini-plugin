@@ -60,21 +60,30 @@ func StatusCard(args []string, w io.Writer) error {
 	}
 
 	locks := ListLocks(project)
-	var locksLine string
+	var lockLines []string
 	if len(locks) > 0 {
-		var parts []string
-		for i, fl := range locks {
-			if i >= 4 {
-				parts = append(parts, fmt.Sprintf("+%d more", len(locks)-4))
-				break
-			}
-			if fl.Reason != "" {
-				parts = append(parts, fmt.Sprintf("%s (%s)", fl.Key, fl.Reason))
-			} else {
-				parts = append(parts, fl.Key)
-			}
+		lockLines = append(lockLines, card.Branch(false)+fmt.Sprintf("locks        %s %s", card.Yellow("🔒", color), words.Count(len(locks), "active local lock")))
+		shown := len(locks)
+		if shown > 4 {
+			shown = 4
 		}
-		locksLine = fmt.Sprintf("locks        %s %s: %s", card.Yellow("🔒", color), words.Count(len(locks), "active local lock"), strings.Join(parts, ", "))
+		for i := 0; i < shown; i++ {
+			fl := locks[i]
+			item := fl.Key
+			if fl.Reason != "" {
+				item = fmt.Sprintf("%s (%s)", fl.Key, fl.Reason)
+			}
+			isLast := i == shown-1 && len(locks) <= 4
+			lockLines = append(lockLines, card.SubBranch(false, isLast)+item)
+		}
+		if len(locks) > 4 {
+			lockLines = append(lockLines, card.SubBranch(false, true)+card.Dim(fmt.Sprintf("+%d more (run 'cub agent lock --list')", len(locks)-4), color))
+		}
+	}
+
+	var starterManifestLine string
+	if _, err := os.Stat(filepath.Join(project, "confighub.starter.yaml")); err == nil && len(locks) == 0 && changeCount == 0 {
+		starterManifestLine = fmt.Sprintf("starter      %s confighub.starter.yaml found (run 'cub agent starter apply')", card.Green("✓", color))
 	}
 
 	statusLine := hooksStatusLine(project, color)
@@ -102,13 +111,17 @@ func StatusCard(args []string, w io.Writer) error {
 			lines = append(lines, card.Branch(false)+configFilesLine)
 		}
 		lines = append(lines, card.Branch(false)+memoryLine)
-		if locksLine != "" {
-			lines = append(lines, card.Branch(false)+locksLine)
+		if starterManifestLine != "" {
+			lines = append(lines, card.Branch(false)+starterManifestLine)
 		}
-		envHint := "Zero Hub (run cub agent push to promote to Local or Cloud Hub)"
+		if len(lockLines) > 0 {
+			lines = append(lines, lockLines...)
+		}
+		inClaudeShell := os.Getenv("CLAUDECODE") != "" || os.Getenv("CLAUDE_CODE_ENTRYPOINT") != ""
+		envHint := "Zero Hub (run cub agent push to promote to Cloud Hub or optional Local Hub)"
 		footer := "cub agent card · cub agent lock <KEY> · cub agent why <KEY> · cub agent push"
-		if isClaudeWired(ClaudeHome()) {
-			envHint = "Zero Hub (run /cub:staging or cub agent push to add staging + prod)"
+		if inClaudeShell && isClaudeWired(ClaudeHome()) {
+			envHint = "Zero Hub (run /cub:staging or cub agent push to promote to Cloud Hub)"
 			footer = "/cub:help · /cub:card · /cub:lock · /cub:why <KEY> · /cub:changes · /cub:staging"
 		}
 		lines = append(lines,
@@ -133,14 +146,14 @@ func StatusCard(args []string, w io.Writer) error {
 				card.Branch(false) + statusLine,
 				card.Branch(false) + memoryLine,
 			}
-			if locksLine != "" {
-				lines = append(lines, card.Branch(false)+locksLine)
+			if len(lockLines) > 0 {
+				lines = append(lines, lockLines...)
 			}
 			lines = append(lines,
 				card.Branch(false)+fmt.Sprintf("environments %s local hub removed (stale .confighub-app for %s)", card.Dim("·", color), appName),
-				card.Branch(true)+fmt.Sprintf("cleanup      %s remove .confighub-app or run /cub:staging to reconnect", card.Dim("·", color)),
+				card.Branch(true)+fmt.Sprintf("cleanup      %s remove .confighub-app or run cub agent push to reconnect", card.Dim("·", color)),
 			)
-			card.Render(w, "ConfigHub · "+folderName+" (hub removed · plugin only)", lines, "/cub:help · /cub:changes · /cub:staging", color)
+			card.Render(w, "ConfigHub · "+folderName+" (hub removed · Zero Hub)", lines, "cub agent card · cub agent push", color)
 			return nil
 		}
 	}
@@ -152,8 +165,8 @@ func StatusCard(args []string, w io.Writer) error {
 		card.Branch(false) + statusLine,
 		card.Branch(false) + memoryLine,
 	}
-	if locksLine != "" {
-		lines = append(lines, card.Branch(false)+locksLine)
+	if len(lockLines) > 0 {
+		lines = append(lines, lockLines...)
 	}
 	if cfgPath != "" {
 		hubLabel := "registered local session"
@@ -162,16 +175,16 @@ func StatusCard(args []string, w io.Writer) error {
 		}
 		lines = append(lines,
 			card.Branch(false)+fmt.Sprintf("hub          %s %s (remote status not queried by offline card)", card.Dim("·", color), hubLabel),
-			card.Branch(true)+fmt.Sprintf("verify       %s run cub mini waiting to check live staging/prod state (approve via cub variant approve --change-order)", card.Dim("·", color)),
+			card.Branch(true)+fmt.Sprintf("verify       %s run cub changeorder list to check live state (approve via cub variant approve --change-order)", card.Dim("·", color)),
 		)
-		card.Render(w, "ConfigHub · "+appName+" (hub configured · remote unverified)", lines, "/cub:help · cub mini waiting · cub variant approve --change-order", color)
+		card.Render(w, "ConfigHub · "+appName+" (hub configured · remote unverified)", lines, "cub changeorder list · cub variant approve --change-order", color)
 		return nil
 	}
 	lines = append(lines,
 		card.Branch(false)+fmt.Sprintf("hub          %s .confighub-app names %q, but no hub connection is verified locally", card.Dim("·", color), appName),
-		card.Branch(true)+fmt.Sprintf("verify       %s run cub mini waiting or /cub:staging to verify staging/prod (approve via cub variant approve --change-order)", card.Dim("·", color)),
+		card.Branch(true)+fmt.Sprintf("verify       %s run cub auth login or cub agent push to connect (approve via cub variant approve --change-order)", card.Dim("·", color)),
 	)
-	card.Render(w, "ConfigHub · "+appName+" (app marker only · hub unverified)", lines, "/cub:help · cub mini waiting · /cub:staging", color)
+	card.Render(w, "ConfigHub · "+appName+" (app marker only · hub unverified)", lines, "cub auth login · cub agent push · cub variant approve --change-order", color)
 	return nil
 }
 
@@ -208,7 +221,7 @@ func SpaceScopeSummary(project string) (string, string) {
 			return spaceName, "Local Hub"
 		}
 	}
-	return spaceName, "hub configured"
+	return spaceName, "local hooks · hub unverified"
 }
 
 func hooksStatusLine(project string, color bool) string {
