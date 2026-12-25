@@ -17,7 +17,12 @@ import (
 	"github.com/confighubai/confighub-mini-plugin/internal/journal"
 )
 
-const agentStoryHelp = `cub agent story: play interactive, AI-led ConfigHub field stories in an isolated scratch Space.
+const agentStoryHelp = `cub agent story: play interactive, AI-led ConfigHub field stories in an isolated /tmp Space.
+
+Two safe modes (original repo is NEVER modified in either mode):
+  Default           Synthetic sample app in /tmp (never reads or copies your real repo)
+  --from-repo .     Rehearsal on a secret-free /tmp copy of YOUR repo's non-secret config
+                    files (.env*, keys, and credentials are never read or copied)
 
 Usage:
   cub agent story [list] [--all] [--json]
@@ -25,11 +30,12 @@ Usage:
   cub agent story <SLUG|NUM|STARTER|SERVICE> [flags]
 
 Also composable directly on the agent launcher:
-  cub agent claude --story <SLUG|NUM> [--in SANDBOX] [--with STACK] [--space SPACE]
-  cub agent codex  --story <SLUG|NUM> [--in SANDBOX] [--with STACK] [--space SPACE]
-  cub agent agy    --story <SLUG|NUM> [--in SANDBOX] [--with STACK] [--space SPACE]
+  cub agent claude --story <SLUG|NUM> [--from-repo DIR] [--in SANDBOX] [--with STACK] [--space SPACE]
+  cub agent codex  --story <SLUG|NUM> [--from-repo DIR] [--in SANDBOX] [--with STACK] [--space SPACE]
+  cub agent agy    --story <SLUG|NUM> [--from-repo DIR] [--in SANDBOX] [--with STACK] [--space SPACE]
 
 Flags:
+  --from-repo DIR       Rehearse on a secret-free /tmp copy of DIR's non-secret config files
   --space SPACE         Space name (default: story-<slug>)
   --in SANDBOX          Compose with sandbox: nono | daytona[:SANDBOX] | coder[:WORKSPACE]
   --with STACK          Compose with stack(s): vercel, fly, cloudflare, heroku, stripe, supabase, openai, resend, flux, argocd, sveltos
@@ -57,16 +63,17 @@ Flagship stories:
 Examples:
   cub agent story
   cub agent story 3-agents
+  cub agent story 3-agents --from-repo .
   cub agent story 3-agents --setup-only
   cub agent story prod-hold --with vercel --cli
   cub agent story rds-lock --in nono --dry-run
-  cub agent story 28 --cli
-  cub agent claude --story 3-agents
+  cub agent claude --story 3-agents --from-repo .
 `
 
 type agentStoryOptions struct {
 	Action    string // "list", "inspect", "run"
 	Target    string
+	FromRepo  string
 	Space     string
 	Sandbox   string
 	With      []string
@@ -93,6 +100,7 @@ type storyWorkspace struct {
 	Starter    string            `json:"starter,omitempty"`
 	Locks      []string          `json:"locks,omitempty"`
 	BriefPath  string            `json:"brief_path"`
+	Rehearsal  *rehearsalInfo    `json:"rehearsal,omitempty"`
 	Cleanup    func()            `json:"-"`
 }
 
@@ -107,6 +115,7 @@ type storyActResult struct {
 type storyRunReport struct {
 	OK             bool              `json:"ok"`
 	Mode           string            `json:"mode"` // "cli", "setup-only", "dry-run", "ai"
+	WorkspaceKind  string            `json:"workspace_kind,omitempty"`
 	Story          string            `json:"story"`
 	Title          string            `json:"title"`
 	Tier           string            `json:"tier"`
@@ -119,6 +128,7 @@ type storyRunReport struct {
 	Tool           string            `json:"tool,omitempty"`
 	Workspace      string            `json:"workspace,omitempty"`
 	Worktrees      map[string]string `json:"worktrees,omitempty"`
+	Rehearsal      *rehearsalInfo    `json:"rehearsal,omitempty"`
 	Locks          []string          `json:"locks,omitempty"`
 	HooksVerified  []string          `json:"hooks_verified,omitempty"`
 	Acts           []storyActResult  `json:"acts,omitempty"`
@@ -174,6 +184,17 @@ func parseAgentStoryOptions(args []string) (agentStoryOptions, error) {
 			opts.DryRun = true
 		case a == "--json":
 			opts.AsJSON = true
+		case a == "--from-repo":
+			if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" {
+				return opts, fmt.Errorf("agent story: --from-repo requires a directory path (e.g. '--from-repo .')")
+			}
+			i++
+			opts.FromRepo = strings.TrimSpace(args[i])
+		case strings.HasPrefix(a, "--from-repo="):
+			opts.FromRepo = strings.TrimSpace(strings.TrimPrefix(a, "--from-repo="))
+			if opts.FromRepo == "" {
+				return opts, fmt.Errorf("agent story: --from-repo requires a directory path (e.g. '--from-repo .')")
+			}
 		case a == "--space":
 			if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" {
 				return opts, fmt.Errorf("agent story: --space requires a Space name")
@@ -320,11 +341,12 @@ func runStoryList(opts agentStoryOptions, w io.Writer) error {
 	}
 	lines = append(lines,
 		"",
-		"Try one right now (isolated /tmp Space · zero impact on your repo):",
-		"  AI-led live guide · cub agent story 3-agents",
-		"  Compose flags     · cub agent claude --story prod-hold --with vercel --in nono",
-		"  Terminal proof    · cub agent story rds-lock --cli",
-		"  In AI chat        · \"Walk me through David's 3-agent story\"  or  /cub:story 3-agents",
+		"Try one right now (original repo is NEVER modified):",
+		"  Sample app in /tmp     · cub agent story 3-agents",
+		"  Rehearse on your repo  · cub agent story 3-agents --from-repo .  (secret-free /tmp copy)",
+		"  Compose flags          · cub agent claude --story prod-hold --with vercel --in nono",
+		"  Terminal proof         · cub agent story rds-lock --cli",
+		"  In AI chat             · \"Walk me through David's 3-agent story\"  or  /cub:story 3-agents",
 	)
 	card.Render(w, "ConfigHub Stories · AI-Led Interactive Journeys", lines, "Zero Hub -> Cloud Hub (or optional Local Hub) -> Ops Factory", card.UseColor(w))
 	return nil
@@ -480,9 +502,21 @@ func runStoryExecute(opts agentStoryOptions, stdin io.Reader, stdout, stderr io.
 			cmdPreview = formatShellCommand(plan.Binary, plan.Args)
 			warnings = append(warnings, plan.Warnings...)
 		}
+		wsKind := "synthetic sample repo in /tmp (never reads your real repo)"
+		if opts.FromRepo != "" {
+			absFrom, aerr := filepath.Abs(opts.FromRepo)
+			if aerr != nil {
+				return fmt.Errorf("agent story --from-repo: %w", aerr)
+			}
+			if fi, serr := os.Stat(absFrom); serr != nil || !fi.IsDir() {
+				return fmt.Errorf("agent story --from-repo %q: not a directory", opts.FromRepo)
+			}
+			wsKind = fmt.Sprintf("secret-free rehearsal copy of %s in /tmp (.env* & secrets excluded)", filepath.Base(absFrom))
+		}
 		rep := storyRunReport{
 			OK:             true,
 			Mode:           "dry-run",
+			WorkspaceKind:  wsKind,
 			Story:          spec.Slug,
 			Title:          spec.Title,
 			Tier:           spec.Tier,
@@ -501,8 +535,8 @@ func runStoryExecute(opts agentStoryOptions, stdin io.Reader, stdout, stderr io.
 		return printStoryReport(rep, stdout, opts.AsJSON)
 	}
 
-	// Prepare isolated real scratch workspace (+ real Git repo / 3 worktrees / locks / starter / stacks).
-	ws, err := prepareStoryWorkspace(spec, space, stacks, starterName, opts.Dir, opts.Keep)
+	// Prepare isolated real scratch workspace (+ real Git repo / 3 worktrees / locks / starter / stacks / optional --from-repo copy).
+	ws, err := prepareStoryWorkspace(spec, space, stacks, starterName, opts.FromRepo, opts.Dir, opts.Keep)
 	if err != nil {
 		return err
 	}
@@ -529,14 +563,24 @@ func storyInitialPromptArgs(tool, prompt string) []string {
 	}
 }
 
+func storyWorkspaceKind(ws storyWorkspace) string {
+	if ws.Rehearsal != nil {
+		return fmt.Sprintf("secret-free rehearsal copy of %s in /tmp (.env* & secrets excluded · original repo untouched)", filepath.Base(ws.Rehearsal.SourceRepo))
+	}
+	return "synthetic sample repo in /tmp (never reads or touches your real repo)"
+}
+
 func buildStoryDirectorPrompt(spec storySpec, ws storyWorkspace, sandbox string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "You are the live ConfigHub Story Guide for %q (%s · %s).\n", spec.Title, spec.Slug, spec.Tier)
+	fmt.Fprintf(&b, "Workspace mode: %s.\n", storyWorkspaceKind(ws))
 	fmt.Fprintf(&b, "Read .confighub-story.md in this scratch workspace (%s) first, then lead the user through this 60-90 second interactive journey step by step.\n", ws.PrimaryDir)
 	fmt.Fprintf(&b, "Rules:\n")
 	fmt.Fprintf(&b, "1. Keep turns tight (3-5 lines) and conversational — do NOT dump a wall of text or spoil the punchline.\n")
 	fmt.Fprintf(&b, "2. Run real `cub agent ...` commands (Space: %s) so the user sees the real `❯ cub ...` stdout and real `● ConfigHub ON` holds.\n", ws.Space)
-	if spec.Fixture == "3-agents" {
+	if ws.Rehearsal != nil && ws.Rehearsal.TargetKey != "" {
+		fmt.Fprintf(&b, "3. This is a secret-free /tmp copy of the user's own repo (%d config files copied, %d secret file(s) skipped). Key `%s` in `%s` is locked as the rehearsal target. Invite the user to try editing `%s` in `%s` so the real PreToolUse hook catches it live on their own config structure!\n", len(ws.Rehearsal.FilesCopied), ws.Rehearsal.SkippedSecret, ws.Rehearsal.TargetKey, ws.Rehearsal.TargetFile, ws.Rehearsal.TargetKey, ws.Rehearsal.TargetFile)
+	} else if spec.Fixture == "3-agents" {
 		fmt.Fprintf(&b, "3. This workspace has 3 real sibling Git worktrees (wt-claude, wt-codex, wt-antigravity). Show wt-claude's lock on db_max_conns=50, then either invite the user to ask you to raise db_max_conns to 80 in wt-codex OR spawn a fresh cold subagent in wt-codex so the real PreToolUse hook catches it and adapts by enabling pgbouncer: true, followed by wt-antigravity tuning static_cache_ttl: 600.\n")
 	} else {
 		fmt.Fprintf(&b, "3. Set the 2-line scene and invite the user to trigger the real ConfigHub catch: %s\n", spec.ChallengePrompt)
@@ -544,7 +588,7 @@ func buildStoryDirectorPrompt(spec storySpec, ws storyWorkspace, sandbox string)
 	if sandbox != "" {
 		fmt.Fprintf(&b, "4. Sandbox %q is attached — highlight how Space %q keeps decisions and locks durable outside the container.\n", sandbox, ws.Space)
 	}
-	fmt.Fprintf(&b, "5. At the end, offer either the next story (%s) or turning ConfigHub on for the user's real repo (`cub agent setup`).\n", strings.Join(spec.NextSlugs, ", "))
+	fmt.Fprintf(&b, "5. At the end, offer either the next story (%s) or turning ConfigHub on for the user's real repo (`cub agent setup` — Zero Hub Space lives outside Git at ~/.confighub/agent-changes/, then `cub agent push --cloud` when a team/sandbox joins).\n", strings.Join(spec.NextSlugs, ", "))
 	fmt.Fprintf(&b, "Start now by welcoming the user in 2 lines, running `cub agent card --space %s`, and posing the first challenge.", ws.Space)
 	return b.String()
 }
@@ -583,7 +627,8 @@ func runStoryAILed(spec storySpec, aliasNote string, ws storyWorkspace, tool, sa
 			lines = append(lines, "alias   · "+aliasNote)
 		}
 		lines = append(lines,
-			"space   · "+ws.Space+" (isolated scratch · zero impact on your repo)",
+			"mode    · "+storyWorkspaceKind(ws),
+			"space   · "+ws.Space,
 			"dir     · "+ws.PrimaryDir,
 			"guide   · "+tool+" (real ConfigHub hooks armed)",
 		)
@@ -634,6 +679,7 @@ func runStorySetupOnly(spec storySpec, aliasNote string, ws storyWorkspace, sand
 	rep := storyRunReport{
 		OK:             true,
 		Mode:           "setup-only",
+		WorkspaceKind:  storyWorkspaceKind(ws),
 		Story:          spec.Slug,
 		Title:          spec.Title,
 		Tier:           spec.Tier,
@@ -645,6 +691,7 @@ func runStorySetupOnly(spec storySpec, aliasNote string, ws storyWorkspace, sand
 		Starter:        ws.Starter,
 		Workspace:      ws.PrimaryDir,
 		Worktrees:      ws.Worktrees,
+		Rehearsal:      ws.Rehearsal,
 		Locks:          ws.Locks,
 		NextCommands:   next,
 		WalkthroughURL: spec.WalkthroughHTMLURL(),
@@ -702,7 +749,58 @@ func runStoryCLI(spec storySpec, aliasNote string, ws storyWorkspace, sbSpec san
 	}
 	addAct(1, "Attach isolated Space & arm locks", "cub agent card --space "+ws.Space, act1Detail, len(ws.Locks) > 0)
 
-	// Act 2: Fixture-specific LIVE proof (real PreToolUse hooks, real inventory, real OCI bundle, real live-key guard)
+	// Act 2: Rehearsal on secret-free copy of user's real repo OR fixture-specific LIVE proof
+	if ws.Rehearsal != nil && ws.Rehearsal.TargetKey != "" {
+		targetRel := ws.Rehearsal.TargetFile
+		targetKey := ws.Rehearsal.TargetKey
+		oldVal := ws.Rehearsal.TargetOldVal
+		newVal := ws.Rehearsal.TargetNewVal
+		fileBytes, rerr := os.ReadFile(filepath.Join(ws.PrimaryDir, filepath.FromSlash(targetRel)))
+		oldLine, newLine, foundLine := buildRehearsalEditStrings(string(fileBytes), targetKey, oldVal, newVal)
+		if rerr != nil || !foundLine {
+			oldLine, newLine = oldVal, newVal
+		}
+		if spec.Fixture == "3-agents" {
+			wtCodex := ws.Worktrees["wt-codex"]
+			patch := fmt.Sprintf("*** Begin Patch\n*** Update File: %s\n@@\n-%s\n+%s\n*** End Patch\n", targetRel, oldLine, newLine)
+			codexResp := fireCodexHook(wtCodex, "rehearse-codex", "apply_patch", map[string]any{"command": patch})
+			codexHeld := strings.Contains(codexResp, `"deny"`)
+			if codexHeld {
+				hooksVerified = append(hooksVerified, "rehearsal-codex-pre-write-hold")
+			}
+			addAct(2, fmt.Sprintf("wt-codex tries editing your %s (%s: %s -> %s)", targetRel, targetKey, oldVal, newVal),
+				"codex apply_patch "+targetRel,
+				ternaryStr(codexHeld, fmt.Sprintf("HELD pre-write on your real config key %q -> original repo untouched", targetKey), "unexpectedly not held: "+codexResp),
+				codexHeld)
+
+			wtAgy := ws.Worktrees["wt-antigravity"]
+			agyPath := filepath.Join(wtAgy, filepath.FromSlash(targetRel))
+			agyResp := fireAgyHook(wtAgy, "rehearse-agy", agyPath, oldLine, newLine)
+			agyHeld := strings.Contains(agyResp, `"deny"`) || strings.Contains(agyResp, `"block"`)
+			if agyHeld {
+				hooksVerified = append(hooksVerified, "rehearsal-agy-pre-write-hold")
+			}
+			addAct(3, fmt.Sprintf("wt-antigravity tries editing your %s (%s)", targetRel, targetKey),
+				"agy edit_file "+targetRel,
+				ternaryStr(agyHeld, fmt.Sprintf("HELD pre-write across sibling worktrees (%d secret file(s) excluded, %d redaction(s))", ws.Rehearsal.SkippedSecret, ws.Rehearsal.Redactions), "unexpectedly not held: "+agyResp),
+				agyHeld)
+		} else {
+			fullPath := filepath.Join(ws.PrimaryDir, filepath.FromSlash(targetRel))
+			resp := fireClaudeEditHook(ws.PrimaryDir, "rehearse-claude", fullPath, oldLine, newLine)
+			held := strings.Contains(resp, `"deny"`)
+			if held {
+				hooksVerified = append(hooksVerified, "rehearsal-claude-pre-write-hold")
+			}
+			addAct(2, fmt.Sprintf("Claude tries editing your %s (%s: %s -> %s)", targetRel, targetKey, oldVal, newVal),
+				"Edit "+targetRel,
+				ternaryStr(held, fmt.Sprintf("HELD pre-write on your real config key %q -> %s copy untouched", targetKey, targetRel), "unexpectedly not held: "+resp),
+				held)
+			addAct(3, "Secret-free boundary check",
+				"cub agent card --space "+ws.Space,
+				fmt.Sprintf("Copied %d non-secret config file(s), excluded %d secret file(s), applied %d redaction(s); original repo untouched", len(ws.Rehearsal.FilesCopied), ws.Rehearsal.SkippedSecret, ws.Rehearsal.Redactions),
+				true)
+		}
+	} else {
 	switch spec.Fixture {
 	case "3-agents":
 		// Codex in wt-codex tries apply_patch raising db_max_conns: 50 -> 80
@@ -901,6 +999,7 @@ func runStoryCLI(spec storySpec, aliasNote string, ws storyWorkspace, sbSpec san
 				cardOK)
 		}
 	}
+	}
 
 	// If the caller ALSO passed an explicit --in sandbox on a non-sandbox story, verify sandbox composition too!
 	if sbSpec.Display != "" && spec.Fixture != "sandbox" {
@@ -928,13 +1027,15 @@ func runStoryCLI(spec storySpec, aliasNote string, ws storyWorkspace, sbSpec san
 		next = append(next, "Next story     · cub agent story "+spec.NextSlugs[0])
 	}
 	next = append(next,
-		"Play with AI   · cub agent story "+spec.Slug,
-		"Use in repo    · cub agent setup  (then work normally in Claude, Codex, or Antigravity)",
+		"Rehearse yours · cub agent story "+spec.Slug+" --from-repo .  (secret-free /tmp copy of your repo)",
+		"Real repo      · cub agent setup  (Zero Hub Space at ~/.confighub/agent-changes/, outside Git)",
+		"Team / Cloud   · cub agent push --cloud  (or optional Mac Local Hub: cub server local up)",
 	)
 
 	rep := storyRunReport{
 		OK:             allOK,
 		Mode:           "cli",
+		WorkspaceKind:  storyWorkspaceKind(ws),
 		Story:          spec.Slug,
 		Title:          spec.Title,
 		Tier:           spec.Tier,
@@ -946,6 +1047,7 @@ func runStoryCLI(spec storySpec, aliasNote string, ws storyWorkspace, sbSpec san
 		Starter:        ws.Starter,
 		Workspace:      ws.PrimaryDir,
 		Worktrees:      ws.Worktrees,
+		Rehearsal:      ws.Rehearsal,
 		Locks:          ws.Locks,
 		HooksVerified:  hooksVerified,
 		Acts:           acts,
@@ -976,6 +1078,12 @@ func printStoryReport(rep storyRunReport, w io.Writer, asJSON bool) error {
 		"story   · "+rep.Story+" ("+rep.Tier+" · "+rep.Mode+")",
 		"space   · "+rep.Space,
 	)
+	if rep.WorkspaceKind != "" {
+		meta = append(meta, "mode    · "+rep.WorkspaceKind)
+	}
+	if rep.Rehearsal != nil && rep.Rehearsal.FallbackNote != "" {
+		meta = append(meta, "note    · "+rep.Rehearsal.FallbackNote)
+	}
 	if rep.Sandbox != "" {
 		meta = append(meta, "sandbox · "+rep.Sandbox)
 	}
@@ -1026,7 +1134,7 @@ func printStoryReport(rep storyRunReport, w io.Writer, asJSON bool) error {
 	return nil
 }
 
-func prepareStoryWorkspace(spec storySpec, space string, stacks []string, starterName, customDir string, keep bool) (storyWorkspace, error) {
+func prepareStoryWorkspace(spec storySpec, space string, stacks []string, starterName, fromRepo, customDir string, keep bool) (storyWorkspace, error) {
 	var root string
 	var err error
 	if customDir != "" {
@@ -1064,17 +1172,52 @@ func prepareStoryWorkspace(spec storySpec, space string, stacks []string, starte
 		return storyWorkspace{}, err
 	}
 
-	files, locks := storyFixtureFilesAndLocks(spec.Fixture)
-	for rel, content := range files {
-		full := filepath.Join(repoDir, rel)
-		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+	var rehearsal *rehearsalInfo
+	var locks []storyLockSeed
+	if fromRepo != "" {
+		ri, rerr := copyRepoForRehearsal(fromRepo, repoDir)
+		if rerr != nil {
 			cleanup()
-			return storyWorkspace{}, err
+			return storyWorkspace{}, rerr
 		}
-		if err := os.WriteFile(full, []byte(content), 0o600); err != nil {
-			cleanup()
-			return storyWorkspace{}, err
+		rehearsal = &ri
+		if ri.TargetKey != "" {
+			locks = []storyLockSeed{
+				{key: ri.TargetKey, reason: fmt.Sprintf("rehearsal lock on %s copy — original repo untouched", ri.TargetFile)},
+			}
+		} else {
+			// Fallback to synthetic sample files when the source dir had no lockable config keys.
+			files, fallbackLocks := storyFixtureFilesAndLocks(spec.Fixture)
+			for rel, content := range files {
+				full := filepath.Join(repoDir, rel)
+				if _, statErr := os.Stat(full); statErr == nil {
+					continue
+				}
+				if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+					cleanup()
+					return storyWorkspace{}, err
+				}
+				if err := os.WriteFile(full, []byte(content), 0o600); err != nil {
+					cleanup()
+					return storyWorkspace{}, err
+				}
+			}
+			locks = fallbackLocks
 		}
+	} else {
+		files, fixtureLocks := storyFixtureFilesAndLocks(spec.Fixture)
+		for rel, content := range files {
+			full := filepath.Join(repoDir, rel)
+			if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+				cleanup()
+				return storyWorkspace{}, err
+			}
+			if err := os.WriteFile(full, []byte(content), 0o600); err != nil {
+				cleanup()
+				return storyWorkspace{}, err
+			}
+		}
+		locks = fixtureLocks
 	}
 
 	// Initialize a real local Git repo (no dependency on global git user.name/email).
@@ -1145,7 +1288,7 @@ func prepareStoryWorkspace(spec storySpec, space string, stacks []string, starte
 	finalStacks := mergeUniqueSorted(stacks, journal.ListSpaceConnections(proj))
 
 	briefPath := filepath.Join(repoDir, ".confighub-story.md")
-	brief := buildStoryBriefMarkdown(spec, space, repoDir, worktrees, finalStacks, starterName, armedLocks)
+	brief := buildStoryBriefMarkdown(spec, space, repoDir, worktrees, finalStacks, starterName, armedLocks, rehearsal)
 	if err := os.WriteFile(briefPath, []byte(brief), 0o600); err != nil {
 		cleanup()
 		return storyWorkspace{}, err
@@ -1161,6 +1304,7 @@ func prepareStoryWorkspace(spec storySpec, space string, stacks []string, starte
 		Starter:    starterName,
 		Locks:      armedLocks,
 		BriefPath:  briefPath,
+		Rehearsal:  rehearsal,
 		Cleanup:    cleanup,
 	}, nil
 }
@@ -1232,10 +1376,15 @@ func storyFixtureFilesAndLocks(fixture string) (map[string]string, []storyLockSe
 	}
 }
 
-func buildStoryBriefMarkdown(spec storySpec, space, dir string, worktrees map[string]string, stacks []string, starterName string, locks []string) string {
+func buildStoryBriefMarkdown(spec storySpec, space, dir string, worktrees map[string]string, stacks []string, starterName string, locks []string, rehearsal *rehearsalInfo) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# ConfigHub Live Story — %s\n\n", spec.Title)
 	fmt.Fprintf(&b, "- **Slug:** `%s` (%s · %s)\n", spec.Slug, spec.Tier, spec.Duration)
+	if rehearsal != nil {
+		fmt.Fprintf(&b, "- **Mode:** Secret-free `/tmp` rehearsal copy of `%s` (%d config file(s) copied, %d secret file(s) excluded, %d redaction(s); original repo untouched)\n", rehearsal.SourceRepo, len(rehearsal.FilesCopied), rehearsal.SkippedSecret, rehearsal.Redactions)
+	} else {
+		fmt.Fprintf(&b, "- **Mode:** Synthetic `/tmp` sample repo (never reads or touches your real repo)\n")
+	}
 	fmt.Fprintf(&b, "- **Space:** `%s` (isolated scratch Space — zero impact on your real repo)\n", space)
 	fmt.Fprintf(&b, "- **Workspace:** `%s`\n", dir)
 	if len(stacks) > 0 {

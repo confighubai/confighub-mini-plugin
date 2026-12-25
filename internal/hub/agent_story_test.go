@@ -347,3 +347,115 @@ func TestNounRouterResolvesAgentStory(t *testing.T) {
 		t.Fatalf("unexpected route: %+v", route)
 	}
 }
+
+func TestAgentStoryFromRepoSecretExclusionRedactionAndHolds(t *testing.T) {
+	src := t.TempDir()
+	// Secret files that MUST NEVER be read or copied into /tmp.
+	mustWrite := func(rel, body string) {
+		t.Helper()
+		full := filepath.Join(src, rel)
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	liveEnvSecret := "sk_" + "live_MUST_NEVER_COPY_12345"
+	inlineSecret := "sk_" + "live_INLINE_LEAK_67890"
+	mustWrite(".env", "STRIPE_KEY="+liveEnvSecret+"\nDB_MAX_CONNS=50\n")
+	mustWrite(".env.local", "SECRET_TOKEN=local_secret_999\n")
+	mustWrite("prod.key", "-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\n")
+	mustWrite("service-secret.yaml", "api_key: supersecret\n")
+	// Safe config file containing both a real operational knob and an accidental inline secret.
+	mustWrite("deploy-config.yaml", "service: billing\nmax_connections: 40\nstripe_token: "+inlineSecret+"\napi_password: supersecret123\n")
+	mustWrite(".env.example", "CACHE_TTL_SEC=30\nAPI_KEY=your_key_here\n")
+
+	// 1. Setup-only verifies zero secrets copied or leaked, and real knob selected.
+	outDir := filepath.Join(t.TempDir(), "rehearse-3agents")
+	var setupBuf bytes.Buffer
+	if err := AgentStory([]string{"3-agents", "--from-repo", src, "--setup-only", "--dir", outDir, "--json"}, strings.NewReader(""), &setupBuf, &setupBuf); err != nil {
+		t.Fatalf("3-agents --from-repo --setup-only failed: %v\n%s", err, setupBuf.String())
+	}
+	var setupRep storyRunReport
+	if err := json.Unmarshal(setupBuf.Bytes(), &setupRep); err != nil {
+		t.Fatalf("unmarshal setup report: %v", err)
+	}
+	if setupRep.Rehearsal == nil {
+		t.Fatalf("expected non-nil Rehearsal info: %+v", setupRep)
+	}
+	if setupRep.Rehearsal.SkippedSecret != 4 {
+		t.Errorf("SkippedSecret = %d, want 4", setupRep.Rehearsal.SkippedSecret)
+	}
+	if setupRep.Rehearsal.Redactions < 2 {
+		t.Errorf("expected >=2 inline redactions, got %d", setupRep.Rehearsal.Redactions)
+	}
+	if setupRep.Rehearsal.TargetFile != "deploy-config.yaml" || setupRep.Rehearsal.TargetKey != "max_connections" {
+		t.Errorf("unexpected target: file=%q key=%q", setupRep.Rehearsal.TargetFile, setupRep.Rehearsal.TargetKey)
+	}
+	// Walk every file created under outDir: verify zero secret filenames and zero secret values leaked!
+	_ = filepath.WalkDir(outDir, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		base := d.Name()
+		if base == ".env" || base == ".env.local" || base == "prod.key" || base == "service-secret.yaml" {
+			t.Errorf("secret file leaked into rehearsal dir: %s", p)
+		}
+		if strings.Contains(p, "/.git/") {
+			return nil
+		}
+		raw, _ := os.ReadFile(p)
+		s := string(raw)
+		for _, forbidden := range []string{liveEnvSecret, inlineSecret, "supersecret123", "local_secret_999"} {
+			if strings.Contains(s, forbidden) {
+				t.Errorf("secret value %q leaked into %s", forbidden, p)
+			}
+		}
+		return nil
+	})
+
+	// 2. --cli mode verifies real Codex + Antigravity PreToolUse holds on user's copied deploy-config.yaml!
+	var cliBuf bytes.Buffer
+	if err := AgentStory([]string{"3-agents", "--from-repo", src, "--cli", "--json"}, strings.NewReader(""), &cliBuf, &cliBuf); err != nil {
+		t.Fatalf("3-agents --from-repo --cli failed: %v\n%s", err, cliBuf.String())
+	}
+	var cliRep storyRunReport
+	if err := json.Unmarshal(cliBuf.Bytes(), &cliRep); err != nil || !cliRep.OK {
+		t.Fatalf("3-agents --from-repo --cli not OK: err=%v rep=%+v", err, cliRep)
+	}
+	if len(cliRep.HooksVerified) < 2 {
+		t.Errorf("expected both codex + agy rehearsal holds, got %v", cliRep.HooksVerified)
+	}
+
+	// 3. Human-readable --cli card on rds-lock --from-repo stays <=88 cols and mentions secret-free copy.
+	var humanBuf bytes.Buffer
+	if err := AgentStory([]string{"rds-lock", "--from-repo", src, "--cli"}, strings.NewReader(""), &humanBuf, &humanBuf); err != nil {
+		t.Fatalf("rds-lock --from-repo --cli failed: %v", err)
+	}
+	if !strings.Contains(humanBuf.String(), "secret-free rehearsal copy") {
+		t.Errorf("expected clear mode banner in human output:\n%s", humanBuf.String())
+	}
+	assertMaxWidth(t, "rds-lock --from-repo --cli", humanBuf.String(), 88)
+
+	// 4. Empty source dir falls back gracefully without crashing.
+	emptySrc := t.TempDir()
+	var emptyBuf bytes.Buffer
+	if err := AgentStory([]string{"rds-lock", "--from-repo", emptySrc, "--cli", "--json"}, strings.NewReader(""), &emptyBuf, &emptyBuf); err != nil {
+		t.Fatalf("rds-lock --from-repo empty dir failed: %v", err)
+	}
+	var emptyRep storyRunReport
+	if err := json.Unmarshal(emptyBuf.Bytes(), &emptyRep); err != nil || !emptyRep.OK || emptyRep.Rehearsal == nil || emptyRep.Rehearsal.FallbackNote == "" {
+		t.Fatalf("expected clean fallback note for empty repo, got %+v", emptyRep)
+	}
+
+	// 5. AgentRun composition: `cub agent claude --story 3-agents --from-repo <src> --dry-run`.
+	var dryBuf bytes.Buffer
+	if err := AgentRun([]string{"claude", "--story", "3-agents", "--from-repo", src, "--dry-run"}, strings.NewReader(""), &dryBuf, &dryBuf); err != nil {
+		t.Fatalf("AgentRun claude --story 3-agents --from-repo --dry-run failed: %v", err)
+	}
+	if !strings.Contains(dryBuf.String(), "secret-free rehearsal copy") {
+		t.Errorf("expected secret-free rehearsal mode in dry-run:\n%s", dryBuf.String())
+	}
+	assertMaxWidth(t, "claude --story --from-repo --dry-run", dryBuf.String(), 88)
+}
