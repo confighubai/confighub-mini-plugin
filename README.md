@@ -40,7 +40,7 @@ Or install on classic `cub` (just **two extras**: `cub agent` and `cub bundle`) 
 
 ```sh
 cub plugin install confighubai/confighub-mini-plugin   # standalone Homebrew: brew install confighub/tap/confighub-plugin && confighub local shim
-cub agent connect vercel stripe                        # durable stack context for this Space
+cub agent connect vercel stripe                        # attach stack bindings to this Space's operational memory
 cub agent claude --in nono                             # launch Claude in nono + Space memory/locks (or --in coder:WS / --in daytona:SB)
 cub agent push                                         # interactive bridge: start Local Hub (--local) or sign in to Cloud Hub (--cloud)
 ```
