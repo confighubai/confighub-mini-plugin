@@ -90,7 +90,7 @@ func ensureOpenSourceTools(cfg string, needServer, needSecret bool, out io.Write
 			return cubBin, nil
 		}
 		if missingCub {
-			return "", fmt.Errorf("auto-download skipped in non-interactive mode (you have the <7 MB Zero Hub binary). Run interactively to auto-download full cub, or install once with: %s", manualToolsInstallCmd(needServer, needSecret))
+			return "", fmt.Errorf("auto-download skipped in non-interactive mode (you have the <7 MB Zero Hub binary). Run interactively to auto-download the full cub binary, or install once with: %s", manualToolsInstallCmd(needServer, needSecret))
 		}
 		return "", fmt.Errorf("missing %s (auto-download skipped in non-interactive mode). Install once with: %s", strings.Join(items, " + "), manualToolsInstallCmd(needServer, needSecret))
 	}

@@ -264,7 +264,7 @@ func toHub(args []string) error {
 			}
 		}
 		if strings.TrimSpace(*guardSpace) == "" || strings.TrimSpace(*guardUnit) == "" {
-			return fmt.Errorf("--apply-guards requires --guard-unit <unit> (and --space <space> or --guard-space <space>)")
+			return fmt.Errorf("--apply-guards requires explicit --guard-space <space> (or --space <space>) and --guard-unit <unit>")
 		}
 	}
 	if *shareSetup {
@@ -366,7 +366,7 @@ func toHub(args []string) error {
 			spaceFlag = " --space " + sp
 		}
 		fmt.Println("Nothing was written. Preview only (Zero Hub).")
-		fmt.Printf("Promote to Cloud Hub:  cub agent push --cloud%s --apply-guards --guard-unit <unit> --yes\n", spaceFlag)
+		fmt.Printf("Promote to Cloud Hub:  cub agent push --cloud%s --yes  (add --apply-guards --guard-unit <unit> for server guards)\n", spaceFlag)
 		fmt.Printf("Or offline Local Hub:  cub agent push --local%s --yes  (Apple Silicon Mac solo eval, no SaaS)\n", spaceFlag)
 		return nil
 	case err == errNoHubYet && *context == "":
