@@ -124,23 +124,41 @@ func SubBranch(parentLast, last bool) string {
 }
 
 // Render writes a rounded Unicode card with a header title, body lines, and an
-// optional dimmed footer line inside the box.
+// optional dimmed footer line inside the box. Long lines are word-wrapped cleanly
+// to keep every card readable in standard 80–90 column terminals and IDE panes.
 func Render(w io.Writer, title string, lines []string, footer string, color bool) {
 	const minWidth = 58
+	const maxInner = 84
+
+	var wrappedLines []string
+	for _, l := range lines {
+		wrappedLines = append(wrappedLines, wrapCardLine(l, maxInner)...)
+	}
+	var wrappedFooter []string
+	if footer != "" {
+		wrappedFooter = wrapPlainLine(footer, maxInner)
+	}
+
+	if VisibleWidth(title) > maxInner-2 {
+		title = truncateVisible(title, maxInner-2)
+	}
 
 	inner := VisibleWidth(title) + 2
-	for _, l := range lines {
+	for _, l := range wrappedLines {
 		if n := VisibleWidth(l); n > inner {
 			inner = n
 		}
 	}
-	if footer != "" {
-		if n := VisibleWidth(footer); n > inner {
+	for _, fl := range wrappedFooter {
+		if n := VisibleWidth(fl); n > inner {
 			inner = n
 		}
 	}
 	if inner < minWidth {
 		inner = minWidth
+	}
+	if inner > maxInner {
+		inner = maxInner
 	}
 
 	// Top border: ╭─ <title> ───────╮
@@ -163,13 +181,90 @@ func Render(w io.Writer, title string, lines []string, footer string, color bool
 		fmt.Fprintf(w, "%s %s%s %s\n", bar, text, strings.Repeat(" ", pad), bar)
 	}
 
-	for _, l := range lines {
+	for _, l := range wrappedLines {
 		writeRow(l)
 	}
-	if footer != "" {
+	if len(wrappedFooter) > 0 {
 		fmt.Fprintf(w, "%s\n", Cyan("├"+strings.Repeat("─", inner+2)+"┤", color))
-		writeRow(Dim(footer, color))
+		for _, fl := range wrappedFooter {
+			writeRow(Dim(fl, color))
+		}
 	}
 
 	fmt.Fprintf(w, "%s\n", Cyan("╰"+strings.Repeat("─", inner+2)+"╯", color))
+}
+
+func truncateVisible(s string, limit int) string {
+	if VisibleWidth(s) <= limit {
+		return s
+	}
+	plain := ansiSeq.ReplaceAllString(s, "")
+	runes := []rune(plain)
+	if limit <= 3 {
+		return string(runes[:limit])
+	}
+	return string(runes[:limit-3]) + "..."
+}
+
+func wrapCardLine(line string, width int) []string {
+	if VisibleWidth(line) <= width {
+		return []string{line}
+	}
+	plain := ansiSeq.ReplaceAllString(line, "")
+	contPrefix := "    "
+	if strings.HasPrefix(plain, "├── ") || strings.HasPrefix(plain, "│   ") {
+		contPrefix = "│   "
+	}
+	if len(plain) > 17 && (strings.HasPrefix(plain, "├── ") || strings.HasPrefix(plain, "└── ")) {
+		contPrefix += "             "
+	}
+	return wrapPlainWithIndent(plain, width, contPrefix)
+}
+
+func wrapPlainLine(line string, width int) []string {
+	if VisibleWidth(line) <= width {
+		return []string{line}
+	}
+	return wrapPlainWithIndent(ansiSeq.ReplaceAllString(line, ""), width, "")
+}
+
+func wrapPlainWithIndent(plain string, width int, contIndent string) []string {
+	if utf8.RuneCountInString(plain) <= width {
+		return []string{plain}
+	}
+	var out []string
+	cur := plain
+	indentWidth := utf8.RuneCountInString(contIndent)
+	if indentWidth >= width-16 {
+		contIndent = "    "
+		indentWidth = 4
+	}
+	first := true
+	for utf8.RuneCountInString(cur) > width {
+		runes := []rune(cur)
+		cut := width
+		minSplit := 12
+		if !first && indentWidth+8 > minSplit {
+			minSplit = indentWidth + 8
+		}
+		for i := width; i >= minSplit; i-- {
+			if runes[i-1] == ' ' {
+				cut = i
+				break
+			}
+		}
+		chunk := strings.TrimRight(string(runes[:cut]), " ")
+		rest := strings.TrimLeft(string(runes[cut:]), " ")
+		out = append(out, chunk)
+		if rest == "" {
+			cur = ""
+			break
+		}
+		cur = contIndent + rest
+		first = false
+	}
+	if cur != "" {
+		out = append(out, cur)
+	}
+	return out
 }

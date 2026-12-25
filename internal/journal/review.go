@@ -191,9 +191,6 @@ func Review(args []string, w io.Writer) error {
 		writeReviewMarkdown(w, files, direct)
 		writeTouches(w, touches, true)
 		writeOverlaysMarkdown(w, overlays)
-		if hasUnrecordedWhy(files, overlays) {
-			fmt.Fprintln(w, "\n_Some values show `no record`. To include AI-session reasons automatically in PR reviews, install the MIT `<7 MB` plugin (`curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh`) and opt in with `CUB_MINI_RECORD_IN_REPO=1`, or attach a redacted diff card via `cub agent changes --export-md diff.md`._")
-		}
 	} else {
 		if signed != "" {
 			fmt.Fprintf(w, "%s\n\n", signed)
@@ -490,13 +487,14 @@ func writeReviewMarkdown(w io.Writer, files []reviewedFile, direct []Command) {
 			}
 		}
 	}
+	introURL := "https://confighub.github.io/helm-expt/ai-agents/brief/intro.html"
 	switch {
 	case recordedAny:
-		fmt.Fprintf(w, "\n<sub>Why each value changed is from the [ConfigHub plugin](%s) — durable config for coding agents that remembers *why* values changed and keeps production rollouts on your terms (zero server, two commands to install).</sub>\n", PluginURL)
+		fmt.Fprintf(w, "\n<sub>Reasons recorded locally by [ConfigHub](%s) ([MIT source](%s), offline, zero credentials uploaded). Review the [security model](https://confighub.github.io/helm-expt/ai-agents/brief/trust.html).</sub>\n", introURL, PluginURL)
 	case committedAny:
-		fmt.Fprintf(w, "\n<sub>Why each value changed is from the message of the commit that changed it. Add the [ConfigHub plugin](%s) (open source, zero server, two commands to install) to record *why* in every change, keep settings intact across sessions, and approve production on your terms.</sub>\n", PluginURL)
+		fmt.Fprintf(w, "\n<sub>Why each value changed is from the message of the commit that changed it. To include AI-session intent automatically, see [ConfigHub](%s) ([MIT source](%s), offline) and opt in with `CUB_MINI_RECORD_IN_REPO=1`, or export a redacted PR card via `cub agent changes --export-md diff.md`.</sub>\n", introURL, PluginURL)
 	default:
-		fmt.Fprintf(w, "\n<sub>No record says why these values changed. Add the [ConfigHub plugin](%s) (open source, zero server, two commands to install) to record *why* agents change config, keep settings intact across sessions, and approve production on your terms.</sub>\n", PluginURL)
+		fmt.Fprintf(w, "\n<sub>Some values show `no record`. To include AI-session reasons automatically in PR reviews, see [ConfigHub](%s) ([MIT source](%s), offline, zero credentials uploaded) and opt in with `CUB_MINI_RECORD_IN_REPO=1`, or attach a redacted card via `cub agent changes --export-md diff.md`.</sub>\n", introURL, PluginURL)
 	}
 }
 

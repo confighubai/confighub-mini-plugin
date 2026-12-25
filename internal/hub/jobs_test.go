@@ -633,17 +633,17 @@ func TestToHubLocalCloudAndInteractiveBridge(t *testing.T) {
 		handAppJob = oldHand
 	})
 	toHubStdinIsTTY = func() bool { return true }
-	toHubPromptIO = func(io.Writer) (string, error) { return "1", nil }
+	toHubPromptIO = func(io.Writer) (string, error) { return "2", nil }
 	handAppJob = func(program, cfg string, req appJobRequest) (appJobAnswer, error) {
 		*handed = append(*handed, req)
 		return appJobAnswer{Context: "mini"}, nil
 	}
 	out.Reset()
 	if err := captureStdout(&out, func() error { return toHub(nil) }); err != nil {
-		t.Fatalf("interactive choice 1: %v", err)
+		t.Fatalf("interactive choice 2 (Local Hub): %v", err)
 	}
 	if len(*handed) != 1 || (*handed)[0].Job != "hub" {
-		t.Errorf("interactive choice 1 handed %+v, want Local Hub start", *handed)
+		t.Errorf("interactive choice 2 handed %+v, want Local Hub start", *handed)
 	}
 
 	// 4. Interactive prompt choosing [q] stays in Zero Hub dry-run without starting anything.
@@ -660,9 +660,9 @@ func TestToHubLocalCloudAndInteractiveBridge(t *testing.T) {
 		t.Errorf("interactive choice q missing graduation hint:\n%s", out.String())
 	}
 
-	// 5. Interactive prompt choosing [2] triggers Cloud Hub login path.
+	// 5. Interactive prompt choosing [1] triggers Cloud Hub login path.
 	cloudCalled := false
-	toHubPromptIO = func(io.Writer) (string, error) { return "2", nil }
+	toHubPromptIO = func(io.Writer) (string, error) { return "1", nil }
 	toHubCloudLogin = func(cub, cfg string) error {
 		cloudCalled = true
 		return fmt.Errorf("mock-auth-stop")

@@ -302,8 +302,9 @@ func TestSandboxExecServiceConnectionGuardrails(t *testing.T) {
 				t.Fatalf("child command executed despite guardrail block")
 			}
 			got := out.String()
+			flatGot := strings.Join(strings.Fields(strings.NewReplacer("│", " ", "├", " ", "└", " ", "─", " ").Replace(got)), " ")
 			for _, want := range tc.wantCard {
-				if !strings.Contains(got, want) {
+				if !strings.Contains(got, want) && !strings.Contains(flatGot, want) {
 					t.Fatalf("guardrail card missing %q:\n%s", want, got)
 				}
 			}

@@ -204,7 +204,7 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 	//    Never includes X-Owner-Token or owner revocation controls.
 	//    When --for is specified, include --as in the generated join commands so
 	//    pasting the printed command matches regardless of the recipient's local $USER.
-	joinCmd := "confighub env join " + inv.InviteURL
+	joinCmd := "cub agent join " + inv.InviteURL
 	if recipientLabel != "" {
 		joinCmd += " --as " + formatJoinAsArg(recipientLabel)
 	}
@@ -220,11 +220,11 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 		card.Branch(false)+fmt.Sprintf("unlocks %s", unlocks),
 		card.Branch(false)+card.Green("guard   live keys blocked (--mode test) · zero .env on disk · expires "+inv.ExpiresAt, color),
 		card.Branch(false)+fmt.Sprintf("run     %s", card.Bold(joinCmd, color)),
-		card.Branch(true)+fmt.Sprintf("1st-run %s", "brew install confighub/tap/confighub-plugin && "+joinCmd),
+		card.Branch(true)+fmt.Sprintf("1st-run %s", "curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh -s -- --no-setup && "+joinCmd),
 	)
 	footer := "confirm the intended recipient & key fingerprint before approving"
 	if !noFooter {
-		footer += " · Try ConfigHub on your app: https://confighub.github.io/helm-expt/ai-agents/#try-on-my-app"
+		footer += " · Try ConfigHub: https://confighub.github.io/helm-expt/ai-agents/brief/intro.html"
 	}
 	card.Render(w, fmt.Sprintf("ConfigHub · Recipient Invite · %s (%s · %s)", appName, variant, mode), rows, footer, color)
 
@@ -352,7 +352,7 @@ func EnvJoin(args []string, w io.Writer) error {
 		}
 		switch {
 		case a == "--help" || a == "-h":
-			fmt.Fprintln(w, "usage: confighub env join INVITE_URL_OR_CODE [--server URL] [--as LABEL] [--timeout SECONDS] -- CMD...")
+			fmt.Fprintln(w, "usage: cub agent join INVITE_URL_OR_CODE [--server URL] [--as LABEL] [--timeout SECONDS] -- CMD...")
 			return nil
 		case a == "--server" && i+1 < len(args):
 			i++
@@ -369,11 +369,11 @@ func EnvJoin(args []string, w io.Writer) error {
 		case !strings.HasPrefix(a, "-") && inviteArg == "":
 			inviteArg = a
 		default:
-			return fmt.Errorf("unknown flag %q; see confighub env join --help", a)
+			return fmt.Errorf("unknown flag %q; see cub agent join --help", a)
 		}
 	}
 	if inviteArg == "" {
-		return errors.New("invite URL or code is required (e.g. confighub env join https://confighub-env-relay.fly.dev/env/CH-XXXX -- npm run dev)")
+		return errors.New("invite URL or code is required (e.g. cub agent join https://confighub-env-relay.fly.dev/env/CH-XXXX -- npm run dev)")
 	}
 	code := inviteArg
 	if strings.HasPrefix(inviteArg, "http://") || strings.HasPrefix(inviteArg, "https://") {
@@ -467,6 +467,8 @@ func EnvJoin(args []string, w io.Writer) error {
 		return nil
 	}
 
+	fmt.Fprintf(os.Stderr, "ConfigHub: injected %d staging var(s) + %d memory-only key(s)/proxy token(s) (0 .env written). Share yours: cub agent share\n",
+		len(grant.NonSecretEnv), sealedCount)
 	cmd := exec.Command(cmdArgs[0], cmdArgs[1:]...)
 	env := os.Environ()
 	for k, v := range injected {

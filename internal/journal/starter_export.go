@@ -82,10 +82,11 @@ func StarterExport(args []string, w io.Writer) error {
 		about = fmt.Sprintf("Shared defaults exported from %s (non-secret settings; private prompts omitted).", filepath.Base(dir))
 	}
 
-	// Collect non-secret settings from supported config files.
+	// Collect non-secret settings from supported config files (including .env.example,
+	// TOML, and JSONC so starter-export captures Stage-Zero starter defaults too).
 	var detectedFiles []string
 	values := map[string]string{}
-	for _, rel := range []string{".env", "app-config.json"} {
+	for _, rel := range []string{".env.example", ".env", ".env.local", "app-config.json", "wrangler.jsonc", "fly.toml", "vercel.json"} {
 		data, err := os.ReadFile(filepath.Join(dir, rel))
 		if err != nil {
 			continue
@@ -100,8 +101,18 @@ func StarterExport(args []string, w io.Writer) error {
 			}
 		}
 	}
+	// Preserve explicit Space field lock reasons (user-approved constraints, never private chat transcripts).
+	lockReasons := map[string]string{}
+	for _, fl := range ListLocks(Project(dir)) {
+		if fl.Reason != "" && !Credential(fl.Key, fl.Reason) && !containsLivePrefix(fl.Reason) {
+			lockReasons[fl.Key] = fl.Reason
+		}
+		if _, ok := values[fl.Key]; !ok && !Credential(fl.Key, "") {
+			values[fl.Key] = ""
+		}
+	}
 	if len(values) == 0 {
-		return fmt.Errorf("no non-secret settings found in .env or app-config.json under %s", dir)
+		return fmt.Errorf("no non-secret settings found in .env, .env.example, or config files under %s", dir)
 	}
 
 	// Never fall back to private user prompts or unreviewed local journal text
@@ -125,6 +136,9 @@ func StarterExport(args []string, w io.Writer) error {
 	fmt.Fprintf(&b, "defaults:\n")
 	for _, k := range keys {
 		r := approvedReasons[k]
+		if r == "" {
+			r = lockReasons[k]
+		}
 		if r == "" {
 			r = fmt.Sprintf("Default %s exported from %s.", k, filepath.Base(dir))
 		}
@@ -168,6 +182,9 @@ func sanitizeStarterName(s string) string {
 	res := strings.Trim(out.String(), "-")
 	if res == "" {
 		return "exported-app"
+	}
+	if res[0] < 'a' || res[0] > 'z' {
+		res = "app-" + res
 	}
 	return res
 }
