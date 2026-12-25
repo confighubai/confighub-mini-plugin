@@ -5,7 +5,7 @@ set -euo pipefail
 # Works on Debian/Ubuntu/Alpine Linux (amd64 and arm64) in GitHub Codespaces,
 # DevPod, VS Code Dev Containers, and Cursor Dev Containers.
 
-VERSION="${VERSION:-v0.99.92}"
+VERSION="${VERSION:-v0.99.93}"
 INSTALL_DIR="${INSTALL_DIR:-/usr/local/bin}"
 
 OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
