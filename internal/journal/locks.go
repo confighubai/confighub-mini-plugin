@@ -285,13 +285,11 @@ func FieldLocks(args []string, w io.Writer) error {
 
 // looksLikeConfigFilename reports whether key looks like a bare file path or
 // config filename (e.g. ".env", "config/app.yaml", "wrangler.jsonc") rather
-// than a setting key name ("DB_MAX_CONNS") or explicit file:key selector (".env:DB_URL").
+// than a setting key name ("DB_MAX_CONNS"), Kubernetes annotation/label key
+// ("argocd.argoproj.io/sync-options"), or explicit file:key selector (".env:DB_URL").
 func looksLikeConfigFilename(key, project string) bool {
 	if strings.Contains(key, ":") {
 		return false
-	}
-	if strings.HasPrefix(key, ".") || strings.Contains(key, "/") || strings.Contains(key, `\`) {
-		return true
 	}
 	lower := strings.ToLower(key)
 	for _, ext := range []string{".env", ".yaml", ".yml", ".json", ".jsonc", ".toml", ".ini", ".properties", ".conf", ".cfg"} {
@@ -303,6 +301,20 @@ func looksLikeConfigFilename(key, project string) bool {
 		if fi, err := os.Stat(filepath.Join(project, key)); err == nil && !fi.IsDir() {
 			return true
 		}
+	}
+	if strings.HasPrefix(key, ".") || strings.Contains(key, `\`) {
+		return true
+	}
+	if strings.Contains(key, "/") {
+		// Allow DNS-prefixed Kubernetes annotation/label keys like
+		// "argocd.argoproj.io/sync-options" or "kustomize.toolkit.fluxcd.io/ssa".
+		if strings.Count(key, "/") == 1 {
+			prefix, name, _ := strings.Cut(key, "/")
+			if prefix != "" && name != "" && !strings.HasPrefix(prefix, ".") && strings.Contains(prefix, ".") && !strings.Contains(name, ".") {
+				return false
+			}
+		}
+		return true
 	}
 	return false
 }

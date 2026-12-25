@@ -56,3 +56,31 @@ func TestPersonalFieldLockBlocksPreToolUseAndUnlocks(t *testing.T) {
 		t.Fatalf("unlocked field was still denied:\n%s", hookOut.String())
 	}
 }
+
+func TestLooksLikeConfigFilenameAllowsK8sAnnotations(t *testing.T) {
+	project := t.TempDir()
+	for _, allowed := range []string{
+		"DB_MAX_CONNS",
+		"db.max_conns",
+		".env:DB_URL",
+		"argocd.argoproj.io/sync-options",
+		"kustomize.toolkit.fluxcd.io/ssa",
+		"app.kubernetes.io/part-of",
+	} {
+		if looksLikeConfigFilename(allowed, project) {
+			t.Errorf("looksLikeConfigFilename(%q) = true, want false", allowed)
+		}
+	}
+	for _, blocked := range []string{
+		".env",
+		".env.local",
+		"deploy-config.yaml",
+		"config/app.yaml",
+		"./wrangler.jsonc",
+		"apps/checkout/base/deployment.yaml",
+	} {
+		if !looksLikeConfigFilename(blocked, project) {
+			t.Errorf("looksLikeConfigFilename(%q) = false, want true", blocked)
+		}
+	}
+}
