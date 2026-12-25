@@ -452,6 +452,9 @@ func agentStarter(args []string, w io.Writer) error {
 	} else if len(res.ConnectedStacks) > 0 {
 		lines = append(lines, card.Branch(false)+fmt.Sprintf("stacks       %s connected %s", card.Green("✓", color), strings.Join(res.ConnectedStacks, ", ")))
 	}
+	if len(pos) > 0 && pos[0] != "apply" && !strings.EqualFold(strings.TrimSuffix(strings.TrimSpace(pos[0]), ".yaml"), m.Starter) {
+		lines = append(lines, card.Branch(false)+fmt.Sprintf("alias        %s resolved %q -> %q", card.Dim("·", color), pos[0], m.Starter))
+	}
 	if len(res.DefaultsAdded) > 0 {
 		lines = append(lines, card.Branch(false)+fmt.Sprintf(".env.example %s %d default(s): %s", card.Green("✓", color), len(res.DefaultsAdded), strings.Join(res.DefaultsAdded, ", ")))
 	} else if len(res.DefaultsKept) > 0 {

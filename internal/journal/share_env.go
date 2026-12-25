@@ -220,7 +220,7 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 		card.Branch(false)+fmt.Sprintf("unlocks %s", unlocks),
 		card.Branch(false)+card.Green("guard   live keys blocked (--mode test) · zero .env on disk · expires "+inv.ExpiresAt, color),
 		card.Branch(false)+fmt.Sprintf("run     %s", card.Bold(joinCmd, color)),
-		card.Branch(true)+fmt.Sprintf("1st-run %s", "curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh -s -- --no-setup && "+joinCmd),
+		card.Branch(true)+fmt.Sprintf("1st-run %s", "curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh -s -- --no-setup && export PATH=\"$HOME/.local/bin:$PATH\" && "+joinCmd),
 	)
 	footer := "confirm the intended recipient & key fingerprint before approving"
 	if !noFooter {

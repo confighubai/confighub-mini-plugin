@@ -49,13 +49,21 @@ func TestWave1CardWidthCapAndStarterBidirectionalRoundTrip(t *testing.T) {
 	dir := t.TempDir()
 	_ = os.WriteFile(filepath.Join(dir, "vercel.json"), []byte("{}\n"), 0o600)
 
-	// 1. Normalized lookup resolves `next-js` -> `nextjs-vercel`.
+	// 1. Normalized lookup resolves `next-js` -> `nextjs-vercel` with an explicit alias note,
+	//    and the new `coder` starter is embedded and runnable offline.
 	var out bytes.Buffer
 	if err := agentStarter([]string{"next-js", "--dir", dir, "--dry-run"}, &out); err != nil {
 		t.Fatalf("next-js normalized lookup failed: %v", err)
 	}
-	if !strings.Contains(out.String(), `starter "nextjs-vercel"`) {
-		t.Fatalf("expected nextjs-vercel, got:\n%s", out.String())
+	if !strings.Contains(out.String(), `starter "nextjs-vercel"`) || !strings.Contains(out.String(), `resolved "next-js" -> "nextjs-vercel"`) {
+		t.Fatalf("expected nextjs-vercel + alias note, got:\n%s", out.String())
+	}
+	out.Reset()
+	if err := agentStarter([]string{"coder", "--dir", dir, "--dry-run"}, &out); err != nil {
+		t.Fatalf("coder starter failed: %v", err)
+	}
+	if !strings.Contains(out.String(), "CODER_SANDBOX_MODE") {
+		t.Fatalf("coder starter missing CODER_SANDBOX_MODE:\n%s", out.String())
 	}
 
 	// 2. Fuzzy hint + <=78-col wrapped list on unknown starter.
