@@ -99,6 +99,20 @@ func TestAgentStoryAllFlagshipsCLIAndSetupOnly(t *testing.T) {
 					}
 				}
 			}
+			if s.Slug == "cold-handoff" {
+				for _, wt := range []string{"wt-agent-a", "wt-agent-b"} {
+					p := setupRep.Worktrees[wt]
+					if p == "" {
+						t.Fatalf("cold-handoff missing worktree %s", wt)
+					}
+					if _, err := os.Stat(filepath.Join(p, "fleet", "eu-west-1.yaml")); err != nil {
+						t.Fatalf("cold-handoff worktree %s missing fleet/eu-west-1.yaml: %v", wt, err)
+					}
+				}
+				if len(rep.Acts) < 4 {
+					t.Fatalf("cold-handoff expected >=4 acts (inner + outer loop), got %d", len(rep.Acts))
+				}
+			}
 		})
 	}
 }
