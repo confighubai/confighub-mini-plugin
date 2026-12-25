@@ -8,9 +8,9 @@ set -euo pipefail
 #
 # Usage inside a Daytona sandbox:
 #   CONFIGHUB_SPACE=shop-staging ./bootstrap-sandbox.sh
-#   ./bootstrap-sandbox.sh --space shop-staging --version v0.99.92
+#   ./bootstrap-sandbox.sh --space shop-staging --version v0.99.93
 
-VERSION="${CONFIGHUB_VERSION:-v0.99.92}"
+VERSION="${CONFIGHUB_VERSION:-v0.99.93}"
 SPACE="${CONFIGHUB_SPACE:-}"
 
 while [ "$#" -gt 0 ]; do
