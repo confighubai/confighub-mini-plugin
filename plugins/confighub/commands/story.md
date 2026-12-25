@@ -1,6 +1,6 @@
 ---
 description: Play an interactive, AI-led ConfigHub story in an isolated /tmp Space — synthetic sample app by default, or add --from-repo . to rehearse on a secret-free /tmp copy of your own repo
-argument-hint: "[3-agents|rds-lock|prod-hold|share-env|sandbox|approval-gate|gitops-fleet|app-config|1..36|starter] [--from-repo .] [--with STACK] [--in SANDBOX]"
+argument-hint: "[3-agents|cold-handoff|rds-lock|prod-hold|share-env|sandbox|approval-gate|gitops-fleet|app-config|1..36|starter] [--from-repo .] [--with STACK] [--in SANDBOX]"
 ---
 
 Lead the person through a live, interactive ConfigHub story right inside this chat without touching their real repository:

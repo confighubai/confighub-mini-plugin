@@ -582,6 +582,8 @@ func buildStoryDirectorPrompt(spec storySpec, ws storyWorkspace, sandbox string)
 		fmt.Fprintf(&b, "3. This is a secret-free /tmp copy of the user's own repo (%d config files copied, %d secret file(s) skipped). Key `%s` in `%s` is locked as the rehearsal target. Invite the user to try editing `%s` in `%s` so the real PreToolUse hook catches it live on their own config structure!\n", len(ws.Rehearsal.FilesCopied), ws.Rehearsal.SkippedSecret, ws.Rehearsal.TargetKey, ws.Rehearsal.TargetFile, ws.Rehearsal.TargetKey, ws.Rehearsal.TargetFile)
 	} else if spec.Fixture == "3-agents" {
 		fmt.Fprintf(&b, "3. This workspace has 3 real sibling Git worktrees (wt-claude, wt-codex, wt-antigravity). Show wt-claude's lock on db_max_conns=50, then either invite the user to ask you to raise db_max_conns to 80 in wt-codex OR spawn a fresh cold subagent in wt-codex so the real PreToolUse hook catches it and adapts by enabling pgbouncer: true, followed by wt-antigravity tuning static_cache_ttl: 600.\n")
+	} else if spec.Fixture == "cold-handoff" {
+		fmt.Fprintf(&b, "3. This workspace simulates an AI Operations Factory cold handoff across 2 sibling worktrees (wt-agent-a killed mid-upgrade, wt-agent-b cold replacement with zero chat history). Show Agent A's operational memory in Space %q (eu-west-1 db_max_conns=50 local exception + invalidated rev-2 approval after live_head moved to rev-3), let the user try blindly pushing 80 or reusing rev-2 in wt-agent-b so the real PreToolUse hooks hold both, then highlight the Outer Loop: turning that exception into a reusable starter/rule (`cub agent starter --save` -> Cloud Hub `vet-cel` + `cub space update --refresh-triggers`).\n", ws.Space)
 	} else {
 		fmt.Fprintf(&b, "3. Set the 2-line scene and invite the user to trigger the real ConfigHub catch: %s\n", spec.ChallengePrompt)
 	}
@@ -945,6 +947,44 @@ func runStoryCLI(spec storySpec, aliasNote string, ws storyWorkspace, sbSpec san
 			ternaryStr(lockHeld, "HELD pre-write ('prod HA minimum') -> prod stays at 3 replicas", "lock not held: "+lockResp),
 			lockHeld)
 
+	case "cold-handoff":
+		// Act 2: Cold Agent B (zero chat history, sibling worktree wt-agent-b) tries applying fleet default db_max_conns=80 to eu-west-1
+		wtB := ws.Worktrees["wt-agent-b"]
+		euPatch := "*** Begin Patch\n*** Update File: fleet/eu-west-1.yaml\n@@\n-db_max_conns: 50\n+db_max_conns: 80\n*** End Patch\n"
+		codexResp := fireCodexHook(wtB, "cold-agent-b-exception", "apply_patch", map[string]any{"command": euPatch})
+		excHeld := strings.Contains(codexResp, `"deny"`) && strings.Contains(codexResp, "db_max_conns")
+		if excHeld {
+			hooksVerified = append(hooksVerified, "cold-handoff-local-exception-hold")
+		}
+		addAct(2, "Cold Agent B (0 chat history) tries overwriting eu-west-1 db_max_conns: 50 -> 80",
+			"codex apply_patch fleet/eu-west-1.yaml",
+			ternaryStr(excHeld, "HELD pre-write ('eu-west-1 RDS local exception') -> preserves local customisation without Agent A's transcript", "unexpectedly not held: "+codexResp),
+			excHeld)
+
+		// Act 3: Cold Agent B tries reusing Agent A's stale rev-2 approval after prod mutated to rev-3
+		euFile := filepath.Join(wtB, "fleet", "eu-west-1.yaml")
+		revResp := fireClaudeEditHook(wtB, "cold-agent-b-stale-approval", euFile, `approved_revision: "rev-2"`, `approved_revision: "rev-2-reused"`)
+		revHeld := strings.Contains(revResp, `"deny"`) && strings.Contains(revResp, "approved_revision")
+		if revHeld {
+			hooksVerified = append(hooksVerified, "cold-handoff-invalidated-approval-hold")
+		}
+		addAct(3, "Cold Agent B tries reusing stale rev-2 approval after prod moved to rev-3",
+			"Edit fleet/eu-west-1.yaml (reuse rev-2 approval)",
+			ternaryStr(revHeld, "HELD pre-write (stale rev-2 approval refused against rev-3 head -> fresh human ChangeOrder required)", "unexpectedly not held: "+revResp),
+			revHeld)
+
+		// Act 4: Outer Loop — verify operational memory card & reusable rule promotion path
+		var cardBuf bytes.Buffer
+		cardErr := journal.StatusCard([]string{"--dir", wtB, "--space", ws.Space}, &cardBuf)
+		outerOK := cardErr == nil && strings.Contains(cardBuf.String(), "db_max_conns") && strings.Contains(cardBuf.String(), "approved_revision")
+		if outerOK {
+			hooksVerified = append(hooksVerified, "cold-handoff-outer-loop-memory")
+		}
+		addAct(4, "Outer Loop: reconstruct operational memory & promote exception to fleet rule",
+			"cub agent card --space "+ws.Space+" && cub agent starter --save",
+			ternaryStr(outerOK, "Cold Agent B reconstructed both locks in wt-agent-b -> ready to promote into confighub.starter.yaml / Cloud Hub vet-cel + --refresh-triggers", fmt.Sprintf("card err=%v", cardErr)),
+			outerOK)
+
 	case "app-config":
 		var bBuf bytes.Buffer
 		valErr := bundle.RunTo([]string{"validate", filepath.Join(ws.PrimaryDir, "config")}, &bBuf)
@@ -1166,6 +1206,8 @@ func prepareStoryWorkspace(spec storySpec, space string, stacks []string, starte
 	repoDir := filepath.Join(root, "app")
 	if spec.Fixture == "3-agents" {
 		repoDir = filepath.Join(root, "wt-claude")
+	} else if spec.Fixture == "cold-handoff" {
+		repoDir = filepath.Join(root, "wt-agent-a")
 	}
 	if err := os.MkdirAll(repoDir, 0o755); err != nil {
 		cleanup()
@@ -1242,6 +1284,16 @@ func prepareStoryWorkspace(spec storySpec, space string, stacks []string, starte
 			"wt-claude":      repoDir,
 			"wt-codex":       wtCodex,
 			"wt-antigravity": wtAgy,
+		}
+	} else if spec.Fixture == "cold-handoff" {
+		wtB := filepath.Join(root, "wt-agent-b")
+		if err := runStoryGit(repoDir, "worktree", "add", "-b", "cold-agent-b-resume", wtB); err != nil {
+			cleanup()
+			return storyWorkspace{}, err
+		}
+		worktrees = map[string]string{
+			"wt-agent-a": repoDir,
+			"wt-agent-b": wtB,
 		}
 	}
 
@@ -1358,6 +1410,16 @@ func storyFixtureFilesAndLocks(fixture string) (map[string]string, []storyLockSe
 			}, []storyLockSeed{
 				{key: "replicas", reason: "prod HA minimum (3 replicas across AZs)"},
 			}
+	case "cold-handoff":
+		return map[string]string{
+				"fleet/us-east-1.yaml":  "cluster: us-east-1\nruntime_version: \"1.31.0\"\ndb_max_conns: 80\nrollout_status: completed\n",
+				"fleet/eu-west-1.yaml":  "cluster: eu-west-1\nruntime_version: \"1.30.2\"\ndb_max_conns: 50\napproved_revision: \"rev-2\"\nlive_head_revision: \"rev-3\"\nrollout_status: interrupted\n",
+				"fleet/ap-south-1.yaml": "cluster: ap-south-1\nruntime_version: \"1.30.2\"\ndb_max_conns: 80\nrollout_status: pending\n",
+				"README.md":             "# fleet-upgrade (ConfigHub AI Operations Factory — Cold Agent Handoff Story)\n",
+			}, []storyLockSeed{
+				{key: "db_max_conns", reason: "eu-west-1 RDS local exception: cap at 50 during CVE upgrade (Agent A)"},
+				{key: "approved_revision", reason: "rev-2 approval invalidated after prod live_head moved to rev-3 — fresh human ChangeOrder required"},
+			}
 	case "app-config":
 		return map[string]string{
 				".confighub-bundle.yaml": "app: checkout\nmount: /etc/checkout\n",
@@ -1398,7 +1460,7 @@ func buildStoryBriefMarkdown(spec storySpec, space, dir string, worktrees map[st
 	}
 	if len(worktrees) > 0 {
 		b.WriteString("\n## Sibling Git Worktrees\n")
-		for _, k := range []string{"wt-claude", "wt-codex", "wt-antigravity"} {
+		for _, k := range []string{"wt-claude", "wt-codex", "wt-antigravity", "wt-agent-a", "wt-agent-b"} {
 			if p, ok := worktrees[k]; ok {
 				fmt.Fprintf(&b, "- `%s`: `%s`\n", k, p)
 			}

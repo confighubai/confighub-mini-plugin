@@ -30,22 +30,37 @@ Then suggest the smallest useful thing I could try myself, what it requires and 
 
 ## Or install directly (10 seconds)
 
-Open-source MIT · ~7 MB per platform · `v0.99.93` · macOS & Linux · ~19 ms offline hooks · zero background server:
+Open-source MIT · ~7 MB per platform · `v0.99.94` · macOS & Linux · ~19 ms offline hooks · zero background server:
 
 ```sh
-claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub
+curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh
 ```
 
-Or install on classic `cub` (just **two extras**: `cub agent` and `cub bundle`) and launch in a durable Space with zero edits to `~/.claude` or `~/.codex`:
+Or install via Claude Code marketplace (`cub@confighub`) or classic `cub`:
 
 ```sh
-cub plugin install confighubai/confighub-mini-plugin   # standalone Homebrew: brew install confighub/tap/confighub-plugin && confighub local shim
+claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install cub@confighub
+# or on classic cub:
+cub plugin install confighubai/confighub-mini-plugin
+```
+
+**Play any story live in 60s (never touches your real repo):**
+
+```sh
+cub agent story 3-agents                         # synthetic /tmp sample app (3 sibling Git worktrees)
+cub agent story 3-agents --from-repo .           # rehearse on a secret-free /tmp copy of your own repo
+cub agent story cold-handoff                     # AI Operations Factory: kill agent mid-upgrade + mutate prod + cold handoff
+```
+
+Or attach stack bindings and launch in a durable Space with zero edits to `~/.claude` or `~/.codex`:
+
+```sh
 cub agent connect vercel stripe                        # attach stack bindings to this Space's operational memory
 cub agent claude --in nono                             # launch Claude in nono + Space memory/locks (or --in coder:WS / --in daytona:SB)
-cub agent push                                         # interactive bridge: start Local Hub (--local) or sign in to Cloud Hub (--cloud)
+cub agent push                                         # interactive bridge: sign in to Cloud Hub (--cloud) or Local Hub (--local)
 ```
 
-*Inside Claude, Codex, or Antigravity you just speak plain English (or `/confighub:*`); inside a Coder/Daytona/Dev Container template just run `claude` or `codex` — the template already binds the Space.*
+*Inside Claude, Codex, or Antigravity you just speak plain English (or `/cub:*`); inside a Coder/Daytona/Dev Container template just run `claude` or `codex` — the template already binds the Space.*
 
 macOS & Linux · Zero outbound network on normal hooks · MIT · `--scope project` for one repo · `SHA256SUMS` verified ([Security review](docs/security.md))
 
@@ -76,7 +91,7 @@ macOS & Linux · Zero outbound network on normal hooks · MIT · `--scope projec
    Stopped before writing. Confirm in your next message to override.
 
 # Anytime later (or export a zero-install PR note for a reviewer)
-> /confighub:why LATE_ORDER_HOURS
+> /cub:why LATE_ORDER_HOURS
 app-config.json · LATE_ORDER_HOURS = 48  (24 → 48, session sess-1)
 asked: "Raise LATE_ORDER_HOURS from 24 to 48 because Monday carrier scans lag."
 ```
@@ -103,21 +118,22 @@ Uses `app-config.json` so `.env` permission prompts never interrupt your first r
 | Capability | Command / hook | What happens |
 |---|---|---|
 | **Silent-revert & prod holds** | Automatic `PreToolUse` | Stops edits that undo another session's uncommitted config (Claude Code & Codex CLI `apply_patch` in `v0.99.65+`) and holds direct prod commands (`vercel`, `fly`, `heroku`) across same-turn retries until you confirm. |
-| **Named staging previews** | `cub env preview` · `cub env try` | Spin up named staging/feature previews beside the working version without duplicating `.env` files or waiting on PRs. |
-| **Share test access safely** | `cub env share --mode test --proxy` | Give a named colleague (`--for NAME`) capped, revocable test-API access in memory (`openai`, `anthropic`, `stripe`, `resend`, or `custom=...`) — recipient card on stdout, owner revoke tokens isolated on stderr, zero raw keys on disk. |
-| **PR notes, blame & undo** | `/confighub:why KEY` · `--export-md` · `cub agent undo` | Open JSONL config history (`~/.confighub/agent-changes`), optional redacted Git records (`CUB_MINI_RECORD_IN_REPO=1`), zero-install PR review notes (`--no-footer` to omit attribution), and config-only undo (`--dry-run` to preview). |
-| **Read-only local MCP** | `confighub agent mcp` | Zero-server stdio MCP (`repo_fit_check`, `config_why`, `config_changes`, `preview_status`, `available_connections`) with strictly zero filesystem writes and zero secret reads for MCP-enabled editors. |
+| **Interactive AI-led stories** | `cub agent story <slug\|1..36>` · `--from-repo .` | Play any story live in an isolated `/tmp` Space (synthetic sample by default, or `--from-repo .` for a secret-free rehearsal copy of your own repo — original repo untouched). |
+| **Named staging previews** | `cub agent preview` | Spin up named staging/feature previews beside the working version without duplicating `.env` files or waiting on PRs. |
+| **Share test access safely** | `cub agent share --mode test --proxy` | Give a named colleague (`--for NAME`) capped, revocable test-API access in memory (`openai`, `anthropic`, `stripe`, `resend`, or `custom=...`) — recipient card on stdout, owner revoke tokens isolated on stderr, zero raw keys on disk. |
+| **PR notes, blame & undo** | `/cub:why KEY` · `--export-md` · `cub agent undo` | Open JSONL operational memory (`~/.confighub/agent-changes`, outside Git), optional redacted Git records (`CUB_MINI_RECORD_IN_REPO=1`), zero-install PR review notes (`--no-footer` to omit attribution), and config-only undo (`--dry-run` to preview). |
+| **Read-only local MCP** | `cub agent mcp` | Zero-server stdio MCP (`repo_fit_check`, `config_why`, `config_changes`, `preview_status`, `available_connections`) with strictly zero filesystem writes and zero secret reads for MCP-enabled editors. |
 | **Field locks & global stop** | `cub agent lock KEY` · `cub agent halt` | Freeze sensitive keys locally or stop every active Claude Code, Codex, and Antigravity session at its next tool call (`touch ~/.confighub/halt`). |
 
-Claude Code slash commands: `/confighub:why`, `/confighub:changes`, `/confighub:inventory`, `/confighub:staging`, `/confighub:to-hub`, `/confighub:help`.
+Slash commands: `/cub:help`, `/cub:story`, `/cub:card`, `/cub:lock`, `/cub:why`, `/cub:changes`, `/cub:inventory`, `/cub:staging`, `/cub:to-hub`.
 
 ## Grow when your team is ready — and remove cleanly anytime
 
-- **Cloud Hub (universal — macOS, Linux, sandboxes, `c3agent`):** Promote your exact local app, locks, and history to [`hub.confighub.com`](https://hub.confighub.com) or [self-hosted Helm](docs/self-hosted-helm.md) via `/confighub:to-hub` (`cub local push`) for team staging/prod separation, human approvals (`cub variant approve --change-order`), and 1:1 delivery (`cub repo deliver`) to Vercel, Fly, Heroku, Unikraft, Argo CD, or Flux.
-- **Local Hub (optional offline Apple Silicon mode):** Official OSS [`confighub/cub-server`](https://github.com/confighub/cub-server) via `/confighub:staging` or `cub local start` (`127.0.0.1`, zero account, zero Docker; [install details](docs/install-mini.md)).
+- **Cloud Hub (universal — macOS, Linux, sandboxes, `c3agent`):** Promote your exact local Space, locks, and history to [`hub.confighub.com`](https://hub.confighub.com) or [self-hosted Helm](docs/self-hosted-helm.md) via `/cub:to-hub` (`cub agent push --cloud`) for team staging/prod separation, human approvals (`cub variant approve --change-order`), and 1:1 delivery (`cub repo deliver`) to Vercel, Fly, Heroku, Unikraft, Argo CD, or Flux.
+- **Local Hub (optional offline Apple Silicon mode):** Official OSS [`confighub/cub-server`](https://github.com/confighub/cub-server) via `/cub:staging` or `cub server local up` (`127.0.0.1`, zero account, zero Docker; [install details](docs/install-mini.md)).
 - **Disable hooks (default — keeps local history & unrelated client settings):**
-  - Claude Code: `claude plugin uninstall confighub@confighub`
-  - Codex CLI: `"$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub" agent setup --remove`
+  - Claude Code: `claude plugin uninstall cub@confighub`
+  - Codex CLI / global setup: `cub agent setup --remove`
   - Google Antigravity: `rm -f ~/.gemini/config/plugins/confighub`
 - **Optional separate cleanup (deletes recorded data):** `rm -rf ~/.confighub/agent-changes` (erases local recall history) or `cub local uninstall --delete-data` (only if you started Local Hub).
 
