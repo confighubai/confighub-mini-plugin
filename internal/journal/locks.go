@@ -25,6 +25,41 @@ func locksPath(project string) string {
 	return filepath.Join(Dir(), key(project), "locks.json")
 }
 
+func hubLocksPath(project string) string {
+	return filepath.Join(Dir(), key(project), "hub-locks.json")
+}
+
+// SaveHubLocks caches field locks synced from a shared ConfigHub Hub Space
+// locally so PreToolUse stays 100% offline and <7 ms on every tool call.
+func SaveHubLocks(project string, locks []FieldLock) error {
+	p := hubLocksPath(project)
+	if len(locks) == 0 {
+		if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		return nil
+	}
+	m := make(map[string]FieldLock, len(locks))
+	for _, fl := range locks {
+		if k := strings.TrimSpace(fl.Key); k != "" {
+			fl.Key = k
+			m[k] = fl
+		}
+	}
+	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+		return err
+	}
+	raw, err := json.MarshalIndent(m, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := p + ".tmp"
+	if err := os.WriteFile(tmp, append(raw, '\n'), 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, p)
+}
+
 func locksSyncedPath(project string) string {
 	return filepath.Join(Dir(), key(project), "locks-synced.json")
 }
@@ -76,8 +111,8 @@ func NoteLocksSynced(project, context, digest string) error {
 
 func loadLocks(project string) map[string]FieldLock {
 	out := map[string]FieldLock{}
-	readDir := func(d string) {
-		raw, err := os.ReadFile(filepath.Join(d, "locks.json"))
+	readFile := func(path string) {
+		raw, err := os.ReadFile(path)
 		if err != nil {
 			return
 		}
@@ -88,16 +123,22 @@ func loadLocks(project string) map[string]FieldLock {
 			}
 		}
 	}
-	// Read sibling git worktrees first so locks set in one worktree apply
-	// across parallel worktrees of the same repo, with local locks overlaying.
+	readDir := func(d string) {
+		readFile(filepath.Join(d, "locks.json"))
+	}
+	// Layer 1 (base): cached locks synced from Cloud Hub Space (`cub agent pull-locks` / SessionStart).
+	dirs := projectJournalDirs(project)
+	for i := len(dirs) - 1; i >= 0; i-- {
+		readFile(filepath.Join(dirs[i], "hub-locks.json"))
+	}
+	// Layer 2: sibling git worktrees so locks set in one worktree apply across parallel worktrees.
 	for _, wt := range siblingWorktrees(project) {
 		wtDirs := worktreeJournalDirs(wt)
 		for i := len(wtDirs) - 1; i >= 0; i-- {
 			readDir(wtDirs[i])
 		}
 	}
-	dirs := projectJournalDirs(project)
-	// Read legacy alias dirs first so canonical locks.json overlays them.
+	// Layer 3 (highest): local folder / Space locks.json.
 	for i := len(dirs) - 1; i >= 0; i-- {
 		readDir(dirs[i])
 	}

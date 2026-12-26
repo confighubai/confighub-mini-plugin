@@ -97,6 +97,9 @@ func pluginCommand(pkg string, args []string) bool {
 	case "lock":
 		check(journal.FieldLocks(args[1:], os.Stdout))
 		return true
+	case "pull-locks":
+		check(PullLocksFromHub(args[1:], os.Stdout))
+		return true
 	case "undo":
 		check(journal.Undo(args[1:], os.Stdout))
 		return true
