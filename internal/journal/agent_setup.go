@@ -207,10 +207,9 @@ func AgentSetup(args []string, w io.Writer) error {
 	if err != nil {
 		return err
 	}
+	// Keep rawSelf (not EvalSymlinks) so copyProgram can link stable paths like
+	// /opt/homebrew/bin/confighub without pinning into Homebrew's versioned Cellar.
 	self := rawSelf
-	if resolved, err := filepath.EvalSymlinks(rawSelf); err == nil {
-		self = resolved
-	}
 
 	var wired []string
 	var removed []string
@@ -368,7 +367,7 @@ func setupClaudeHooks(self string, remove, dry bool) (string, bool, error) {
 		if remove {
 			return fmt.Sprintf("Claude Code: would remove ConfigHub hooks from %s and delete %s, %s, %s", settingsPath, filepath.Dir(filepath.Dir(program)), filepath.Join(home, "commands", "cub"), filepath.Join(home, "skills", "cub")), false, nil
 		}
-		return fmt.Sprintf("Claude Code: would install binary at %s, add CLI hooks to %s, write 9 /cub:* commands to %s, and write %s (leaving existing hooks intact)", program, settingsPath, filepath.Join(home, "commands", "cub"), filepath.Join(home, "skills", "cub", "SKILL.md")), false, nil
+		return fmt.Sprintf("Claude Code: would link binary at %s, add CLI hooks to %s, write 9 /cub:* commands to %s, and write %s (leaving existing hooks intact)", program, settingsPath, filepath.Join(home, "commands", "cub"), filepath.Join(home, "skills", "cub", "SKILL.md")), false, nil
 	}
 	if remove {
 		if changed {

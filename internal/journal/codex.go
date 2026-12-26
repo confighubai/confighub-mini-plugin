@@ -107,7 +107,7 @@ func CodexSetup(args []string, w io.Writer) error {
 		case *remove:
 			fmt.Fprintf(w, "Would take the ConfigHub plugin's hooks out of %s and remove %s. The app workflow in %s is removed only if unedited and owned by ConfigHub.\n", hooksFile, filepath.Dir(filepath.Dir(program)), workflowPath(home))
 		default:
-			fmt.Fprintf(w, "Would copy this program to %s, add the ConfigHub plugin's hooks to %s beside any there, and install the app workflow in %s.\n", program, hooksFile, workflowPath(home))
+			fmt.Fprintf(w, "Would link this program at %s, add the ConfigHub plugin's hooks to %s beside any there, and install the app workflow in %s.\n", program, hooksFile, workflowPath(home))
 		}
 		return nil
 	}
@@ -236,12 +236,82 @@ func isConfighubMiniGroup(g any) bool {
 	return false
 }
 
+// stableBinaryTarget picks the cleanest durable symlink target for rawSelf:
+//   - If invoked via `~/.local/bin/cub` symlinked to `~/.local/bin/confighub`,
+//     prefer `confighub` so progressive downloads replacing `~/.local/bin/cub`
+//     never break AI client hooks.
+//   - If invoked via a Homebrew bin symlink (e.g. `/opt/homebrew/bin/confighub`
+//     -> `/opt/homebrew/Cellar/...`), keep rawSelf so `brew upgrade` updates
+//     every client automatically without dangling links.
+func stableBinaryTarget(rawSelf string) string {
+	target := strings.TrimSpace(rawSelf)
+	if target == "" {
+		return ""
+	}
+	resolved, err := filepath.EvalSymlinks(target)
+	if err != nil || resolved == "" {
+		return target
+	}
+	// Never pin into Homebrew's versioned Cellar directory.
+	if strings.Contains(resolved, string(os.PathSeparator)+"Cellar"+string(os.PathSeparator)) {
+		return target
+	}
+	// If invoked via the `cub` shim symlink pointing to sibling `confighub`,
+	// point client hooks at `confighub` so upgrading `cub` keeps hooks intact.
+	if filepath.Base(target) == "cub" && filepath.Base(resolved) != "cub" {
+		return resolved
+	}
+	return target
+}
+
+func isEphemeralBinary(path string) bool {
+	if path == "" {
+		return true
+	}
+	clean := filepath.Clean(path)
+	if strings.HasSuffix(clean, ".test") || strings.Contains(clean, "go-build") {
+		return true
+	}
+	for _, prefix := range []string{os.TempDir(), "/tmp", "/private/tmp", "/var/folders"} {
+		p := filepath.Clean(prefix)
+		if p != "" && p != "/" && (clean == p || strings.HasPrefix(clean, p+string(os.PathSeparator))) {
+			return true
+		}
+	}
+	return false
+}
+
+// copyProgram installs `to` for an AI client's hook dir: for stable laptop
+// installs (~/.local/bin/confighub, /opt/homebrew/bin/confighub, etc.) it
+// creates a symlink so there is only ONE binary on disk (zero 3x 16 MB copies,
+// cleaner MDM/Santa allowlisting, automatic upgrades). For ephemeral/test
+// binaries (e.g. /tmp or go test), or if symlinking fails, it falls back to
+// an atomic file copy.
 func copyProgram(from, to string) error {
-	b, err := os.ReadFile(from)
-	if err != nil {
-		return err
+	target := stableBinaryTarget(from)
+	if target == "" {
+		return fmt.Errorf("cannot locate confighub binary")
 	}
 	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+		return err
+	}
+	if absTarget, err1 := filepath.Abs(target); err1 == nil {
+		if absTo, err2 := filepath.Abs(to); err2 == nil && absTarget == absTo {
+			return nil
+		}
+	}
+	if !isEphemeralBinary(target) {
+		tmp := to + ".link.new"
+		_ = os.Remove(tmp)
+		if err := os.Symlink(target, tmp); err == nil {
+			if err := os.Rename(tmp, to); err == nil {
+				return nil
+			}
+			_ = os.Remove(tmp)
+		}
+	}
+	b, err := os.ReadFile(from)
+	if err != nil {
 		return err
 	}
 	tmp := to + ".new"
