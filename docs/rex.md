@@ -32,7 +32,7 @@ curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh
 # claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install cub@confighub
 ```
 
-Works automatically in Rex, Ghostty, Kitty, and Zellij (`v0.99.96`) — zero extra setup, zero servers required locally. Seed Rex defaults & locks with `cub agent starter rex --dry-run`, play the interactive Rex story (`cub agent story rex`), or launch 3 parallel Rex worktree panes in `/tmp` with `cub agent story 3-agents --setup-only`.
+Works automatically in Rex, Ghostty, Kitty, and Zellij (`v0.99.97`) — zero extra setup, zero servers required locally. Seed Rex defaults & locks with `cub agent starter rex --dry-run`, play the interactive Rex story (`cub agent story rex`), or launch 3 parallel Rex worktree panes in `/tmp` with `cub agent story 3-agents --setup-only`.
 
 **60-second safe OSC 7501 alert test inside Rex (touches 0 repo files):**
 ```sh
