@@ -14,7 +14,7 @@ You need: `cub` (`curl -fsSL https://confighub.github.io/helm-expt/ai-agents/ins
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Install `cub` (Zero Hub · MIT · <7 MB) | `curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh` (or `claude plugin install cub@confighub`) | In Claude Code: `/plugin marketplace add confighubai/confighub-mini-plugin`, then `/plugin install cub@confighub` |
+| Install `cub` (Zero Hub · MIT · <7 MB) | `sh -c "$(curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh)"` (or `claude plugin install cub@confighub`) | In Claude Code: `/plugin marketplace add confighubai/confighub-mini-plugin`, then `/plugin install cub@confighub` |
 | See what the repository deploys | `cub agent inventory` (or `/cub:inventory` in Claude Code) | "Before we change anything in this repository: what deploys each chart, for which clusters, and which file holds us-east's own ingress values? Write the answer in ANSWER.md. Change nothing else." |
 | Check that nothing changed | `git status --short` prints nothing | "Did reading the inventory change any file here?" |
 
