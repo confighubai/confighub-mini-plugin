@@ -510,3 +510,12 @@ func TestStandaloneCubNote(t *testing.T) {
 		t.Errorf("expected empty note when invoked as cub, got %q", got)
 	}
 }
+
+func TestDispatchCoreCubRespectsNoLocalHub(t *testing.T) {
+	t.Setenv("CUB_NO_LOCAL_HUB", "1")
+	var out bytes.Buffer
+	err := dispatchCoreCubTo([]string{"server", "local", "up"}, &out)
+	if err == nil || !strings.Contains(err.Error(), "CUB_NO_LOCAL_HUB=1") {
+		t.Fatalf("expected CUB_NO_LOCAL_HUB=1 refusal for cub server local up, got err=%v", err)
+	}
+}

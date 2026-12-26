@@ -711,6 +711,13 @@ func dispatchCoreCubTo(args []string, out io.Writer) error {
 			cfg = filepath.Join(home, ".confighub")
 		}
 	}
+	if len(args) > 0 && args[0] == "server" && os.Getenv("CUB_NO_LOCAL_HUB") == "1" {
+		// Allow stopping/uninstalling an existing local hub, but refuse starting/installing one.
+		allowTeardown := len(args) >= 3 && args[1] == "local" && (args[2] == "stop" || args[2] == "uninstall")
+		if !allowTeardown {
+			return errors.New("Local Hub is disabled in this environment (CUB_NO_LOCAL_HUB=1); use Cloud Hub instead (cub auth login && cub agent push --cloud)")
+		}
+	}
 	if cubBin := findRealCub(self, os.Getenv("PATH"), cfg); cubBin != "" {
 		return execCoreCub(cubBin, args)
 	}
@@ -949,6 +956,9 @@ func execCubServerLocalTo(cfg string, args []string, out io.Writer) {
 		return
 	}
 	check(err)
+	if os.Getenv("CUB_NO_LOCAL_HUB") == "1" && args[0] != "stop" && args[0] != "uninstall" {
+		fail("Local Hub is disabled in this environment (CUB_NO_LOCAL_HUB=1); use Cloud Hub instead (cub auth login && cub agent push --cloud)")
+	}
 	cubBin := findCubBinary(cfg)
 	installed := cubServerInstalled(cfg)
 
