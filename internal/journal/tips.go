@@ -100,7 +100,7 @@ func (s session) tip(now time.Time, out io.Writer) error {
 	// What the install does for the person's own settings, in their words:
 	// offered as "a hub", nobody in the first week-two run took it, since
 	// "hub" and "approval" meant nothing to a person working alone.
-	msg := "ConfigHub plugin: " + line + " /confighub:staging keeps a staging and a production copy of these settings on this machine; staging takes your agents' changes at once, production only when you say so. (CUB_MINI_TIPS=0 for none.)"
+	msg := "ConfigHub plugin: " + line + " /cub:staging keeps a staging and a production copy of these settings on this machine; staging takes your agents' changes at once, production only when you say so. (CUB_MINI_TIPS=0 for none.)"
 	if (next[kind] && installedCub() != "") || held || kind == "app-like" {
 		// confighub mini is here already: the line names the next step itself.
 		msg = "ConfigHub plugin: " + line + " (CUB_MINI_TIPS=0 for none.)"
@@ -178,7 +178,7 @@ func (s session) firstRecord(now time.Time, out io.Writer) error {
 			break
 		}
 	}
-	msg += " Type /confighub:help to see previews, prod gates, env sharing & OCI bundles (CUB_MINI_TIPS=0 for none)."
+	msg += " Type /cub:help to see previews, prod gates, env sharing & OCI bundles (CUB_MINI_TIPS=0 for none)."
 	return json.NewEncoder(out).Encode(map[string]string{"systemMessage": msg})
 }
 
@@ -228,7 +228,7 @@ func (s session) hiddenSincePrompt(c changed) bool {
 var next = map[string]bool{"production": true, "app-settings": true, "day2": true, "app-like": true}
 
 // installedCub is the cub to name in a tip: the one on PATH, else the newest
-// installed by cub mini get or /confighub:staging, written from the home folder; or "" if
+// installed by cub mini get or /cub:staging, written from the home folder; or "" if
 // there is none.
 func installedCub() string {
 	if p, err := exec.LookPath("cub"); err == nil && p != "" {
@@ -237,11 +237,11 @@ func installedCub() string {
 	return miniPath()
 }
 
-// miniInstalled says cub mini get, /confighub:staging, or the install steps, put a
+// miniInstalled says cub mini get, /cub:staging, or the install steps, put a
 // confighub mini on this machine, whatever is on PATH.
 func miniInstalled() bool { return miniPath() != "" }
 
-// miniPath is the newest cub that cub mini get or /confighub:staging installed, written
+// miniPath is the newest cub that cub mini get or /cub:staging installed, written
 // from the home folder, or "" if there is none.
 func miniPath() string {
 	cfg := os.Getenv("CUB_CONFIG")
@@ -372,12 +372,12 @@ func (s session) appSettingsTip(turn []Entry) (string, string) {
 		// A second app that starts like one the hub holds is made from that one,
 		// so that what the two share is changed in one place.
 		if like := s.adoptedLike(dir, keys); like != "" {
-			return "app-like", fmt.Sprintf("This app reads %s from %s, as %s does. /confighub:start-from %s%s makes it from %s: it keeps its own values and takes what %s changes next, with staging now and production once you approve.", which, e.File, like, like, s.folderArg(dir), like, like)
+			return "app-like", fmt.Sprintf("This app reads %s from %s, as %s does. /cub:start-from %s%s makes it from %s: it keeps its own values and takes what %s changes next, with staging now and production once you approve.", which, e.File, like, like, s.folderArg(dir), like, like)
 		}
 		if installedCub() == "" {
 			return "app-settings", fmt.Sprintf("This app reads %s from %s. With confighub mini, agents propose changes to these settings for the copy that runs, and each waits for your approval.", which, e.File)
 		}
-		return "app-settings", fmt.Sprintf("This app reads %s from %s. /confighub:staging%s gives it a staging copy with these settings now, and a production copy that takes them only once you approve.", which, e.File, s.folderArg(dir))
+		return "app-settings", fmt.Sprintf("This app reads %s from %s. /cub:staging%s gives it a staging copy with these settings now, and a production copy that takes them only once you approve.", which, e.File, s.folderArg(dir))
 	}
 	return "", ""
 }
@@ -702,12 +702,12 @@ func hubLine(markdown bool) string {
 		return ""
 	}
 	if markdown {
-		return "_Git keeps only the latest of these values, and not why. confighub mini keeps each one with its reason, and who may change it: [how to install it](" + installURL + "), or `/confighub:staging` in Claude Code. `CUB_MINI_TIPS=0` turns this line off._"
+		return "_Git keeps only the latest of these values, and not why. confighub mini keeps each one with its reason, and who may change it: [how to install it](" + installURL + "), or `/cub:staging` in Claude Code. `CUB_MINI_TIPS=0` turns this line off._"
 	}
-	return "Git keeps only the latest of these values, and not why. confighub mini keeps each one with its reason, and who may change it. In Claude Code, type /confighub:staging in the app's folder (or see " + installURL + "). CUB_MINI_TIPS=0 turns this line off."
+	return "Git keeps only the latest of these values, and not why. confighub mini keeps each one with its reason, and who may change it. In Claude Code, type /cub:staging in the app's folder (or see " + installURL + "). CUB_MINI_TIPS=0 turns this line off."
 }
 
-// The plugin's offers, of a hub (/confighub:staging, connecting one) and of an
+// The plugin's offers, of a hub (/cub:staging, connecting one) and of an
 // agent's own key (require-approval), follow three rules. An offer comes only
 // when something just happened that a hub would have prevented or explained,
 // such as an agent changing a value production also reads; never as a line
@@ -733,7 +733,7 @@ func offerDue(shown map[string]time.Time) bool {
 
 // interested is a prompt in which the person asks about what an offer was
 // for: ConfigHub, a hub, approvals or an agent's own key.
-var interested = regexp.MustCompile(`(?i)confighub|/confighub:|\bhubs?\b|install-mini|require-approval|approv|agent key|key of its own`)
+var interested = regexp.MustCompile(`(?i)confighub|/cub:|\bhubs?\b|install-mini|require-approval|approv|agent key|key of its own`)
 
 // noteInterest keeps that the person asked, in their own words, about what an
 // offer was for, so that the next offer that is due may come.

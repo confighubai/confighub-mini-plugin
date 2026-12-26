@@ -14,7 +14,7 @@ import (
 // StatusCard prints a compact, cub-scout-style ASCII card summarizing
 // ConfigHub's local record, environment mode, and human-gate state for a folder.
 // With --guide, it prints a repo-aware capabilities menu tailored to the
-// files in the folder (backing /confighub:help).
+// files in the folder (backing /cub:help).
 func StatusCard(args []string, w io.Writer) error {
 	flags := words.NewAgentFlags("card")
 	dir := flags.String("dir", "", "the folder (default: current directory)")

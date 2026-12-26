@@ -58,7 +58,15 @@ type FileRecord struct {
 func RecordHistory(project string) []FileRecord {
 	byFile := map[string]*FileRecord{}
 	var order []string
-	for _, r := range records(project, false) {
+	recs := records(project, false)
+	hasClusterCmd := false
+	for _, r := range recs {
+		for _, en := range r.entries {
+			if en.What == "command" && en.Command != nil && en.Command.Changes && !en.Command.Failed {
+				hasClusterCmd = true
+				break
+			}
+		}
 		for _, t := range turns(r.entries) {
 			for _, f := range t.files {
 				fc := t.byFile[f]
@@ -82,62 +90,64 @@ func RecordHistory(project string) []FileRecord {
 	}
 	// Values set on a cluster by a command go with the file in the folder that
 	// describes the same resource, as later versions of it.
-	described := describedBy(project)
-	for _, r := range records(project, false) {
-		asked := ""
-		// The steps made from this session's commands, for the reasons given
-		// for them later.
-		type stepAt struct {
-			file string
-			i    int
-		}
-		var made []stepAt
-		for _, en := range r.entries {
-			if en.What == "prompt" {
-				asked = en.Text
+	if hasClusterCmd {
+		described := describedBy(project)
+		for _, r := range recs {
+			asked := ""
+			// The steps made from this session's commands, for the reasons given
+			// for them later.
+			type stepAt struct {
+				file string
+				i    int
 			}
-			if en.What == "reason" && en.File == onTheCluster {
-				for _, rv := range en.Values {
-					for _, m := range made {
-						st := &byFile[m.file].Steps[m.i]
-						for k := range st.Values {
-							if st.Values[k].Path == rv.Path {
-								st.Values[k].Reason = rv.Reason
+			var made []stepAt
+			for _, en := range r.entries {
+				if en.What == "prompt" {
+					asked = en.Text
+				}
+				if en.What == "reason" && en.File == onTheCluster {
+					for _, rv := range en.Values {
+						for _, m := range made {
+							st := &byFile[m.file].Steps[m.i]
+							for k := range st.Values {
+								if st.Values[k].Path == rv.Path {
+									st.Values[k].Reason = rv.Reason
+								}
 							}
 						}
 					}
-				}
-				continue
-			}
-			if en.What != "command" || en.Command == nil || !en.Command.Changes || en.Command.Failed {
-				continue
-			}
-			byTarget := map[string][]Value{}
-			var files []string
-			for _, v := range en.Command.Values {
-				parts := strings.SplitN(v.Path, "/", 3)
-				if len(parts) < 3 || v.Hidden {
 					continue
 				}
-				f := described[parts[0]+"/"+parts[1]]
-				if f == "" {
+				if en.What != "command" || en.Command == nil || !en.Command.Changes || en.Command.Failed {
 					continue
 				}
-				if _, seen := byTarget[f]; !seen {
-					files = append(files, f)
+				byTarget := map[string][]Value{}
+				var files []string
+				for _, v := range en.Command.Values {
+					parts := strings.SplitN(v.Path, "/", 3)
+					if len(parts) < 3 || v.Hidden {
+						continue
+					}
+					f := described[parts[0]+"/"+parts[1]]
+					if f == "" {
+						continue
+					}
+					if _, seen := byTarget[f]; !seen {
+						files = append(files, f)
+					}
+					byTarget[f] = append(byTarget[f], v)
 				}
-				byTarget[f] = append(byTarget[f], v)
-			}
-			for _, f := range files {
-				fr := byFile[f]
-				if fr == nil {
-					data, _ := os.ReadFile(filepath.Join(project, f))
-					fr = &FileRecord{KeepFile: KeepFile{File: f, Path: filepath.Join(project, f), Kind: Kind(f, data)}}
-					byFile[f] = fr
-					order = append(order, f)
+				for _, f := range files {
+					fr := byFile[f]
+					if fr == nil {
+						data, _ := os.ReadFile(filepath.Join(project, f))
+						fr = &FileRecord{KeepFile: KeepFile{File: f, Path: filepath.Join(project, f), Kind: Kind(f, data)}}
+						byFile[f] = fr
+						order = append(order, f)
+					}
+					fr.Steps = append(fr.Steps, RecordStep{At: en.At, Session: short(r.id), Model: sessionModel(r.entries), Asked: asked, Values: byTarget[f], Command: en.Command.Command, Cost: stepCost(r, "", en.At)})
+					made = append(made, stepAt{f, len(fr.Steps) - 1})
 				}
-				fr.Steps = append(fr.Steps, RecordStep{At: en.At, Session: short(r.id), Model: sessionModel(r.entries), Asked: asked, Values: byTarget[f], Command: en.Command.Command, Cost: stepCost(r, "", en.At)})
-				made = append(made, stepAt{f, len(fr.Steps) - 1})
 			}
 		}
 	}

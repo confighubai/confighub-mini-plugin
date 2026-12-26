@@ -41,9 +41,9 @@ func herokuApps(dir, named string, h delivery.Heroku) (production, staging strin
 	}
 	switch {
 	case len(candidates) == 0:
-		return "", "", LinkMismatch{"nothing was connected: the folder has no Git remote to a Heroku app; link it with heroku git:remote -a APP, or name the app once: /confighub:staging --heroku APP"}
+		return "", "", LinkMismatch{"nothing was connected: the folder has no Git remote to a Heroku app; link it with heroku git:remote -a APP, or name the app once: /cub:staging --heroku APP"}
 	case len(candidates) > 4:
-		return "", "", LinkMismatch{fmt.Sprintf("nothing was connected: the folder's Git remotes name %d Heroku apps, and which one production runs as is not guessed. Name it once: /confighub:staging --heroku APP", len(candidates))}
+		return "", "", LinkMismatch{fmt.Sprintf("nothing was connected: the folder's Git remotes name %d Heroku apps, and which one production runs as is not guessed. Name it once: /cub:staging --heroku APP", len(candidates))}
 	}
 	if _, err := exec.LookPath(h.Bin); err != nil {
 		return "", "", errors.New("nothing was connected: the heroku command is not installed here, and the app's config vars are read from Heroku with it. Install it, sign in with heroku login, and type this again")
@@ -69,7 +69,7 @@ func herokuApps(dir, named string, h delivery.Heroku) (production, staging strin
 			}
 		}
 		if len(prod) != 1 {
-			return "", "", LinkMismatch{fmt.Sprintf("nothing was connected: the folder's Git remotes name the Heroku apps %s, and which one production runs as is not guessed. Name it once: /confighub:staging --heroku APP", strings.Join(candidates, ", "))}
+			return "", "", LinkMismatch{fmt.Sprintf("nothing was connected: the folder's Git remotes name the Heroku apps %s, and which one production runs as is not guessed. Name it once: /cub:staging --heroku APP", strings.Join(candidates, ", "))}
 		}
 		pick = prod[0]
 	}
@@ -112,7 +112,7 @@ func herokuApps(dir, named string, h delivery.Heroku) (production, staging strin
 	case "staging":
 		p := at("production")
 		if len(p) != 1 {
-			return "", "", LinkMismatch{fmt.Sprintf("nothing was connected: %s is the staging app of a pipeline with %d production apps, and which one production runs as is not guessed. Name it once: /confighub:staging --heroku APP", pick.Name, len(p))}
+			return "", "", LinkMismatch{fmt.Sprintf("nothing was connected: %s is the staging app of a pipeline with %d production apps, and which one production runs as is not guessed. Name it once: /cub:staging --heroku APP", pick.Name, len(p))}
 		}
 		info, err := h.Info(p[0])
 		if err != nil {

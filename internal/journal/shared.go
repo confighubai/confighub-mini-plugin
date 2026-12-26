@@ -151,7 +151,7 @@ func (s session) hubWouldHaveWaited(file string, before bool, shown map[string]t
 	if miniInstalled() {
 		return "This has happened here before. With this app in your hub, production would have waited for your yes: in a terminal, " + s.adoptCommand(filepath.Join(s.project, filepath.Dir(file))) + " sets that up."
 	}
-	return "This has happened here before. With a hub, production would have waited for your yes: type /confighub:staging to set one up."
+	return "This has happened here before. With a hub, production would have waited for your yes: type /cub:staging to set one up."
 }
 
 // changesByFile is one change for each file an agent changed this turn, in

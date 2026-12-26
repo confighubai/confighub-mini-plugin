@@ -332,7 +332,7 @@ func runMCPRepoFitCheck(dir string) (map[string]any, error) {
 	var appOpp, accessOpp, agentOpp, quickest string
 	switch {
 	case has["chart.yaml"] || has["argocd"] || has["flux"] || has["k8s"] || has["helm"]:
-		appOpp = "Inventory Helm/GitOps workloads read-only (/confighub:inventory) and track values diffs without cluster credentials."
+		appOpp = "Inventory Helm/GitOps workloads read-only (/cub:inventory) and track values diffs without cluster credentials."
 		accessOpp = "Gate production GitOps promotion on human approval (cub variant approve --change-order) rather than raw kubectl apply."
 		agentOpp = "Stop coding agents from silently reverting values.yaml/manifests across sessions and export redacted PR notes."
 		quickest = "Enable local Zero Hub config recall and export a redacted PR note (cub agent changes --export-md diff.md)."

@@ -21,8 +21,8 @@ import (
 var approveCommandPlaces = []string{
 	"internal/hub/agent.go",               // require-approval --agent: the command left for the agent's sessions
 	"internal/hub/file_sync.go",           // an edit for production's own file, waiting
-	"internal/hub/jobs.go",                // /confighub:staging's line for removing what it downloaded
-	"internal/hub/jobs_hub.go",            // the approve line /confighub:start-from ends with
+	"internal/hub/jobs.go",                // /cub:staging's line for removing what it downloaded
+	"internal/hub/jobs_hub.go",            // the approve line /cub:start-from ends with
 	"internal/journal/telling.go",         // the end-of-turn line of a change that waits
 	"internal/promote/adopt.go",           // adopt's one approval, and connect's
 	"internal/promote/approval.go",        // the approval commands for a copy behind approval

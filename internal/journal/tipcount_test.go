@@ -16,18 +16,18 @@ func TestTipCount(t *testing.T) {
 	countTip("replaced", true, now.Add(-2*time.Hour))
 	countTip("replaced", false, now.Add(-time.Hour))
 	countTip("helm-set", true, now.Add(-3*time.Hour))
-	NoteInstalled("/confighub:staging")
+	NoteInstalled("/cub:staging")
 	NoteInstalled("cub mini install")
 	c := readTipCount()
 	if m := c.Moments["replaced"]; m == nil || m.CameUp != 2 || m.Shown != 1 {
 		t.Errorf("replaced: %+v", m)
 	}
-	if c.After != "replaced" || c.Via != "/confighub:staging" {
+	if c.After != "replaced" || c.Via != "/cub:staging" {
 		t.Errorf("installed after %q via %q", c.After, c.Via)
 	}
 	var out bytes.Buffer
 	TipCounts(&out)
-	for _, want := range []string{"nothing is sent anywhere", "a value set for a reason, replaced in a file", "with /confighub:staging, 2h0m0s after the line for \"a value set for a reason, replaced in a file\""} {
+	for _, want := range []string{"nothing is sent anywhere", "a value set for a reason, replaced in a file", "with /cub:staging, 2h0m0s after the line for \"a value set for a reason, replaced in a file\""} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("want %q in:\n%s", want, out.String())
 		}
@@ -44,7 +44,7 @@ func TestFlowsCountedOnThisMachine(t *testing.T) {
 	CountFlow("P2")
 	var out bytes.Buffer
 	TipCounts(&out)
-	for _, want := range []string{"How often each flow was started on this machine:", "what a repository deploys: /confighub:inventory", "why a value is set: /confighub:why"} {
+	for _, want := range []string{"How often each flow was started on this machine:", "what a repository deploys: /cub:inventory", "why a value is set: /cub:why"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("--tips does not say %q:\n%s", want, out.String())
 		}

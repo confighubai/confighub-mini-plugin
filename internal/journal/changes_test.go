@@ -53,7 +53,7 @@ func TestSummaryOfEveryChangeInTheFolder(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := out.String()
-	for _, want := range []string{"1 value in 2 sessions", ".env.local", "RATE_LIMIT_PER_MIN  60 → 5000 → 100\n", "→ 100  asked: \"Someone is hammering", "→ 5000  asked: \"We launch on Product Hunt", "/confighub:why RATE_LIMIT_PER_MIN"} {
+	for _, want := range []string{"1 value in 2 sessions", ".env.local", "RATE_LIMIT_PER_MIN  60 → 5000 → 100\n", "→ 100  asked: \"Someone is hammering", "→ 5000  asked: \"We launch on Product Hunt", "/cub:why RATE_LIMIT_PER_MIN"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("want %q in:\n%s", want, got)
 		}

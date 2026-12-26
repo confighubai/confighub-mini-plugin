@@ -151,10 +151,10 @@ func (s session) fromRecord(last string, now time.Time, out io.Writer) error {
 		}
 		// Said as what the agent did with what it knew: "was told why X is Y"
 		// read as if the agent had changed X.
-		msg := fmt.Sprintf("ConfigHub plugin: the agent left %s at %s%s, knowing why: an earlier session set it, asked %q. Every change to it: /confighub:why %s",
+		msg := fmt.Sprintf("ConfigHub plugin: the agent left %s at %s%s, knowing why: an earlier session set it, asked %q. Every change to it: /cub:why %s",
 			name, show(h.new), c.place, firstSentence(why, 200), name)
 		if changed[k] {
-			msg = fmt.Sprintf("ConfigHub plugin: the agent changed %s from %s%s knowing why it was set: an earlier session set it, asked %q. Every change to it: /confighub:why %s",
+			msg = fmt.Sprintf("ConfigHub plugin: the agent changed %s from %s%s knowing why it was set: an earlier session set it, asked %q. Every change to it: /cub:why %s",
 				name, show(h.new), c.place, firstSentence(why, 200), name)
 		}
 		return json.NewEncoder(out).Encode(map[string]string{"systemMessage": msg})

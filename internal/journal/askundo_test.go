@@ -86,7 +86,7 @@ func TestAskedBeforeAnEditUndoesAReasonedValue(t *testing.T) {
 		"ConfigHub plugin: this edit changes replicas in k8s/api.yaml from 4 to 2.",
 		`An earlier session set it to 4 when asked: "Friday's flash sale: give the api 4 replicas. Don't commit".`,
 		"It undoes that.",
-		"/confighub:why replicas",
+		"/cub:why replicas",
 	} {
 		if !strings.Contains(reason, want) {
 			t.Errorf("want %q in the reason:\n%s", want, reason)

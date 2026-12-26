@@ -101,8 +101,8 @@ func mergeClaudePluginOffer(path string) error {
 	if mkts == nil {
 		mkts = map[string]any{}
 	}
-	if _, exists := mkts["confighub-mini-plugin"]; !exists {
-		mkts["confighub-mini-plugin"] = map[string]any{
+	if _, exists := mkts["confighub"]; !exists {
+		mkts["confighub"] = map[string]any{
 			"source": map[string]any{
 				"source": "github",
 				"repo":   "confighubai/confighub-mini-plugin",
@@ -115,7 +115,7 @@ func mergeClaudePluginOffer(path string) error {
 	if enabled == nil {
 		enabled = map[string]any{}
 	}
-	enabled["confighub@confighub-mini-plugin"] = true
+	enabled["cub@confighub"] = true
 	doc["enabledPlugins"] = enabled
 
 	out, err := json.MarshalIndent(doc, "", "  ")

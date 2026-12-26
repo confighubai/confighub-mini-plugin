@@ -19,7 +19,7 @@ import (
 
 // The opt-in for arrival is one question, put to the person where they
 // already do setup: cub mini install, cub mini get (which the plugin's
-// /confighub:staging runs part of), and cub mini require-approval --agent. Asked at a
+// /cub:staging runs part of), and cub mini require-approval --agent. Asked at a
 // terminal, it takes an answer, and Enter is no; either answer is kept and
 // the question is not asked again. A script answers with --arrival yes|no.
 // An agent's session can neither answer it nor turn arrival on: the answer
@@ -218,7 +218,7 @@ func takeArrivalAnswer(args []string) (string, []string) {
 }
 
 // settingsFiles are the files whose presence makes a folder an app's for
-// arrival and /confighub:staging: the dotenv files adopt reads.
+// arrival and /cub:staging: the dotenv files adopt reads.
 func settingsFiles() []string { return promote.AppEnvFiles() }
 
 func holdsSettingsFile(project string) bool {

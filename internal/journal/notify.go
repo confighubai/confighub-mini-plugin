@@ -186,7 +186,7 @@ func (s session) valueNotice(w watch, file string, v Value) string {
 			line += fmt.Sprintf(" %s: %q.", set, strings.TrimRight(firstSentence(why, 200), ".;: "))
 		}
 	}
-	return line + fmt.Sprintf(" Every change to it: /confighub:why %s", lastSegment(v.Path))
+	return line + fmt.Sprintf(" Every change to it: /cub:why %s", lastSegment(v.Path))
 }
 
 // setBefore is the latest change to the value by another session, the one that

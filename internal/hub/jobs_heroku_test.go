@@ -28,7 +28,7 @@ func TestStagingInAFolderOnHerokuGoesOn(t *testing.T) {
 	if err := appJob("staging", nil, &out); err != nil {
 		t.Fatal(err)
 	}
-	if len(*handed) != 0 || !strings.Contains(out.String(), "has a Procfile, as an app on Heroku has, and no Git remote to a Heroku app. If it runs on Heroku, name the app once and its config vars are read from there: /confighub:staging --heroku APP") {
+	if len(*handed) != 0 || !strings.Contains(out.String(), "has a Procfile, as an app on Heroku has, and no Git remote to a Heroku app. If it runs on Heroku, name the app once and its config vars are read from there: /cub:staging --heroku APP") {
 		t.Errorf("a Procfile alone: %v\n%s", *handed, out.String())
 	}
 	out.Reset()
