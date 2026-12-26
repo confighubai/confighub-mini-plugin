@@ -65,6 +65,14 @@ resource "coder_agent" "main" {
   startup_script = <<-EOT
     set -euo pipefail
 
+    # 0. Ensure curl and ca-certificates exist on minimal base images (such as stock ubuntu:24.04).
+    if ! command -v curl >/dev/null 2>&1; then
+      if command -v apt-get >/dev/null 2>&1; then
+        (sudo apt-get update -qq && sudo apt-get install -y -qq curl ca-certificates) || \
+          (apt-get update -qq && apt-get install -y -qq curl ca-certificates)
+      fi
+    fi
+
     # 1. Install pinned MIT cub binary with SHA-256 verification (~7 MB, zero server required).
     VERSION="${data.coder_parameter.confighub_version.value}"
     ARCH="$(uname -m)"

@@ -3,9 +3,9 @@
 -- directly to /dev/tty whenever a PreToolUse hook pauses a conflicting config write
 -- or direct production command.
 rex.on("osc7501", function(pane, ev)
-  if ev.app == "confighub" and ev.state == "blocked" then
+  if ev and ev.app == "confighub" and ev.state == "blocked" then
     rex.notify({
-      title = "ConfigHub hold · " .. (pane.title or "agent"),
+      title = "ConfigHub hold · " .. (pane and pane.title or "agent"),
       body  = ev.msg or "Config write paused for review",
     })
   end

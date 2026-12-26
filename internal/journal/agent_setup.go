@@ -55,10 +55,11 @@ func DetectedClients() (hasClaude, hasCodex, hasAgy bool) {
 	} else if _, err := exec.LookPath("codex"); err == nil {
 		hasCodex = true
 	}
-	agyBase := filepath.Dir(filepath.Dir(AgyPluginsDir())) // ~/.gemini
-	if _, err := os.Stat(AgyPluginsDir()); err == nil {
+	agyPlugins := AgyPluginsDir()
+	agyRoot := filepath.Join(filepath.Dir(filepath.Dir(agyPlugins)), "antigravity") // ~/.gemini/antigravity
+	if _, err := os.Stat(agyPlugins); err == nil {
 		hasAgy = true
-	} else if _, err := os.Stat(agyBase); err == nil {
+	} else if _, err := os.Stat(agyRoot); err == nil {
 		hasAgy = true
 	}
 	return hasClaude, hasCodex, hasAgy
@@ -281,7 +282,7 @@ func AgentSetup(args []string, w io.Writer) error {
 			}
 		}
 		if hasClaude {
-			fmt.Fprintf(w, "\nOpen a fresh chat to activate hooks + /cub:* commands. Try now: cub agent story 3-agents · Remove anytime: cub agent setup --remove\n")
+			fmt.Fprintf(w, "\nOpen a fresh chat (Claude Code or Claude Desktop Code tab) to activate hooks + /cub:* commands. Try now: cub agent story 3-agents (or /cub:story 3-agents in chat) · Remove anytime: cub agent setup --remove\n")
 		} else {
 			fmt.Fprintf(w, "\nOpen a fresh chat to activate hooks + cub skill. Try now: cub agent story 3-agents · Remove anytime: cub agent setup --remove\n")
 		}
@@ -388,7 +389,7 @@ description: >-
 
 # ConfigHub (` + "`cub`" + `) — Agent Onboarding & Complete Zero/Local Hub Reference
 
-Always use **` + "`cub`" + `** commands (never type ` + "`confighub`" + ` on the CLI; use ` + "`/cub:*`" + ` slash commands in chat).
+Always use **` + "`cub`" + `** commands (never type ` + "`confighub`" + ` on the CLI; in **Claude Code**, you can also use ` + "`/cub:*`" + ` slash commands in chat — Codex and Antigravity use plain English + this ` + "`cub`" + ` skill + ` + "`cub agent ...`" + ` CLI).
 **macOS Desktop GUI PATH note:** If ` + "`cub`" + ` is not on the GUI app's default PATH, prepend ` + "`export PATH=\"$HOME/.local/bin:$PATH\"`" + ` (or invoke ` + "`~/.local/bin/cub`" + `).
 
 ## Agentic Documentation (Read These for Complete Context & Stack Runbooks)
@@ -405,7 +406,7 @@ Always use **` + "`cub`" + `** commands (never type ` + "`confighub`" + ` on the
   - Memory, locks & compare: ` + "`cub agent card [--guide]`" + `, ` + "`cub agent why <KEY> [--vercel production|preview|development]`" + `, ` + "`cub agent lock <KEY_NAME> --reason \"...\"`" + ` (key name, never a filename), ` + "`cub agent undo [--dry-run]`" + `, ` + "`cub agent changes [--export-md diff.md] [--verify] [--signing-key]`" + `
   - Safety, MCP & GitOps: ` + "`cub agent halt [--agent NAME]`" + ` / ` + "`cub agent resume`" + `, ` + "`cub agent permissions [--read|--apply|--yes|--undo]`" + `, ` + "`cub agent checks [off|log|warn|repeats|ask]`" + `, ` + "`cub agent mcp`" + ` (read-only stdio MCP server for Cursor/Windsurf), ` + "`cub agent inventory [DIR]`" + ` (offline Kustomize/Helm/Argo/Flux map), ` + "`cub agent drift`" + ` (read-only K8s managedFields drift)
   - Sandboxes, starters & sharing: ` + "`cub agent connect vercel stripe`" + `, ` + "`cub agent starter [list|NAME|--save|apply]`" + ` (19 starters + ` + "`confighub.starter.yaml`" + `), ` + "`cub agent claude|codex|agy [--story SLUG] [--in nono|coder:WS|daytona:SB] [--with STACK]`" + `, ` + "`cub agent sandbox nono -- <cmd>`" + `, ` + "`cub agent share --mode test --proxy ...`" + ` / ` + "`cub agent join`" + `
-- **9 Slash commands in chat:** ` + "`/cub:help`" + `, ` + "`/cub:story [SLUG|1..36] [--from-repo .]`" + `, ` + "`/cub:card`" + `, ` + "`/cub:lock <KEY>`" + `, ` + "`/cub:why <KEY>`" + `, ` + "`/cub:changes`" + `, ` + "`/cub:staging`" + `, ` + "`/cub:to-hub`" + `, ` + "`/cub:inventory`" + `
+- **9 Slash commands in chat (Claude Code only; Codex & Antigravity use ` + "`cub agent ...`" + ` CLI):** ` + "`/cub:help`" + `, ` + "`/cub:story [SLUG|1..36] [--from-repo .]`" + `, ` + "`/cub:card`" + `, ` + "`/cub:lock <KEY>`" + `, ` + "`/cub:why <KEY>`" + `, ` + "`/cub:changes`" + `, ` + "`/cub:staging`" + `, ` + "`/cub:to-hub`" + `, ` + "`/cub:inventory`" + `
 - **OCI Config Bundles preview (K8s 1.36+ ` + "`volumes[].image`" + `):** ` + "`cub bundle init|validate|build|inspect|podspec`" + `
 - **Local Hub (` + "`cub server local up`" + `, Apple Silicon Mac offline) & Cloud Hub (` + "`cub auth login`" + `):** ` + "`cub agent push [--cloud|--local] [--apply-guards]`" + `, ` + "`cub agent preview [--set 'K=V'|--staging|--production|--from-live Friday|--status|--stop]`" + `, ` + "`cub agent adopt`" + `, ` + "`cub agent deliver [--compare]`" + `, ` + "`cub agent rollback --reason \"WHY\"`" + `, ` + "`cub agent require-approval`" + `, ` + "`cub agent reach <NAME>`" + `, ` + "`cub agent revoke <NAME>`" + `, ` + "`cub changeorder list`" + `, ` + "`cub variant approve --change-order BASE/ORDER [--tui|--gui|--web]`" + `, ` + "`cub secret list`" + `
 
@@ -422,7 +423,7 @@ func writeCubSlashCommands(dir string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	const cubExpr = "`CUB=\"$(command -v cub || echo \"$HOME/.local/bin/cub\")\"`"
+	const cubExpr = "`CUB=\"$(command -v cub || for p in \"$HOME/.local/bin/cub\" \"$HOME/.confighub/bin/cub\" /opt/homebrew/bin/cub /usr/local/bin/cub \"$HOME/.claude/confighub/bin/confighub\"; do [ -x \"$p\" ] && echo \"$p\" && break; done)\"`"
 	cmds := map[string]string{
 		"help.md":      "---\ndescription: Show what ConfigHub can do in this repo\n---\nRun " + cubExpr + " then `\"$CUB\" agent card --guide` and present the output clearly.\n",
 		"story.md":     "---\ndescription: Play an interactive AI-led ConfigHub story in an isolated /tmp Space (synthetic sample by default, or add --from-repo . for a secret-free /tmp copy of your own repo)\n---\nRun " + cubExpr + " then `\"$CUB\" agent story $ARGUMENTS --setup-only` (or `\"$CUB\" agent story` if no argument was given), read `.confighub-story.md` inside the created `/tmp` scratch directory, and guide the user live through the story using real `\"$CUB\" agent ...` commands without touching their real repository.\n",

@@ -21,10 +21,13 @@ Copy [`init.lua`](init.lua) into `~/.config/rex/init.lua` to forward ConfigHub O
 cub agent starter rex --dry-run
 
 # Verify a live OSC 7501 badge/alert right inside Rex (touches 0 repo files):
-printf '\033]7501;app=confighub;state=blocked;msg=DB_MAX_CONNS%%20locked%%20at%%2050\007'
-sleep 2
-printf '\033]7501;app=confighub;state=clear\007'
+printf '\033]7501;state=blocked:kind=permission:app=confighub:id=confighub-hold:msg=%s\033\\' "$(printf 'DB_MAX_CONNS locked at 50' | base64 | tr -d '\n')"
+sleep 3
+printf '\033]7501;state=clear:app=confighub:id=confighub-hold\033\\'
 
-# Spin up 3 real sibling Git worktrees in /tmp for 3 Rex panes (never touches your real repo):
-cub agent story 3-agents --setup-only
+# Spin up 3 real sibling Git worktrees in /tmp for 3 Rex panes (or play the Rex story live):
+cub agent story 3-agents --setup-only   # or: cub agent story rex
+
+# Ready for shared approvals across laptops or phone (Cloud Hub)?
+# cub auth login && cub agent push --cloud && cub variant approve --web
 ```

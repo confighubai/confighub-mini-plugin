@@ -96,18 +96,20 @@ else
   ln -sfn "${BIN_DIR}/confighub" "${BIN_DIR}/cub"
   CUB_CMD="${BIN_DIR}/cub"
   echo "Installed cub -> ${BIN_DIR}/cub (verified SHA-256)"
-
-  case ":$PATH:" in
-    *":${BIN_DIR}:"*) ;;
-    *)
-      echo ""
-      echo "Add ${BIN_DIR} to your PATH to run 'cub' from any terminal:"
-      echo "  export PATH=\"${BIN_DIR}:\$PATH\""
-      ;;
-  esac
 fi
 
 if [ "$DO_SETUP" -eq 1 ]; then
   echo ""
   "$CUB_CMD" agent setup
 fi
+
+case ":$PATH:" in
+  *":${BIN_DIR}:"*) ;;
+  *)
+    if [ -x "${BIN_DIR}/cub" ]; then
+      echo ""
+      echo "Add ${BIN_DIR} to your current shell PATH before running 'cub':"
+      echo "  export PATH=\"${BIN_DIR}:\$PATH\""
+    fi
+    ;;
+esac

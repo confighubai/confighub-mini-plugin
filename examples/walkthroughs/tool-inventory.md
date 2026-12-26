@@ -124,19 +124,19 @@ Claude Code, signed in, and Git. A GitOps repository is a Git repository that Ar
    git status --short
    ```
 
-6. Check that it needs no network, cluster or account. This runs the Claude plugin's program as the slash command does, with the network turned off (on macOS, with `sandbox-exec`), no Kubernetes configuration and an empty home folder. It prints the same lists: it never contacts a cluster or a hub, and opens no Kubernetes configuration.
+6. Check that it needs no network, cluster or account. This runs `cub agent inventory` with the network turned off (on macOS, with `sandbox-exec`), no Kubernetes configuration and an empty home folder. It prints the same lists: it never contacts a cluster or a hub, and opens no Kubernetes configuration.
    <!-- run: offline -->
    ```sh
-   p=$(ls -d ~/.claude/plugins/cache/confighub/confighub/*/bin/confighub | sort -V | tail -1)
+   p=$(command -v cub || ls -d ~/.claude/plugins/cache/confighub/cub/*/bin/confighub ~/.local/bin/cub 2>/dev/null | sort -V | tail -1)
    sandbox-exec -p '(version 1)(allow default)(deny network*)' \
-     env -i HOME="$(mktemp -d)" PATH=/usr/bin:/bin KUBECONFIG=/nonexistent "$p" mini inventory .
+     env -i HOME="$(mktemp -d)" PATH=/usr/bin:/bin KUBECONFIG=/nonexistent "$p" agent inventory .
    ```
    On Linux, run the last line with `unshare -rn` in place of `sandbox-exec -p '…'`.
 
 7. What it runs, and what it writes. It reads the repository's YAML and JSON files, and runs `git` to find the repository's top folder and its `origin`, so that a source in another repository is not taken for this one. When two or more Kustomize overlays build on one base, it runs `kubectl kustomize` or `kustomize build` on this computer to compare them; an overlay built on a remote base makes kustomize download that base, as it would if you ran it yourself. It writes nothing in the repository. On your computer it notes the day you used it in `~/.confighub/agent-changes`, and never sends that anywhere; `CUB_MINI_COUNT=0` turns it off.
    <!-- run: count-off -->
    ```sh
-   CUB_MINI_COUNT=0 "$p" mini inventory . > /dev/null && git status --short
+   CUB_MINI_COUNT=0 "$p" agent inventory . > /dev/null && git status --short
    ```
 
 8. See what a pull request would show. Change us-east's ingress for a launch, commit it, and run the review that comments on each pull request. It renders the chart for us-east with us-east's own values, as Argo CD would, and takes the reason from the commit. It needs `helm`, which GitHub's runners have:
@@ -159,10 +159,10 @@ Claude Code, signed in, and Git. A GitOps repository is a Git repository that Ar
    To have it comment on each pull request, and wait for your team's approval, add [the review's workflow file and code owners](../../review/README.md#a-person-approves-and-argo-cd-keeps-reading-git).
 
 ### Undo it
-Remove the Claude plugin and the sample repository:
+Remove the plugin / hooks and the sample repository:
 <!-- run: uninstall -->
 ```sh
-claude plugin uninstall confighub@confighub && claude plugin marketplace remove confighub
+claude plugin uninstall cub@confighub || cub agent setup --remove
 cd .. && rm -rf platform-gitops
 ```
 
@@ -173,7 +173,7 @@ A list of what your repository deploys and for which clusters, read from its fil
 For an AI agent working where the Claude plugin is installed.
 
 - **The request**, in the person's words: *"What does this repository deploy?"*, *"Which file holds us-east's values?"*, *"Is anything here deployed by nothing?"*
-- **Ask the person to type `/confighub:inventory`**, since you cannot type slash commands. Or run the plugin's program yourself: `"$(ls -d ~/.claude/plugins/cache/confighub/confighub/*/bin/confighub | sort -V | tail -1)" mini inventory .` in the repository. It reads files only.
+- **Ask the person to type `/cub:inventory`** (in Claude Code), since you cannot type slash commands — or run `cub agent inventory .` yourself directly in the repository. It reads files only.
 - **Answer from its lines**, and say what it cannot know: which clusters have a label, and what deploys a folder from another repository. Do not guess cluster names from folder names without saying so.
 - **Never** change a file, run `kubectl` against a cluster, or sign in anywhere to answer these questions.
 - **You are done** when the answer names the ApplicationSet or Application that deploys each chart, the label or list that picks its clusters, the value file for the cluster asked about, and anything nothing deploys, and `git status` shows only the answer file.
@@ -191,7 +191,7 @@ The step this aims to win: adding the review to the repository.
 
 This proves: what the Claude plugin's inventory says about a repository shaped like a platform team's chart catalog, read from its files alone, with the network turned off and nothing changed. It does not show which clusters Argo CD has, or what is running. A right result: the ingress chart is deployed by the ApplicationSet for each cluster labeled `ingress=enabled`, the library chart is built into it, the GPU operator chart is deployed by nothing, and us-east's values are in `clusters/us-east/ingress/values.yaml`. The checks can be run by hand in `platform-gitops`:
 ```sh
-claude -p "/confighub:inventory" | grep -q "deployed by: Argo CD ApplicationSet argocd/ingress"
+claude -p "/cub:inventory" | grep -q "deployed by: Argo CD ApplicationSet argocd/ingress"
 test -z "$(git status --short)"
 ```
 

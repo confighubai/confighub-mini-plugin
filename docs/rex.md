@@ -1,6 +1,6 @@
 # ConfigHub + Rex: 3 Demos Covering All 7 Handoff Steps
 
-Run parallel Claude Code, Codex CLI, or Google Antigravity panes in **Rex** — starting with **Plugin (Zero Hub mode)** (no hub, no sign-in, no `cub` install) and stepping up seamlessly to full **ConfigHub Cloud Hub** for teams and remote agents.
+Run parallel Claude Code, Codex CLI, or Google Antigravity panes in **Rex** — starting with **Plugin (Zero Hub mode)** (single `<7 MB` MIT `cub` binary, no hub, no sign-in) and stepping up seamlessly to full **ConfigHub Cloud Hub** for teams and remote agents.
 
 Live playable videos + timing diagrams for all three demos: **https://confighub.github.io/helm-expt/ai-agents/brief/with/rex.html** · Full 7-step table: [Cross-Agent Context Handoff Scorecard](context-handoff-scorecard.md).
 
@@ -32,13 +32,13 @@ curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh
 # claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install cub@confighub
 ```
 
-Works automatically in Rex, Ghostty, Kitty, and Zellij (`v0.99.96`) — zero extra setup, zero servers required locally. Seed Rex defaults & locks with `cub agent starter rex --dry-run` or launch 3 parallel Rex worktree panes in `/tmp` with `cub agent story 3-agents --setup-only`.
+Works automatically in Rex, Ghostty, Kitty, and Zellij (`v0.99.96`) — zero extra setup, zero servers required locally. Seed Rex defaults & locks with `cub agent starter rex --dry-run`, play the interactive Rex story (`cub agent story rex`), or launch 3 parallel Rex worktree panes in `/tmp` with `cub agent story 3-agents --setup-only`.
 
 **60-second safe OSC 7501 alert test inside Rex (touches 0 repo files):**
 ```sh
-printf '\033]7501;app=confighub;state=blocked;msg=DB_MAX_CONNS%%20locked%%20at%%2050\007'
-sleep 2
-printf '\033]7501;app=confighub;state=clear\007'
+printf '\033]7501;state=blocked:kind=permission:app=confighub:id=confighub-hold:msg=%s\033\\' "$(printf 'DB_MAX_CONNS locked at 50' | base64 | tr -d '\n')"
+sleep 3
+printf '\033]7501;state=clear:app=confighub:id=confighub-hold\033\\'
 ```
 
 ---
