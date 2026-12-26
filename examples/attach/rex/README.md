@@ -1,20 +1,30 @@
-# ConfigHub + Rex (30-Second Runnable Example)
+# ConfigHub + Rex (60-Second Runnable Example)
 
-Drop-in recipe for running parallel coding agents in [Rex](https://github.com/rex-terminal) with native **OSC 7501** hold badges and mobile alerts.
+Drop-in recipe for running parallel coding agents in [Rex](https://github.com/rex-terminal) with native **OSC 7501** hold badges, mobile alerts, and one shared ConfigHub Space across panes.
 
 Human guide: https://confighub.github.io/helm-expt/ai-agents/brief/with/rex.html  
 Agent runbook: https://confighub.github.io/helm-expt/ai-agents/brief/with/rex.md
 
-## 1. Install plugin (Plugin — Zero Hub mode)
+## 1. Install `cub` (Zero Hub · MIT · <7 MB)
 ```bash
-claude plugin marketplace add confighubai/confighub-mini-plugin
-claude plugin install confighub@confighub
+curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh
+# or Claude Code marketplace:
+# claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install cub@confighub
 ```
 
 ## 2. Optional `~/.config/rex/init.lua`
-See [`init.lua`](init.lua) in this folder to forward ConfigHub OSC 7501 `state=blocked` holds directly to mobile push notifications.
+Copy [`init.lua`](init.lua) into `~/.config/rex/init.lua` to forward ConfigHub OSC 7501 `state=blocked` holds directly to mobile push notifications.
 
-## 3. Verify
+## 3. Trigger a safe 1-line OSC 7501 test & launch 3 parallel panes
 ```bash
-cub agent status --json
+# Seed Rex starter locks in Zero Hub:
+cub agent starter rex --dry-run
+
+# Verify a live OSC 7501 badge/alert right inside Rex (touches 0 repo files):
+printf '\033]7501;app=confighub;state=blocked;msg=DB_MAX_CONNS%%20locked%%20at%%2050\007'
+sleep 2
+printf '\033]7501;app=confighub;state=clear\007'
+
+# Spin up 3 real sibling Git worktrees in /tmp for 3 Rex panes (never touches your real repo):
+cub agent story 3-agents --setup-only
 ```

@@ -4,18 +4,18 @@ starts_with: plugin
 needs: [Claude Code, signed in, Git]
 budget_seconds: 120
 -->
-# What your GitOps repository deploys, before you change it: `/confighub:inventory`
+# What your GitOps repository deploys, before you change it: `cub agent inventory` (`/cub:inventory`)
 
-For a platform engineer who opens their team's GitOps repository in Claude Code and wants a read-only first step before anyone changes it. `/confighub:inventory` reads the repository's files and says what deploys each chart and app, for which clusters, which file holds each cluster's own values, and what nothing deploys. It reads files only. It needs no cluster, no account and no hub, and it sends nothing anywhere.
+For a platform engineer who opens their team's GitOps repository and wants a read-only first step before anyone changes it. `cub agent inventory` (or `/cub:inventory` in Claude Code) reads the repository's files and says what deploys each chart and app, for which clusters, which file holds each cluster's own values, and what nothing deploys. It reads files only. It needs no cluster, no account and no hub, and it sends nothing anywhere.
 
 ## Quick start
 
-You need: Claude Code, signed in, with the Claude plugin, and a GitOps repository on your computer.
+You need: `cub` (`curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh`) and a GitOps repository on your computer.
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Install the plugin | `claude plugin marketplace add confighubai/confighub-mini-plugin`, then `claude plugin install confighub@confighub` | In Claude Code: `/plugin marketplace add confighubai/confighub-mini-plugin`, then `/plugin install confighub@confighub` |
-| See what the repository deploys | `/confighub:inventory` in the repository | "Before we change anything in this repository: what deploys each chart, for which clusters, and which file holds us-east's own ingress values? Write the answer in ANSWER.md. Change nothing else." |
+| Install `cub` (Zero Hub · MIT · <7 MB) | `sh -c "$(curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh)"` (or `claude plugin install cub@confighub`) | In Claude Code: `/plugin marketplace add confighubai/confighub-mini-plugin`, then `/plugin install cub@confighub` |
+| See what the repository deploys | `cub agent inventory` (or `/cub:inventory` in Claude Code) | "Before we change anything in this repository: what deploys each chart, for which clusters, and which file holds us-east's own ingress values? Write the answer in ANSWER.md. Change nothing else." |
 | Check that nothing changed | `git status --short` prints nothing | "Did reading the inventory change any file here?" |
 
 Each chart's line names the ApplicationSet or Application that deploys it, and each cluster's value file is listed with the ApplicationSet that reads it.
@@ -40,11 +40,11 @@ For a person following along in a terminal.
 Claude Code, signed in, and Git. A GitOps repository is a Git repository that Argo CD or Flux reads to decide what runs on your clusters. An Argo CD ApplicationSet makes one Application for each cluster, list entry or folder its generators give. The steps make a small repository of that kind; to use your own, skip step 2 and run the rest in your repository.
 
 ### Steps
-1. Install the Claude plugin. In Claude Code, the same is `/plugin marketplace add confighubai/confighub-mini-plugin` and then `/plugin install confighub@confighub`.
+1. Install `cub` (`curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh`) or install the Claude plugin (`claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install cub@confighub`).
    <!-- run: setup -->
    ```sh
    claude plugin marketplace add confighubai/confighub-mini-plugin
-   claude plugin install confighub@confighub
+   claude plugin install cub@confighub
    ```
 
 2. Make a small platform repository: a chart catalog, a library chart the ingress chart is built with, a chart nothing deploys yet, and one ApplicationSet that deploys the ingress chart to each cluster labeled `ingress=enabled`. Its second source adds each cluster's own values from `clusters/CLUSTER/ingress/values.yaml`.
@@ -83,10 +83,11 @@ Claude Code, signed in, and Git. A GitOps repository is a Git repository that Ar
    git add . && git commit -qm start
    ```
 
-3. Ask what the repository deploys. In Claude Code, type `/confighub:inventory` in the repository. From a terminal:
+3. Ask what the repository deploys. From a terminal run `cub agent inventory`, or in Claude Code type `/cub:inventory`:
    <!-- run: inventory -->
    ```sh
-   claude -p "/confighub:inventory"
+   cub agent inventory
+   # or in Claude Code: claude -p "/cub:inventory"
    ```
    ```text
    …

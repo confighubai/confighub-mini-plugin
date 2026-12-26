@@ -1,0 +1,22 @@
+# Rex terminal multi-pane parallel agents with native OSC 7501 hold alerts
+# and a shared ConfigHub Space across sibling Git worktrees.
+starter: rex
+version: 1
+about: Rex multi-pane parallel coding agents sharing one ConfigHub Space with native OSC 7501 hold badges and mobile alerts.
+after: [web]
+looks_for:
+  any_file: [.config/rex/init.lua, .rex]
+owns: [REX_]
+defaults:
+  - key: REX_OSC7501_ALERTS
+    value: "enabled"
+    reason: Emit native OSC 7501 state=blocked / state=clear badges whenever a ConfigHub PreToolUse hook holds a config edit or prod command.
+  - key: REX_SHARED_WORKTREE_SPACE
+    value: "true"
+    reason: Share Space operational memory and field locks across sibling Git worktrees via --git-common-dir so parallel Rex panes never silently revert each other.
+  - key: REX_PROD_APPROVAL_GATE
+    value: "required"
+    reason: Hold direct production env/secret CLI commands across all Rex agent panes until explicitly approved.
+wires:
+  approval: live
+  reader: live
