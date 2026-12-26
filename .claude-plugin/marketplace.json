@@ -1,5 +1,5 @@
 {
-  "description": "ConfigHub (`cub`) for Claude Code, Codex \u0026 Antigravity: ship faster with durable operational memory that remembers every setting and why it changed, previews safely, approves production on your terms, and scales from laptop to AI Operations Factory.",
+  "description": "ConfigHub (`cub`) for Claude Code, Codex \u0026 Antigravity: durable operational memory, pre-write holds, field locks, sandboxes, and zero-secret env sharing — scales from laptop Zero Hub to Cloud Hub and the AI Operations Factory.",
   "name": "confighub",
   "owner": {
     "name": "ConfigHub"
@@ -9,7 +9,7 @@
       "description": "Durable operational memory for Claude Code, Codex \u0026 Antigravity (.env, YAML, TOML, JSONC, Helm, Terraform, kubectl, vercel, fly, heroku). Remembers why every value changed across sessions (/cub:why, /cub:changes, /cub:story, lock, undo), adds isolated previews, human-approved prod gates, memory-only staging env sharing (cub agent share/join), safe sandboxes (cub agent sandbox), and K8s 1.36+ OCI Config Bundles (cub bundle). Run /cub:help anytime. Works offline — zero server or account required.",
       "name": "cub",
       "source": "./plugins/confighub",
-      "version": "0.99.98"
+      "version": "0.99.99"
     }
   ]
 }
