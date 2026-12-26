@@ -113,15 +113,15 @@ func UsageID() (string, error) {
 
 // flowNames are what each counted flow is, as the person would know it.
 var flowNames = map[string]string{
-	"P8":  "what your settings files allow: /confighub:permissions",
+	"P8":  "what your settings files allow: cub agent permissions",
 	"P9":  "told when permissions or instructions changed",
 	"P10": "agents stopped: cub mini halt",
-	"P11": "an MCP call checked: /confighub:checks",
+	"P11": "an MCP call checked: cub agent checks",
 	"M9":  "what an agent's key reaches: cub mini reach",
-	"P1":  "what an agent changed: /confighub:changes",
-	"P2":  "why a value is set: /confighub:why",
+	"P1":  "what an agent changed: /cub:changes",
+	"P2":  "why a value is set: /cub:why",
 	"P3":  "an agent told before it undid a change",
-	"P4":  "what a repository deploys: /confighub:inventory",
+	"P4":  "what a repository deploys: /cub:inventory",
 	"P5":  "the pull-request review",
 	"P6":  "the record checked: --verify",
 	"M1":  "confighub mini installed",

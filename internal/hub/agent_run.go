@@ -888,7 +888,7 @@ func resolveScopedAgentDir(agentName, cwd string, baseEnv []string) (dir, name s
 		}
 		return "", "", fmt.Errorf("agent run: multiple scoped agent profiles found (%s); specify --agent NAME", strings.Join(names, ", "))
 	}
-	return "", "", fmt.Errorf("agent run: %w for this folder; run '/confighub:staging' or 'cub agent require-approval APP --variant live --agent bot'", errNoScopedProfile)
+	return "", "", fmt.Errorf("agent run: %w for this folder; run '/cub:staging' or 'cub agent require-approval APP --variant live --agent bot'", errNoScopedProfile)
 }
 
 func agentNameFromDir(dir string) string {

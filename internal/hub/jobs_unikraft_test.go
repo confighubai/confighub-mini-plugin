@@ -28,7 +28,7 @@ func TestStagingInAFolderOnUnikraftGoesOn(t *testing.T) {
 	if err := appJob("staging", nil, &out); err != nil {
 		t.Fatal(err)
 	}
-	if len(*handed) != 0 || !strings.Contains(out.String(), "has a Kraftfile, as an app on Unikraft Cloud has. If it runs there, name its service once and production's settings are read from it: /confighub:staging --unikraft SERVICE") {
+	if len(*handed) != 0 || !strings.Contains(out.String(), "has a Kraftfile, as an app on Unikraft Cloud has. If it runs there, name its service once and production's settings are read from it: /cub:staging --unikraft SERVICE") {
 		t.Errorf("a Kraftfile alone: %v\n%s", *handed, out.String())
 	}
 	for _, named := range []string{"shop", "fra/shop"} {

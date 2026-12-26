@@ -132,7 +132,7 @@ func (s session) mcpCall(e event, server, tool, agent string, now time.Time, out
 			does = "can change something"
 		}
 		CountFlow("P11")
-		reply["systemMessage"] = fmt.Sprintf("ConfigHub plugin: %s is a new MCP server here, and %s %s, by its name. Its calls are recorded; /confighub:checks sets whether you are asked before one that changes something. CUB_MINI_TIPS=0 turns these lines off.", server, tool, does)
+		reply["systemMessage"] = fmt.Sprintf("ConfigHub plugin: %s is a new MCP server here, and %s %s, by its name. Its calls are recorded; cub agent checks sets whether you are asked before one that changes something. CUB_MINI_TIPS=0 turns these lines off.", server, tool, does)
 	}
 	if len(reply) == 0 {
 		return nil

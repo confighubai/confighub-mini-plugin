@@ -319,7 +319,7 @@ func apply(text, old, new string, all bool) string {
 }
 
 // historyLines is about what a screen holds of the history shown at the start
-// of a session; the rest is left to /confighub:changes --summary.
+// of a session; the rest is left to /cub:changes --summary.
 const historyLines = 20
 
 // historyAtStart shows the person, once a folder, at the start of the first
@@ -374,9 +374,9 @@ func (s session) historyAtStart(now time.Time, out io.Writer) error {
 		shown++
 	}
 	if more := len(order) - shown; more > 0 {
-		lines = append(lines, fmt.Sprintf("and %d more values: /confighub:changes --summary", more))
+		lines = append(lines, fmt.Sprintf("and %d more values: /cub:changes --summary", more))
 	}
-	lines = append(lines, "", "Agents are now told of these before changing them again. /confighub:changes --summary shows them; /confighub:help shows previews, prod gates, env sharing & OCI bundles. (Once; CUB_MINI_TIPS=0 for none.)")
+	lines = append(lines, "", "Agents are now told of these before changing them again. /cub:changes --summary shows them; /cub:help shows previews, prod gates, env sharing & OCI bundles. (Once; CUB_MINI_TIPS=0 for none.)")
 	return json.NewEncoder(out).Encode(map[string]string{"systemMessage": strings.Join(lines, "\n")})
 }
 
@@ -406,6 +406,6 @@ func (s session) backfillLine(now time.Time, out io.Writer) error {
 	if n != 1 {
 		what = fmt.Sprintf("%d changes", n)
 	}
-	msg := fmt.Sprintf("ConfigHub plugin: found %s your agents made to configuration here in the last %d days, from Claude Code's history, each with its request. Agents are now told of them. /confighub:changes shows them; /confighub:help shows previews, prod gates, env sharing & OCI bundles. (Once; CUB_MINI_TIPS=0 for none.)", what, backfillDays)
+	msg := fmt.Sprintf("ConfigHub plugin: found %s your agents made to configuration here in the last %d days, from Claude Code's history, each with its request. Agents are now told of them. /cub:changes shows them; /cub:help shows previews, prod gates, env sharing & OCI bundles. (Once; CUB_MINI_TIPS=0 for none.)", what, backfillDays)
 	return json.NewEncoder(out).Encode(map[string]string{"systemMessage": msg})
 }

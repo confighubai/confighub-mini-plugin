@@ -86,7 +86,7 @@ func TestAppEnvironmentPutsTheCopysValuesFirst(t *testing.T) {
 }
 
 // previewApp is an app attached to a fake hub that holds a staging and a
-// production copy, as /confighub:staging leaves one: a small Python server
+// production copy, as /cub:staging leaves one: a small Python server
 // that reads BANNER from its environment first and its .env second, started
 // from its Procfile. It returns the folder and what the preview printed
 // before the app's command started.

@@ -129,7 +129,7 @@ func TestHubSuggestionDeclineSurvivesSessionsAndKeepsRecording(t *testing.T) {
 		t.Fatalf("recording stopped: %v", entries)
 	}
 	env := map[string][2]string{"notes/.env": {"PORT=3000\n", "PORT=3000\nLOG_LEVEL=debug\nAPP_NAME=notes\nREGION=eu\n"}}
-	if got := tipTurn(t, project, "three", env); strings.Contains(got, "/confighub:staging") || strings.Contains(got, "adopt notes") {
+	if got := tipTurn(t, project, "three", env); strings.Contains(got, "/cub:staging") || strings.Contains(got, "adopt notes") {
 		t.Fatalf("offered a declined hub: %s", got)
 	}
 	send("four", "Use ConfigHub for this app")
@@ -140,7 +140,7 @@ func TestHubSuggestionDeclineSurvivesSessionsAndKeepsRecording(t *testing.T) {
 		t.Fatalf("could not resume: %s", got)
 	}
 	ageTips(t, project)
-	if got := tipTurn(t, project, "six", env); !strings.Contains(got, "/confighub:staging") {
+	if got := tipTurn(t, project, "six", env); !strings.Contains(got, "/cub:staging") {
 		t.Fatalf("did not restore contextual suggestions: %s", got)
 	}
 }

@@ -1283,7 +1283,7 @@ func clusterRecords(project string) []sessionRecord {
 // changed: each value changed, grouped by file, the file and the value changed
 // last first, and under each value its changes, each with the request behind
 // it. What the agents said and what the turns cost are left to the session
-// view; a value's whole record is /confighub:why.
+// view; a value's whole record is /cub:why.
 func summarize(w io.Writer, ids []string, sets [][]Entry) {
 	order, byValue := latestFirst(ids, sets)
 	if len(order) == 0 {
@@ -1308,7 +1308,7 @@ func summarize(w io.Writer, ids []string, sets [][]Entry) {
 			fmt.Fprintln(w, line)
 		}
 	}
-	fmt.Fprintln(w, "\nEvery change to one value, in full: /confighub:why NAME, such as /confighub:why "+shortPath(func() string { _, p, _ := strings.Cut(order[0], "\x00"); return p }())+".")
+	fmt.Fprintln(w, "\nEvery change to one value, in full: /cub:why NAME, such as /cub:why "+shortPath(func() string { _, p, _ := strings.Cut(order[0], "\x00"); return p }())+".")
 }
 
 // latestFirst is every recorded change to every value, as the summary orders

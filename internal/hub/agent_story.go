@@ -311,7 +311,7 @@ func runStoryList(opts agentStoryOptions, w io.Writer) error {
 		return enc.Encode(list)
 	}
 	var lines []string
-	lines = append(lines, "Flagship playable journeys (8):")
+	lines = append(lines, fmt.Sprintf("Flagship playable journeys (%d):", len(flagshipStories)))
 	for _, s := range flagshipStories {
 		lines = append(lines, fmt.Sprintf("  %-14s · %s (%s) — %s", s.Slug, s.Tier, s.Duration, s.Title))
 	}

@@ -391,7 +391,7 @@ Flags:
 	case len(variants) == 1:
 		space = variants[0].Slug
 	case len(variants) > 1:
-		// Standard /confighub:staging apps have exactly staging + live: default to staging
+		// Standard /cub:staging apps have exactly staging + live: default to staging
 		// so an everyday "cub mini set APP KEY=VAL --change-desc WHY" succeeds on the first try
 		// without ever writing directly to live.
 		var stagingSlug string

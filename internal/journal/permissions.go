@@ -413,7 +413,7 @@ func Permissions(args []string, w io.Writer) error {
 	if !state.MayReadSessions {
 		printRules(rules, project, w)
 		fmt.Fprintln(w, "\nTo see which of these were used, from this project's Claude Code session files, read on this machine and sent nowhere:")
-		fmt.Fprintln(w, "  /confighub:permissions --read")
+		fmt.Fprintln(w, "  cub agent permissions --read")
 		return nil
 	}
 	use := readSessionUse(project)
@@ -552,7 +552,7 @@ func printReview(project string, uses []ruleUse, use sessionUse, state permState
 		return
 	}
 	if use.unknown == 0 && len(planPermissions(uses).remove)+len(planPermissions(uses).narrow) > 0 {
-		fmt.Fprintln(w, "\nTo see the narrower set before changing anything: /confighub:permissions --apply")
+		fmt.Fprintln(w, "\nTo see the narrower set before changing anything: cub agent permissions --apply")
 	}
 }
 
@@ -648,7 +648,7 @@ func applyPermissions(project string, uses []ruleUse, use sessionUse, yes bool, 
 			}
 		}
 		fmt.Fprintln(w, "\nClaude Code will ask again for anything these rules no longer cover. Nothing was changed.")
-		fmt.Fprintln(w, "To make the change: /confighub:permissions --apply --yes")
+		fmt.Fprintln(w, "To make the change: cub agent permissions --apply --yes")
 		return nil
 	}
 	data, err := os.ReadFile(file)
@@ -702,7 +702,7 @@ func applyPermissions(project string, uses []ruleUse, use sessionUse, yes bool, 
 	if err := os.WriteFile(writtenFile(project), written, 0o600); err != nil {
 		return err
 	}
-	fmt.Fprintf(w, "Changed .claude/settings.local.json: %d rules removed, %d narrowed. To put it back: /confighub:permissions --undo\n", len(plan.remove), len(plan.narrow))
+	fmt.Fprintf(w, "Changed .claude/settings.local.json: %d rules removed, %d narrowed. To put it back: cub agent permissions --undo\n", len(plan.remove), len(plan.narrow))
 	return nil
 }
 
@@ -856,7 +856,7 @@ func permissionNotices(project string, e event, now time.Time) []string {
 		if len(added) > 1 {
 			line += fmt.Sprintf(", and %s", plural(len(added)-1, "more rule"))
 		}
-		lines = append(lines, line+". To review: /confighub:permissions")
+		lines = append(lines, line+". To review: cub agent permissions")
 	}
 	if state.Hashes == nil {
 		state.Hashes = map[string]string{}

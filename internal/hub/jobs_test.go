@@ -442,7 +442,7 @@ func TestStartFromListsTheAppsItCouldStartFrom(t *testing.T) {
 		t.Fatal(err)
 	}
 	said, err = runAppJob(pkg, appJobRequest{Job: "start-from", Dir: project})
-	if err != nil || !strings.Contains(said, "start from: api. Type /confighub:start-from APP") {
+	if err != nil || !strings.Contains(said, "start from: api. Type /cub:start-from APP") {
 		t.Errorf("listing leaves out this folder's own app: got %q %v", said, err)
 	}
 	said, err = runAppJob(pkg, appJobRequest{Job: "start-from", Dir: filepath.Join(filepath.Dir(project), "new"), From: "nope"})
@@ -484,9 +484,9 @@ func TestARecordThatIsNotCopiedLeavesTheAppConnected(t *testing.T) {
 	}
 }
 
-// What /confighub:why showed before the hub came is what it shows after: in
+// What /cub:why showed before the hub came is what it shows after: in
 // the person's configuration, and in the agent's, which the folder's next
-// sessions use. The record goes into the hub by /confighub:to-hub's own code.
+// sessions use. The record goes into the hub by /cub:to-hub's own code.
 func TestWhyIsUnchangedOnceTheRecordIsInTheHub(t *testing.T) {
 	project, cfg := jobFolder(t, "me@example.com")
 	pkg := filepath.Dir(filepath.Dir(installPackage(t, cfg)))
@@ -562,9 +562,9 @@ func TestStartFromTakesTheNewAppsFolder(t *testing.T) {
 	}
 }
 
-// With no hub, /confighub:to-hub's dry run downloads and starts nothing and
+// With no hub, /cub:to-hub's dry run downloads and starts nothing and
 // says what --yes would do; with --yes it starts a hub on this machine by
-// /confighub:staging's own code, says so, and copies.
+// /cub:staging's own code, says so, and copies.
 func TestToHubWithNoHubStartsOneOnlyWithYes(t *testing.T) {
 	_, cfg := jobFolder(t, "")
 	handed := handedJobs(t, "")

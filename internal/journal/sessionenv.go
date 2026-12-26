@@ -345,7 +345,7 @@ func tildePath(path, home string) string {
 const personCubFile = "person-cub"
 
 // Launcher is where cub mini keeps the person's short cub: CONFIG/mini/cub,
-// beside the packages cub mini get and /confighub:staging unpack. Not CONFIG/bin/cub,
+// beside the packages cub mini get and /cub:staging unpack. Not CONFIG/bin/cub,
 // where ConfigHub's own installer puts cub itself.
 func Launcher(config string) string { return filepath.Join(config, "mini", "cub") }
 

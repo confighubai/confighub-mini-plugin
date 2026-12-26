@@ -10,7 +10,7 @@ import (
 // project into the configuration to, leaving anything to already holds as it
 // is. Once a folder is connected to a hub, its sessions record into the
 // agent's own configuration, and their sandbox keeps them from reading the
-// person's: without this, /confighub:why in the folder's next session would
+// person's: without this, /cub:why in the folder's next session would
 // show none of the changes made before the folder was connected. The mark that
 // Claude Code's earlier sessions were read goes too, so they are not read in
 // a second time.

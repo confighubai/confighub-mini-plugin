@@ -18,7 +18,7 @@ import (
 	"github.com/confighubai/confighub-mini-plugin/internal/words"
 )
 
-// The package's side of /confighub:staging and /confighub:start-from: only
+// The package's side of /cub:staging and /cub:start-from: only
 // the package's program reaches it, through cub mini app-job, so the plugin's
 // program links none of it.
 
@@ -476,7 +476,7 @@ func carryAndCopyRecord(cub, owner, own, project string) string {
 		return ""
 	}
 	// The folder's sessions run with the agent's configuration from now on,
-	// and /confighub:why there reads the record in it.
+	// and /cub:why there reads the record in it.
 	carried := journal.CarryRecord(owner, own, project)
 	said, err := appJobSteps.copyRecord(cub, project)
 	if err == nil {
@@ -573,7 +573,7 @@ func appsSaid(c cubclient.Client, own, unknown string) (string, error) {
 	if len(others) == 0 {
 		return said + noAppsYet + "\n", nil
 	}
-	return said + fmt.Sprintf("Apps in the hub on this machine this one can start from: %s. Type /confighub:start-from APP with one of them.\n", strings.Join(others, ", ")), nil
+	return said + fmt.Sprintf("Apps in the hub on this machine this one can start from: %s. Type /cub:start-from APP with one of them.\n", strings.Join(others, ", ")), nil
 }
 
 // hubApps lists the apps in the hub: each that has a staging and a

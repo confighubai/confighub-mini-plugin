@@ -214,7 +214,7 @@ func compareHerokuToFly(herokuApp, flyApp string, send []string, values map[stri
 			strings.Join(addons, ", "), words.Agree(len(addons), "is", "are"),
 			words.Agree(len(addons), "it points", "they point"), words.Agree(len(addons), "it", "them"))
 	}
-	fmt.Fprintf(w, "4. Nothing was changed on Heroku or Fly. To manage staging and approved production updates later, run /confighub:staging --heroku %s.\n", herokuApp)
+	fmt.Fprintf(w, "4. Nothing was changed on Heroku or Fly. To manage staging and approved production updates later, run /cub:staging --heroku %s.\n", herokuApp)
 	return nil
 }
 
@@ -305,7 +305,7 @@ func compareHerokuToVercel(herokuApp, vercelProj, dir string, send []string, val
 			strings.Join(addons, ", "), words.Agree(len(addons), "is", "are"),
 			words.Agree(len(addons), "it points", "they point"), words.Agree(len(addons), "it", "them"))
 	}
-	fmt.Fprintf(w, "4. Nothing was changed on Heroku or Vercel. To manage staging and approved production updates later, run /confighub:staging --heroku %s.\n", herokuApp)
+	fmt.Fprintf(w, "4. Nothing was changed on Heroku or Vercel. To manage staging and approved production updates later, run /cub:staging --heroku %s.\n", herokuApp)
 	return nil
 }
 

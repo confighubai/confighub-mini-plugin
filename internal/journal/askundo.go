@@ -13,14 +13,14 @@ import (
 
 // askBeforeUndo guards an edit that replaces a value in a file that an earlier
 // session set for a reason:
-//   - at /confighub:checks ask: returns permissionDecision="ask" (a permission
+//   - at cub agent checks ask: returns permissionDecision="ask" (a permission
 //     prompt for the person).
 //   - at default levels (log, warn, repeats) when CUB_MINI_STOP_BEFORE_UNDO is
 //     enabled (the default): holds the edit once with permissionDecision="deny"
 //     so an agent does not silently revert an intentional setting on a generic
 //     cleanup prompt ("reset non-default flags").
 //
-// Nothing is held at /confighub:checks off, when CUB_MINI_STOP_BEFORE_UNDO=0,
+// Nothing is held at cub agent checks off, when CUB_MINI_STOP_BEFORE_UNDO=0,
 // for the session's own earlier change, for a value with no reason or request
 // behind it, twice for one value in a session, or when the person's own request
 // in this session already names the earlier reason.
@@ -146,7 +146,7 @@ func (s session) askBeforeUndo(e event, now time.Time, out io.Writer) (bool, err
 			if h.why != "" {
 				set = fmt.Sprintf("because: %q", strings.TrimRight(firstSentence(why, 200), ".;: "))
 			}
-			lines = append(lines, fmt.Sprintf("%s. An earlier session set it to %s %s. It undoes that. Every change to it: /confighub:why %s",
+			lines = append(lines, fmt.Sprintf("%s. An earlier session set it to %s %s. It undoes that. Every change to it: /cub:why %s",
 				change, show(v.Old), set, name))
 			heldTargets = append(heldTargets, name+" in "+rel)
 		}
