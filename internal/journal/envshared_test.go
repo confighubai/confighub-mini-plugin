@@ -73,7 +73,7 @@ func TestLineWhenASharedEnvFileReachesProduction(t *testing.T) {
 	writeFiles(t, project, greeter)
 	told, said := editTurn(t, project, "one", [][3]string{{".env", greeter[".env"], debugEnv}}, "Done.")
 	want := "ConfigHub plugin: LOG_LEVEL is now debug in .env, which both staging and production read, so production has it too. To change staging only, put it in .env.staging."
-	hubSaid := " This has happened here before. With a hub, production would have waited for your yes: type /confighub:staging to set one up."
+	hubSaid := " This has happened here before. With a hub, production would have waited for your yes: type /cub:staging to set one up."
 	if said != want {
 		t.Errorf("the first time, the person was shown\n%q\nwant\n%q", said, want)
 	}

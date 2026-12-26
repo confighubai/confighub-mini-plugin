@@ -17,7 +17,7 @@ import (
 // Any individual env variable set explicitly overrides Team Mode.
 const ModeEnv = "CUB_MINI_MODE"
 
-// AutoAllowBashEnv controls whether /confighub:staging and require-approval
+// AutoAllowBashEnv controls whether /cub:staging and require-approval
 // set autoAllowBashIfSandboxed=true in .claude/settings.local.json. Off by
 // default so Claude Code's Bash prompts stay intact; set to 1 to opt in.
 const AutoAllowBashEnv = "CUB_MINI_AUTO_ALLOW_BASH"

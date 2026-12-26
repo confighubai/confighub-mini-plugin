@@ -29,7 +29,7 @@ var sharedEnvFiles = []string{"app.env", ".env.development.local", ".env.local",
 var copyEnvFiles = []string{".env.staging", ".env.stage", ".env.production", ".env.prod", ".env.live"}
 
 // AppEnvFiles are the dotenv files whose presence makes a folder an app's:
-// /confighub:staging connects such a folder, and arrival starts a hub for
+// /cub:staging connects such a folder, and arrival starts a hub for
 // it. adopt reads each of them, so the two lists cannot drift apart. .env
 // comes first, as the one most people know.
 func AppEnvFiles() []string {

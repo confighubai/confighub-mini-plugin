@@ -27,8 +27,8 @@ const (
 )
 
 // Version is the embedded plugin CLI version; release builds may override it
-// via -ldflags "-X github.com/confighubai/confighub-mini-plugin/internal/hub.Version=v0.99.55".
-var Version = "v0.99.55"
+// via -ldflags "-X github.com/confighubai/confighub-mini-plugin/internal/hub.Version=v0.99.95".
+var Version = "v0.99.95"
 
 // NounRoute is the resolved dispatch target for top-level CLI arguments.
 type NounRoute struct {
@@ -116,10 +116,12 @@ Everyday (Zero Hub — no server, no account):
   cub agent push [flags]           Promote Space changes & locks to Local or Cloud Hub (--local | --cloud | interactive)
 
 Inspect, undo & setup:
-  cub agent changes [flags]        Show what agents changed in this Space/folder (--card, --export-md, --all)
+  cub agent changes [flags]        Show what agents changed in this Space/folder (--card, --export-md, --verify)
   cub agent undo [TARGET]          Config-only undo without resetting source code (--dry-run)
-  cub agent card [--dir DIR]       Compact status card of tracked settings, locks, and reasons (--space)
+  cub agent card [--dir DIR]       Compact status card of tracked settings, locks, and reasons (--space, --guide)
   cub agent status [flags]         Inspect active agent ID, session marker, profile, and ledger (--json)
+  cub agent inventory [DIR]        Map Kustomize overlays, Helm releases, Argo/Flux apps & env diffs offline
+  cub agent drift [flags]          Read-only Kubernetes managedFields drift report
   cub agent halt [--agent NAME]    Stop active agent sessions at their next tool call
   cub agent resume                 Clear the local halt marker so agent sessions can run again
   cub agent permissions [flags]    Inspect and tighten Claude Code permission rules
@@ -131,6 +133,9 @@ Inspect, undo & setup:
   cub agent hook                   Claude Code / Codex hook entrypoint
 
 Local / Cloud Hub:
+  cub agent adopt DIR [flags]      Adopt an app into a Hub (base + staging + approval-gated production)
+  cub agent deliver APP [flags]    Deliver approved production config 1:1 to Vercel, Fly, Heroku, Unikraft (--compare)
+  cub agent rollback APP [flags]   Roll back an approved production change with a recorded --reason
   cub agent require-approval ...   Gate a variant on human approval and mint a scoped --agent key
   cub agent run claude|codex|agy   Explicit form of cub agent claude|codex|agy
   cub agent reach NAME             Show every right an agent key holds in the hub
@@ -264,6 +269,11 @@ var nounVerbs = map[string]map[string]string{
 		"halt":             "halt",
 		"resume":           "resume",
 		"card":             "card",
+		"inventory":        "inventory",
+		"drift":            "drift",
+		"adopt":            "adopt",
+		"deliver":          "deliver",
+		"rollback":         "rollback",
 		"permissions":      "permissions",
 		"checks":           "checks",
 		"require-approval": "require-approval",

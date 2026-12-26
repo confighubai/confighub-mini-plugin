@@ -397,7 +397,7 @@ func hostList(hosts []string) string {
 type notLinked struct{ app, dir string }
 
 func (e notLinked) Error() string {
-	return fmt.Sprintf("%s's folder, %s, is linked to none of Vercel (vercel link), Fly (fly.toml, or cub mini deliver %s --fly APP), Heroku (heroku git:remote, or cub mini deliver %s --heroku APP) or Unikraft Cloud (cub mini deliver %s --unikraft SERVICE), so there is nowhere to send production's settings. Nothing was sent.\nNew app to host order: 1) create/link the app on your host (e.g. vercel link or fly launch), 2) run /confighub:staging (or cub mini adopt), 3) approve production (cub mini approve), 4) deliver settings (cub mini deliver %s)", e.app, e.dir, e.app, e.app, e.app, e.app)
+	return fmt.Sprintf("%s's folder, %s, is linked to none of Vercel (vercel link), Fly (fly.toml, or cub mini deliver %s --fly APP), Heroku (heroku git:remote, or cub mini deliver %s --heroku APP) or Unikraft Cloud (cub mini deliver %s --unikraft SERVICE), so there is nowhere to send production's settings. Nothing was sent.\nNew app to host order: 1) create/link the app on your host (e.g. vercel link or fly launch), 2) run /cub:staging (or cub mini adopt), 3) approve production (cub mini approve), 4) deliver settings (cub mini deliver %s)", e.app, e.dir, e.app, e.app, e.app, e.app)
 }
 
 // approvedProduction is production's approved revision: the head of

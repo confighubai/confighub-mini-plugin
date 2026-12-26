@@ -90,7 +90,7 @@ func TestTipWhenAnAppsSettingsAreWritten(t *testing.T) {
 	}
 	ageTips(t, project)
 	said := tipTurn(t, project, "one", env)
-	for _, want := range []string{"ConfigHub plugin: This app reads PORT, LOG_LEVEL and 2 more from notes/.env.", "With confighub mini, agents propose changes to these settings", "/confighub:staging"} {
+	for _, want := range []string{"ConfigHub plugin: This app reads PORT, LOG_LEVEL and 2 more from notes/.env.", "With confighub mini, agents propose changes to these settings", "/cub:staging"} {
 		if !strings.Contains(said, want) {
 			t.Errorf("want %q in %q", want, said)
 		}
@@ -106,7 +106,7 @@ func TestTipWhenAnAppsSettingsAreWritten(t *testing.T) {
 	if strings.Contains(said, "install") {
 		t.Errorf("asked to install with confighub mini here: %s", said)
 	}
-	if !strings.Contains(said, "/confighub:staging notes gives it") {
+	if !strings.Contains(said, "/cub:staging notes gives it") {
 		t.Errorf("with confighub mini here, the line names the step and the app's folder: %s", said)
 	}
 
@@ -172,7 +172,7 @@ func TestTipForANestedAdoptedAppInTheFirstWeek(t *testing.T) {
 	if want := "PORT is now 4100 in services/api/.env, on this machine only: the hub's copies of api do not have it."; !strings.Contains(said, want) {
 		t.Errorf("want %q in %q", want, said)
 	}
-	if strings.Contains(said, "/confighub:staging") {
+	if strings.Contains(said, "/cub:staging") {
 		t.Errorf("offered to install a hub for an app a hub holds: %s", said)
 	}
 }
@@ -201,7 +201,7 @@ func TestTipWhenASecondAppStartsLikeTheFirst(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(notes, AdoptedFile), []byte("notes\n"), 0o644)
 	ageTips(t, project)
 	said := tipTurn(t, project, "one", map[string][2]string{"services/blog/.env": {"", "PORT=3001\nLOG_LEVEL=debug\nRELEASE=blog-1.0.0\n"}})
-	for _, want := range []string{"from services/blog/.env, as notes does", "/confighub:start-from notes services/blog makes it from notes", "takes what notes changes next"} {
+	for _, want := range []string{"from services/blog/.env, as notes does", "/cub:start-from notes services/blog makes it from notes", "takes what notes changes next"} {
 		if !strings.Contains(said, want) {
 			t.Errorf("want %q in %q", want, said)
 		}
@@ -212,7 +212,7 @@ func TestTipWhenASecondAppStartsLikeTheFirst(t *testing.T) {
 	// A second offer in the project comes once the person asked about it.
 	noteInterest(project, "How would the queue app go into the hub?", time.Now())
 	said = tipTurn(t, project, "two", map[string][2]string{"services/queue/.env": {"", "BROKER_URL=amqp://q\nWORKERS=4\nPORT=5000\n"}})
-	if strings.Contains(said, "start-from") || !strings.Contains(said, "/confighub:staging services/queue gives it") {
+	if strings.Contains(said, "start-from") || !strings.Contains(said, "/cub:staging services/queue gives it") {
 		t.Errorf("an app sharing one setting is offered the plain adopt: %s", said)
 	}
 }
@@ -250,7 +250,7 @@ func TestSyncedAdoptedEditDoesNotClaimLocalOnly(t *testing.T) {
 	t.Setenv("CUB_MINI_FILE_SYNC", "1")
 	_ = os.WriteFile(filepath.Join(project, AdoptedFile), []byte("notes\n"), 0600)
 	said := tipTurn(t, project, "one", map[string][2]string{".env.production": {"PORT=3000\nLIMIT=120\n", "PORT=3000\nLIMIT=240\n"}})
-	if strings.Contains(said, "on this machine only") || strings.Contains(said, "/confighub:staging") {
+	if strings.Contains(said, "on this machine only") || strings.Contains(said, "/cub:staging") {
 		t.Fatalf("contradictory tip: %s", said)
 	}
 }
@@ -266,18 +266,18 @@ func TestAnOfferIsMadeOnceUntilThePersonShowsInterest(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(notes, ".env"), []byte("PORT=3000\nLOG_LEVEL=info\nRELEASE=notes-1.0.0\nREGION=eu\n"), 0o644)
 	_ = os.WriteFile(filepath.Join(notes, AdoptedFile), []byte("notes\n"), 0o644)
 	ageTips(t, project)
-	if said := tipTurn(t, project, "one", map[string][2]string{"services/blog/.env": {"", "PORT=3001\nLOG_LEVEL=debug\nRELEASE=blog-1.0.0\n"}}); !strings.Contains(said, "/confighub:start-from notes services/blog") {
+	if said := tipTurn(t, project, "one", map[string][2]string{"services/blog/.env": {"", "PORT=3001\nLOG_LEVEL=debug\nRELEASE=blog-1.0.0\n"}}); !strings.Contains(said, "/cub:start-from notes services/blog") {
 		t.Fatalf("no first offer: %q", said)
 	}
-	if said := tipTurn(t, project, "two", map[string][2]string{"services/queue/.env": {"", "BROKER_URL=amqp://q\nWORKERS=4\nPORT=5000\n"}}); strings.Contains(said, "/confighub:st") {
+	if said := tipTurn(t, project, "two", map[string][2]string{"services/queue/.env": {"", "BROKER_URL=amqp://q\nWORKERS=4\nPORT=5000\n"}}); strings.Contains(said, "/cub:st") {
 		t.Errorf("a second offer before the person showed interest: %s", said)
 	}
 	noteInterest(project, "fix the typo in the README", time.Now())
-	if said := tipTurn(t, project, "three", map[string][2]string{"services/mail/.env": {"", "SMTP=mx\nPORT=25\n"}}); strings.Contains(said, "/confighub:st") {
+	if said := tipTurn(t, project, "three", map[string][2]string{"services/mail/.env": {"", "SMTP=mx\nPORT=25\n"}}); strings.Contains(said, "/cub:st") {
 		t.Errorf("an unrelated prompt counted as interest: %s", said)
 	}
 	noteInterest(project, "Can the hub keep the mail app too?", time.Now())
-	if said := tipTurn(t, project, "four", map[string][2]string{"services/cron/.env": {"", "SCHEDULE=hourly\nPORT=9000\n"}}); !strings.Contains(said, "/confighub:staging services/cron") {
+	if said := tipTurn(t, project, "four", map[string][2]string{"services/cron/.env": {"", "SCHEDULE=hourly\nPORT=9000\n"}}); !strings.Contains(said, "/cub:staging services/cron") {
 		t.Errorf("no offer after the person asked about a hub: %q", said)
 	}
 }

@@ -41,7 +41,7 @@ func TestTipWhenAValueIsOnTheClusterOnly(t *testing.T) {
 		SystemMessage string `json:"systemMessage"`
 	}
 	_ = json.Unmarshal([]byte(first), &msg)
-	for _, want := range []string{"ConfigHub plugin: Deployment/api/spec.replicas was set to 4 on the cluster, and k8s/api.yaml still says 2", "/confighub:staging keeps a staging and a production copy of these settings on this machine", "CUB_MINI_TIPS=0"} {
+	for _, want := range []string{"ConfigHub plugin: Deployment/api/spec.replicas was set to 4 on the cluster, and k8s/api.yaml still says 2", "/cub:staging keeps a staging and a production copy of these settings on this machine", "CUB_MINI_TIPS=0"} {
 		if !strings.Contains(msg.SystemMessage, want) {
 			t.Errorf("want %q in %q", want, first)
 		}

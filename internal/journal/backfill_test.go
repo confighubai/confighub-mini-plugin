@@ -161,7 +161,7 @@ func TestHistoryIsShownAtTheFirstSession(t *testing.T) {
 		for _, want := range []string{
 			"ConfigHub plugin: what your agents changed here in the last 30 days, each with your request.",
 			".env", "RATE_LIMIT_PER_MIN  60 → 600", "Product Hunt", "LOG_LEVEL  info → debug", "Support cannot see why uploads fail.",
-			"API_KEY  changed; it looks like a credential", "/confighub:changes --summary",
+			"API_KEY  changed; it looks like a credential", "/cub:changes --summary",
 		} {
 			if !strings.Contains(msg, want) {
 				t.Errorf("the message lacks %q:\n%s", want, msg)
@@ -218,7 +218,7 @@ func TestHistoryIsShownAtTheFirstSession(t *testing.T) {
 		}
 		_, send := folder(t, many)
 		start := send("one", map[string]any{"hook_event_name": "SessionStart"})
-		if !strings.Contains(start, "more values: /confighub:changes --summary") {
+		if !strings.Contains(start, "more values: /cub:changes --summary") {
 			t.Errorf("no count of what was left out:\n%s", start)
 		}
 		var reply map[string]string

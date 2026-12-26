@@ -229,7 +229,7 @@ const requireApprovalHelp = `  cub mini require-approval COMPONENT --variant VAR
 
 const miniHelp = `cub mini: ` + miniSummary + `.
 
-Everyday loop for an app (after install or /confighub:staging):
+Everyday loop for an app (after install or /cub:staging):
   cub mini adopt DIR                                     Keep settings in a local hub (staging + live)
   cub mini set APP KEY=VAL --variant staging --change-desc WHY  Save a change in staging, or cub mini upload DIR
   cub mini waiting --card                                See changes waiting for production approval
@@ -960,19 +960,19 @@ Between hubs. It only reads what it copies from.
                            account: each Kustomize overlay, Helm release and Argo CD Application,
                            and what deploys it; the values that differ between the environments
                            an app goes to; and the values agents changed, with why. In Claude
-                           Code, /confighub:inventory runs it.
+                           Code, /cub:inventory runs it.
   cub mini checks [off|log|warn|repeats|ask]
                            How much the plugin does about agents' MCP calls in this
-                           folder, each level adding to the last. /confighub:checks runs it.
+                           folder, each level adding to the last. cub agent checks runs it.
   cub mini permissions [--read] [--apply [--yes]] [--undo] [--dir DIR]
                            What the settings files allow agents to run here, which rules the
                            session files show being used, and a narrower set. In Claude Code,
-                           /confighub:permissions runs it.
+                           cub agent permissions runs it.
   cub mini get [--version VERSION] [--dir DIR]
                            Download confighub mini for this machine, check it against the
                            release's SHA256SUMS, unpack it, add these commands to its cub, and
                            start a hub with cub mini install: the install page's steps as one
-                           command. In Claude Code, /confighub:staging fetches it the same way
+                           command. In Claude Code, /cub:staging fetches it the same way
                            when it is not here. The newest release unless --version names one;
                            into CUB_CONFIG/mini unless --dir.
   cub mini staging [FOLDER] [--heroku HEROKU_APP | --unikraft SERVICE]
@@ -988,12 +988,12 @@ Between hubs. It only reads what it copies from.
                            Staging takes the agent's changes at once, production only what you
                            approve; the folder's next agent sessions get a key of their own
                            that can only propose for production. Nothing is approved for you.
-                           In Claude Code, /confighub:staging runs it.
+                           In Claude Code, /cub:staging runs it.
   cub mini start-from [APP [FOLDER]]
                            The same, for a new app started from APP, an app already in the
                            hub: it takes APP's shared settings and keeps the values its own
                            files set. With no APP, the apps it could start from. In Claude
-                           Code, /confighub:start-from runs it.
+                           Code, /cub:start-from runs it.
   cub mini reach NAME      What one agent's key can reach in the hub, right by right: what is at
                            risk if the key or the agent is compromised.
   cub mini halt [--agent NAME]...

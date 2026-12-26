@@ -78,8 +78,8 @@ func TestShareRepoSetupOptInPreserveAndIdempotent(t *testing.T) {
 					t.Errorf("existing permissions key was clobbered:\n%s", rawSettings)
 				}
 				enabled, _ := doc["enabledPlugins"].(map[string]any)
-				if enabled["confighub@confighub-mini-plugin"] != true {
-					t.Errorf("missing confighub plugin offer:\n%s", rawSettings)
+				if enabled["cub@confighub"] != true {
+					t.Errorf("missing cub@confighub plugin offer:\n%s", rawSettings)
 				}
 				if !strings.Contains(string(rawAgents), "Always run go test.") || !strings.Contains(string(rawAgents), shareBlockBegin) {
 					t.Errorf("AGENTS.md missing original or ConfigHub block:\n%s", rawAgents)

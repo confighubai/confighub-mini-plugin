@@ -425,8 +425,8 @@ func arriveHandedOver(pkg string, input io.Reader, output io.Writer) {
 }
 
 // connectFolder is the one path that makes a folder an app in the owner's
-// hub, for arrival and for the plugin's /confighub:staging and
-// /confighub:start-from alike: adopt with adoptArgs, production behind the
+// hub, for arrival and for the plugin's /cub:staging and
+// /cub:start-from alike: adopt with adoptArgs, production behind the
 // person's approval with the folder's file edits as proposals, production's
 // first value marked as starting values where an agent wrote a file it was
 // made from, and the agent's own key, which can change staging and can only

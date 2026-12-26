@@ -34,7 +34,7 @@ func TestToldWhenAnAgentPutsBackAnEarlierChange(t *testing.T) {
 	_ = os.WriteFile(file, []byte("limit: 1000\n"), 0o644)
 	send("s2", map[string]any{"hook_event_name": "UserPromptSubmit", "prompt": "tidy the config"})
 	got := systemMessage(t, send("s2", noticeEdit(file, "limit: 5000\n")))
-	for _, want := range []string{"limit in config.yaml from 5000 to 1000", "raise the limit for the sale on Friday", "/confighub:why limit"} {
+	for _, want := range []string{"limit in config.yaml from 5000 to 1000", "raise the limit for the sale on Friday", "/cub:why limit"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("lacks %q: %s", want, got)
 		}

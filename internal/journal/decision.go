@@ -629,7 +629,7 @@ func inQuotes(s string) string {
 	return `"` + strings.ReplaceAll(wholeLine(s), `"`, "'") + `"`
 }
 
-// decisionLines are a value's decision as /confighub:why shows it, under the
+// decisionLines are a value's decision as /cub:why shows it, under the
 // change it explains.
 func decisionLines(chose, weighed string) []string {
 	if chose == "" && weighed == "" {

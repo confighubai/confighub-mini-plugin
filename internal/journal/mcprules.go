@@ -15,7 +15,7 @@ import (
 
 // In auto mode Claude Code's own check decides, and a rule taken away did not stop
 // a call. A hook's question does.
-const mcpModeNote = "    These hold in the default permission mode. In auto mode, to be asked first: /confighub:checks ask"
+const mcpModeNote = "    These hold in the default permission mode. In auto mode, to be asked first: cub agent checks ask"
 
 func isMCPRule(rule string) bool { return strings.HasPrefix(rule, "mcp__") }
 

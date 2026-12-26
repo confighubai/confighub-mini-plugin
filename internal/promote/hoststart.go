@@ -254,7 +254,7 @@ func flyStart(dir string) (*HostStart, error) {
 		}
 	}
 	if len(h.Production) == 0 {
-		return nil, fmt.Errorf("nothing was connected: %s's %s with no readable setting yet. Add a non-secret setting under [env] in fly.toml or in .env (for example APP_SUPPORT_HOURS = \"Weekdays\"), deploy, and run /confighub:staging again", h.Where, machinesRun(len(ids)))
+		return nil, fmt.Errorf("nothing was connected: %s's %s with no readable setting yet. Add a non-secret setting under [env] in fly.toml or in .env (for example APP_SUPPORT_HOURS = \"Weekdays\"), deploy, and run /cub:staging again", h.Where, machinesRun(len(ids)))
 	}
 	if len(h.Production) > delivery.FlyMaxKeys {
 		return nil, fmt.Errorf("nothing was connected: %s's %s with %d settings, and one delivery sends up to %d to a Fly Machine", h.Where, machinesRun(len(ids)), len(h.Production), delivery.FlyMaxKeys)

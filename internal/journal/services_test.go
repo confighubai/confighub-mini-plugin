@@ -320,7 +320,7 @@ func TestServiceValueLinesSayWhereItLives(t *testing.T) {
 		t.Fatalf("the second session was not told of the earlier change: %s", told)
 	}
 	got := send("second", map[string]any{"hook_event_name": "Stop", "last_assistant_message": "RATE_LIMIT_PER_MIN is 600 for the Product Hunt launch on Tuesday, so I left it and added a per-IP rule."})
-	if !strings.Contains(got, "the agent left RATE_LIMIT_PER_MIN at 600 in Vercel production, knowing why") || !strings.Contains(got, "/confighub:why RATE_LIMIT_PER_MIN") {
+	if !strings.Contains(got, "the agent left RATE_LIMIT_PER_MIN at 600 in Vercel production, knowing why") || !strings.Contains(got, "/cub:why RATE_LIMIT_PER_MIN") {
 		t.Errorf("the credit line is not shown for a service value: %s", got)
 	}
 }

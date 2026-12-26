@@ -675,7 +675,7 @@ func Inventory(args []string, w io.Writer) error {
 		for _, c := range changed {
 			fmt.Fprintln(w, "  "+c)
 		}
-		fmt.Fprintln(w, "  /confighub:changes and /confighub:why VALUE say more.")
+		fmt.Fprintln(w, "  /cub:changes and /cub:why VALUE say more.")
 	}
 
 	if !empty && tipsOn() && !keepingInHub() {
@@ -704,7 +704,7 @@ func inventoryTip(inv inventoryData) string {
 		keeps = " keep"
 	}
 	if tool == "" || plantedIs("tip-ignores-gitops") {
-		return "confighub mini can keep these values, with a copy for each environment and the reason for each change. To set it up, type /confighub:staging in Claude Code. CUB_MINI_TIPS=0 turns this line off."
+		return "confighub mini can keep these values, with a copy for each environment and the reason for each change. To set it up, type /cub:staging in Claude Code. CUB_MINI_TIPS=0 turns this line off."
 	}
 	return "Next: on each pull request, a GitHub Action can say what every changed value becomes on each cluster, and why, while " + tool +
 		keeps + " reading Git. It is one workflow file, and installs nothing on anyone's computer: " + reviewAction + ". CUB_MINI_TIPS=0 turns this line off."

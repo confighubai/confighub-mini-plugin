@@ -186,7 +186,7 @@ var (
 )
 
 // preferCloudHubHoldHint reports whether prod-hold guidance should point to a
-// Cloud Hub instead of suggesting a Local Hub via /confighub:staging on this
+// Cloud Hub instead of suggesting a Local Hub via /cub:staging on this
 // machine (when CUB_SERVER or WORKSPACE_ID is set, or outside Apple Silicon macOS).
 func preferCloudHubHoldHint() bool {
 	if strings.TrimSpace(os.Getenv("CUB_SERVER")) != "" || strings.TrimSpace(os.Getenv("WORKSPACE_ID")) != "" {

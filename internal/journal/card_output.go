@@ -18,7 +18,7 @@ func whyValueCard(w io.Writer, project, name string, ids []string, sets [][]Entr
 		clusterIDs, clusterSets = append(clusterIDs, r.id), append(clusterSets, r.entries)
 	}
 	byCommand, byCommandValue := commandHistory(clusterIDs, clusterSets, fits)
-	// Fallback: case-insensitive exact or substring match so `/confighub:why cache`
+	// Fallback: case-insensitive exact or substring match so `/cub:why cache`
 	// finds `CACHE_SECONDS` or `CACHE_TTL_SECONDS`.
 	if len(order) == 0 && len(byCommand) == 0 && strings.TrimSpace(name) != "" {
 		needle := strings.ToLower(strings.TrimSpace(name))

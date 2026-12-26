@@ -1165,16 +1165,46 @@ func projectJournalKeys(project string) []string {
 		return keys
 	}
 	ancestors := ancestorAliasPrefixes(canon)
+	cache := make(dirSegCache)
 	for _, e := range entries {
 		name := e.Name()
-		if !e.IsDir() || seen[name] || name == "signing" || strings.HasPrefix(name, "backfilled-") {
+		if !e.IsDir() || seen[name] || name == "signing" || strings.HasPrefix(name, "backfilled-") || strings.HasPrefix(name, "space--") {
 			continue
 		}
-		if samePhysicalDirKey(name, canon, targetInfo, ancestors) {
+		if samePhysicalDirKey(name, canon, targetInfo, ancestors, cache) {
 			addKey(name)
 		}
 	}
 	return keys
+}
+
+type cachedDirEntry struct {
+	name          string
+	isDirOrLink   bool
+}
+
+type dirSegCache map[string]map[string][]cachedDirEntry
+
+func (c dirSegCache) lookup(dir string) map[string][]cachedDirEntry {
+	if m, ok := c[dir]; ok {
+		return m
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		c[dir] = nil
+		return nil
+	}
+	m := make(map[string][]cachedDirEntry, len(entries))
+	for _, e := range entries {
+		seg := rawKey(e.Name())
+		if seg == "" {
+			continue
+		}
+		isDirOrLink := e.IsDir() || e.Type()&os.ModeSymlink != 0
+		m[seg] = append(m[seg], cachedDirEntry{name: e.Name(), isDirOrLink: isDirOrLink})
+	}
+	c[dir] = m
+	return m
 }
 
 type keyPrefix struct {
@@ -1216,11 +1246,11 @@ func ancestorAliasPrefixes(canon string) []keyPrefix {
 // samePhysicalDirKey reports whether journal directory key dName corresponds to
 // an existing filesystem path (such as a custom symlink saved by v0.99.68) that
 // points to the exact same physical directory as targetInfo / canon.
-func samePhysicalDirKey(dName, canon string, targetInfo os.FileInfo, ancestors []keyPrefix) bool {
+func samePhysicalDirKey(dName, canon string, targetInfo os.FileInfo, ancestors []keyPrefix, cache dirSegCache) bool {
 	budget := 128
 	for _, anc := range ancestors {
 		if strings.HasPrefix(dName, anc.key+"-") {
-			if resolveKeyUnder(anc.dir, dName[len(anc.key)+1:], canon, targetInfo, &budget) {
+			if resolveKeyUnder(anc.dir, dName[len(anc.key)+1:], canon, targetInfo, &budget, cache) {
 				return true
 			}
 		}
@@ -1230,40 +1260,48 @@ func samePhysicalDirKey(dName, canon string, targetInfo os.FileInfo, ancestors [
 		if vol := filepath.VolumeName(canon); vol != "" {
 			root = vol + string(filepath.Separator)
 		}
-		if resolveKeyUnder(root, dName, canon, targetInfo, &budget) {
+		if resolveKeyUnder(root, dName, canon, targetInfo, &budget, cache) {
 			return true
 		}
 	}
 	return false
 }
 
-func resolveKeyUnder(dir, rem, canon string, targetInfo os.FileInfo, budget *int) bool {
+func resolveKeyUnder(dir, rem, canon string, targetInfo os.FileInfo, budget *int, cache dirSegCache) bool {
 	if *budget <= 0 || rem == "" {
 		return false
 	}
 	*budget--
-	entries, err := os.ReadDir(dir)
-	if err != nil {
+	bySeg := cache.lookup(dir)
+	if len(bySeg) == 0 {
 		return false
 	}
-	for _, e := range entries {
-		seg := rawKey(e.Name())
-		if seg == "" {
-			continue
-		}
-		if rem == seg {
-			cand := filepath.Join(dir, e.Name())
+	// Exact full-segment match in O(1).
+	if matches := bySeg[rem]; len(matches) > 0 {
+		for _, e := range matches {
+			cand := filepath.Join(dir, e.name)
 			if st, err := os.Stat(cand); err == nil && st.IsDir() && os.SameFile(st, targetInfo) && canonicalPath(cand) == canon {
 				return true
 			}
+		}
+	}
+	// Prefix segment matches at each '-' boundary in rem: O(hyphens in rem) instead of O(files in dir).
+	for i := 0; i < len(rem); i++ {
+		if rem[i] != '-' {
 			continue
 		}
-		if strings.HasPrefix(rem, seg+"-") {
-			if !e.IsDir() && e.Type()&os.ModeSymlink == 0 {
+		seg := rem[:i]
+		matches := bySeg[seg]
+		if len(matches) == 0 {
+			continue
+		}
+		rest := rem[i+1:]
+		for _, e := range matches {
+			if !e.isDirOrLink {
 				continue
 			}
-			cand := filepath.Join(dir, e.Name())
-			if resolveKeyUnder(cand, rem[len(seg)+1:], canon, targetInfo, budget) {
+			cand := filepath.Join(dir, e.name)
+			if resolveKeyUnder(cand, rest, canon, targetInfo, budget, cache) {
 				return true
 			}
 		}

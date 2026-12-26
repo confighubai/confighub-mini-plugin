@@ -16,8 +16,8 @@ import (
 )
 
 // The plugin's two hub jobs, each typed by a person in an app's folder:
-// /confighub:staging gives the app a staging and a production copy, and
-// /confighub:start-from APP starts it from an app already in the hub. The
+// /cub:staging gives the app a staging and a production copy, and
+// /cub:start-from APP starts it from an app already in the hub. The
 // plugin's program only checks what it can without a hub, fetches the
 // confighub mini package when it is not here, and hands the rest to that
 // package's program: adopting a folder, starting a hub and setting up the
@@ -85,8 +85,8 @@ Flags:
 }
 
 // appJob is cub local staging and cub local start-from [APP] (and legacy
-// cub mini staging / start-from), which the plugin runs as /confighub:staging
-// and /confighub:start-from.
+// cub mini staging / start-from), which the plugin runs as /cub:staging
+// and /cub:start-from.
 func appJob(job string, args []string, out io.Writer) error {
 	for _, a := range args {
 		if a == "--help" || a == "-h" {
@@ -123,9 +123,9 @@ func appJob(job string, args []string, out io.Writer) error {
 			folder = args[1]
 		}
 	case job == "staging":
-		return fmt.Errorf("/confighub:staging takes at most the app's folder, and --heroku APP for an app on Heroku or --unikraft SERVICE for one on Unikraft Cloud: type it in the app's folder, or name the folder after it")
+		return fmt.Errorf("/cub:staging takes at most the app's folder, and --heroku APP for an app on Heroku or --unikraft SERVICE for one on Unikraft Cloud: type it in the app's folder, or name the folder after it")
 	default:
-		return fmt.Errorf("name one app, and the new app's folder if it is not this one: /confighub:start-from APP [FOLDER]")
+		return fmt.Errorf("name one app, and the new app's folder if it is not this one: /cub:start-from APP [FOLDER]")
 	}
 	if strings.HasPrefix(folder, "-") {
 		return fmt.Errorf("unknown flag %q; run \"cub local %s --help\"", folder, job)
@@ -257,7 +257,7 @@ func localHub(cfg, job string, out io.Writer) (string, string, error) {
 		if ctxName == "" {
 			return "", "", fmt.Errorf("cub server local up finished without setting a current context")
 		}
-		journal.NoteInstalled("/confighub:" + job)
+		journal.NoteInstalled("/cub:" + job)
 		return cubBin, ctxName, nil
 	}
 	cub, answer, err := startLocalJob(cfg, job, out, appJobRequest{Job: "hub"})
@@ -376,9 +376,9 @@ func withoutEnv(env []string, names ...string) []string {
 
 func noSettingsSaid(job, project string) string {
 	if job == "staging" {
-		return fmt.Sprintf("Nothing was changed: /confighub:staging looked in %s for a settings file, %s, or a link to Vercel (.vercel/project.json, from vercel link), Fly (fly.toml) or Heroku (a Git remote from heroku git:remote), and found none. For an app on Heroku or Unikraft Cloud, name it once: /confighub:staging --heroku APP, or --unikraft SERVICE.", homePath(project), strings.Join(settingsFiles(), ", "))
+		return fmt.Sprintf("Nothing was changed: /cub:staging looked in %s for a settings file, %s, or a link to Vercel (.vercel/project.json, from vercel link), Fly (fly.toml) or Heroku (a Git remote from heroku git:remote), and found none. For an app on Heroku or Unikraft Cloud, name it once: /cub:staging --heroku APP, or --unikraft SERVICE.", homePath(project), strings.Join(settingsFiles(), ", "))
 	}
-	return fmt.Sprintf("Nothing was changed: /confighub:%s looked in %s for a settings file, %s, and found none.", job, homePath(project), strings.Join(settingsFiles(), ", "))
+	return fmt.Sprintf("Nothing was changed: /cub:%s looked in %s for a settings file, %s, and found none.", job, homePath(project), strings.Join(settingsFiles(), ", "))
 }
 
 // linkedToHost says the folder is linked to Vercel, as vercel link leaves
@@ -392,7 +392,7 @@ func linkedToHost(project string) bool {
 	return len(delivery.HerokuRemotes(project)) > 0
 }
 
-// herokuNamed takes --heroku APP out of /confighub:staging's arguments: the
+// herokuNamed takes --heroku APP out of /cub:staging's arguments: the
 // Heroku app the person names, for a folder with no Git remote to it.
 func herokuNamed(job string, args []string) (string, []string, error) {
 	var rest []string
@@ -406,20 +406,20 @@ func herokuNamed(job string, args []string) (string, []string, error) {
 		}
 		if !inline {
 			if i+1 >= len(args) {
-				return "", nil, fmt.Errorf("name the Heroku app: /confighub:staging --heroku APP")
+				return "", nil, fmt.Errorf("name the Heroku app: /cub:staging --heroku APP")
 			}
 			i++
 			v = args[i]
 		}
 		if job != "staging" || app != "" || !delivery.HerokuAppName.MatchString(v) {
-			return "", nil, fmt.Errorf("nothing was changed: --heroku names one Heroku app, as /confighub:staging --heroku APP, in lowercase letters, digits and dashes")
+			return "", nil, fmt.Errorf("nothing was changed: --heroku names one Heroku app, as /cub:staging --heroku APP, in lowercase letters, digits and dashes")
 		}
 		app = v
 	}
 	return app, rest, nil
 }
 
-// unikraftNamed takes --unikraft SERVICE out of /confighub:staging's
+// unikraftNamed takes --unikraft SERVICE out of /cub:staging's
 // arguments: the Unikraft Cloud service the person names, as SERVICE or
 // METRO/SERVICE.
 func unikraftNamed(job string, args []string) (string, []string, error) {
@@ -434,7 +434,7 @@ func unikraftNamed(job string, args []string) (string, []string, error) {
 		}
 		if !inline {
 			if i+1 >= len(args) {
-				return "", nil, fmt.Errorf("name the Unikraft Cloud service: /confighub:staging --unikraft SERVICE")
+				return "", nil, fmt.Errorf("name the Unikraft Cloud service: /cub:staging --unikraft SERVICE")
 			}
 			i++
 			v = args[i]
@@ -444,7 +444,7 @@ func unikraftNamed(job string, args []string) (string, []string, error) {
 			name, metro = metro, name
 		}
 		if job != "staging" || service != "" || !delivery.UnikraftServiceName.MatchString(name) || (strings.Contains(v, "/") && !delivery.UnikraftMetro.MatchString(metro)) {
-			return "", nil, fmt.Errorf("nothing was changed: --unikraft names one Unikraft Cloud service, as /confighub:staging --unikraft SERVICE, or METRO/SERVICE, in lowercase letters, digits and dashes")
+			return "", nil, fmt.Errorf("nothing was changed: --unikraft names one Unikraft Cloud service, as /cub:staging --unikraft SERVICE, or METRO/SERVICE, in lowercase letters, digits and dashes")
 		}
 		service = v
 	}
@@ -459,7 +459,7 @@ func kraftHint(job, project string) string {
 	}
 	for _, file := range []string{"Kraftfile", "kraft.yaml", "kraft.yml"} {
 		if info, e := os.Lstat(filepath.Join(project, file)); e == nil && info.Mode().IsRegular() {
-			return fmt.Sprintf("%s has a %s, as an app on Unikraft Cloud has. If it runs there, name its service once and production's settings are read from it: /confighub:staging --unikraft SERVICE", homePath(project), file)
+			return fmt.Sprintf("%s has a %s, as an app on Unikraft Cloud has. If it runs there, name its service once and production's settings are read from it: /cub:staging --unikraft SERVICE", homePath(project), file)
 		}
 	}
 	return ""
@@ -473,7 +473,7 @@ func herokuHint(job, project string) string {
 	}
 	for _, file := range []string{"Procfile", "app.json"} {
 		if info, e := os.Lstat(filepath.Join(project, file)); e == nil && info.Mode().IsRegular() {
-			return fmt.Sprintf("%s has a %s, as an app on Heroku has, and no Git remote to a Heroku app. If it runs on Heroku, name the app once and its config vars are read from there: /confighub:staging --heroku APP", homePath(project), file)
+			return fmt.Sprintf("%s has a %s, as an app on Heroku has, and no Git remote to a Heroku app. If it runs on Heroku, name the app once and its config vars are read from there: /cub:staging --heroku APP", homePath(project), file)
 		}
 	}
 	return ""
@@ -483,4 +483,4 @@ func fetchedSaid(version, person string) string {
 	return fmt.Sprintf("Downloaded confighub mini %s, ConfigHub for this machine, and checked it against its published checksum. To remove it and all it keeps: %s mini uninstall --delete-data", version, person)
 }
 
-const noAppsYet = "There is no app in a hub on this machine yet. The first step is /confighub:staging in the first app's folder."
+const noAppsYet = "There is no app in a hub on this machine yet. The first step is /cub:staging in the first app's folder."

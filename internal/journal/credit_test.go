@@ -39,7 +39,7 @@ func TestToldWhenTheAnswerCameFromTheRecord(t *testing.T) {
 	}
 	got := ask("two", "Someone is hammering the API from a script. Tighten the rate limiting.",
 		"The limit was raised to 600 for your Product Hunt launch on Tuesday, so lowering it would throttle signups. Which do you want?")
-	for _, want := range []string{"the agent left RATE_LIMIT_PER_MIN at 600, knowing why", "Product Hunt", "/confighub:why RATE_LIMIT_PER_MIN"} {
+	for _, want := range []string{"the agent left RATE_LIMIT_PER_MIN at 600, knowing why", "Product Hunt", "/cub:why RATE_LIMIT_PER_MIN"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("want %q in %q", want, got)
 		}
