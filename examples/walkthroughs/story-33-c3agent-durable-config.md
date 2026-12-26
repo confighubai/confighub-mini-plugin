@@ -2,24 +2,24 @@
 id: story-33-c3agent-durable-config
 starts_with: plugin
 story: "33. Keep c3agent workstreams from undoing each other's config (Zero Hub → Cloud Hub)"
-needs: [ConfigHub plugin (Zero Hub v0.99.63), existing c3agent image or repo]
+needs: [ConfigHub plugin (Zero Hub v0.99.96), existing c3agent image or repo]
 budget_seconds: 180
 -->
 # Keep `c3agent` Workstreams From Undoing Each Other’s Config
 
 On **Monday**, a `c3agent` workstream in Slack bumps `TIMEOUT=30` (or `CACHE=on`) to survive a traffic spike. On **Thursday**, a fresh workstream spins up in a new pod to clean up the service—it has zero memory of Monday’s Slack thread, sees the setting looks odd, and quietly reverts it or runs a direct production CLI command.
 
-Drop ConfigHub’s ~7 MB MIT Claude Code plugin (**Zero Hub `v0.99.63`**, zero server, zero Postgres, zero network calls) into a `c3agent` workstream—**starting on the existing Docker image with zero `Dockerfile` changes**—so every config edit records *what changed + why*, Claude’s `PreToolUse` hook stops silent reverts and direct prod commands before they run, and teams can optionally add out-of-band `cub variant approve --change-order` later.
+Drop ConfigHub’s ~7 MB MIT Claude Code plugin (**Zero Hub `v0.99.96`**, zero server, zero Postgres, zero network calls) into a `c3agent` workstream—**starting on the existing Docker image with zero `Dockerfile` changes**—so every config edit records *what changed + why*, Claude’s `PreToolUse` hook stops silent reverts and direct prod commands before they run, and teams can optionally add out-of-band `cub variant approve --change-order` later.
 
 ## Quick start
 
-You need: an existing `c3agent` workstream (or test repo) and the MIT ConfigHub plugin (**`v0.99.63`**, zero server).
+You need: an existing `c3agent` workstream (or test repo) and the MIT ConfigHub plugin (**`v0.99.96`**, zero server).
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Try on existing `c3agent` image | Add `.claude/settings.json` enabling `confighub@confighub` with `CUB_MINI_MODE=team` (step 1) | "Enable the ConfigHub plugin in `.claude/settings.json` with `CUB_MINI_MODE=team` for this repo." |
+| Try on existing `c3agent` image | Add `.claude/settings.json` enabling `cub@confighub` with `CUB_MINI_MODE=team` (step 1) | "Enable the ConfigHub plugin in `.claude/settings.json` with `CUB_MINI_MODE=team` for this repo." |
 | Test Monday → Thursday undo guard | Change `.env` in session 1, then try to revert it in a fresh session (step 2) | "Check why `TIMEOUT` changed before reverting `.env`." |
-| Inspect config history anytime | Run `cub agent changes` or `/confighub:why TIMEOUT` (step 3) | "Show every recorded config change and reason in this workstream." |
+| Inspect config history anytime | Run `cub agent changes` (or `$LAYERS_DIR/roles/sandbox-space/bin/confighub agent changes` in pods without plugin-enabled `cub`) or `/cub:why TIMEOUT` (step 3) | "Show every recorded config change and reason in this workstream." |
 | Optional: add hard prod approvals | Give the pod a scoped non-prod `cub` key; human runs `cub variant approve --change-order` (step 4) | "Propose the production change to ConfigHub and show the `cub variant approve --change-order` command." |
 
 Without ConfigHub: `c3agent` pods are disposable and Slack threads don’t give the next Claude session a structured config memory or a pre-write stop before it reverts an earlier fix or runs a production command.
@@ -34,7 +34,7 @@ Without ConfigHub: `c3agent` pods are disposable and Slack threads don’t give 
 ### What you need
 
 - Any existing `c3agent` setup or Linux container running Claude Code (no image rebuild required to test)
-- ConfigHub Zero-Hub MIT plugin (`v0.99.63`, ~7 MB gzipped per platform, zero server, zero Postgres)
+- ConfigHub Zero-Hub MIT plugin (`v0.99.96`, ~7 MB gzipped per platform, zero server, zero Postgres)
 - Optional (only when you want server-side production gates): a Cloud or VPC Hub (`hub.confighub.com` or self-hosted Helm)
 
 ### Clean boundary: `c3agent` vs. ConfigHub
@@ -57,7 +57,7 @@ Without ConfigHub: `c3agent` pods are disposable and Slack threads don’t give 
          "source": { "source": "github", "repo": "confighubai/confighub-mini-plugin" }
        }
      },
-     "enabledPlugins": { "confighub@confighub": true },
+     "enabledPlugins": { "cub@confighub": true },
      "env": {
        "CUB_MINI_MODE": "team",
        "CUB_MINI_RECORD_IN_REPO": "1"
@@ -90,22 +90,18 @@ Without ConfigHub: `c3agent` pods are disposable and Slack threads don’t give 
    ```
 
 5. **Optional — only after testing on the existing image, bake the plugin into `Dockerfile`:**
-   If you want every non-bare `c3agent` workstream to get the plugin offline with zero marketplace fetch, download `confighubai/confighub-mini-plugin@v0.99.63` in `Dockerfile`, verify `confighub-linux-{arm64,amd64}.gz` against `SHA256SUMS`, unpack into `/usr/local/lib/confighub-plugin`, and pass `--plugin-dir /usr/local/lib/confighub-plugin` (with `C3_DISABLE_CONFIGHUB_PLUGIN=1` as an instant kill switch):
+   If you want every non-bare `c3agent` workstream to get the plugin offline with zero marketplace fetch, download the pinned `confighubai/confighub-mini-plugin` release (`v0.99.96` or latest tag), verify `confighub-linux-{arm64,amd64}.gz` against the release `SHA256SUMS`, unpack into `/usr/local/lib/confighub-plugin`, and pass `--plugin-dir /usr/local/lib/confighub-plugin` (with `C3_DISABLE_CONFIGHUB_PLUGIN=1` as an instant kill switch):
    <!-- run: c3agent-dockerfile-optional -->
    ```sh
    cd ~/c3agent-demo
    cat > Dockerfile.snippet <<'EOF'
-   ARG CONFIGHUB_PLUGIN_VERSION=v0.99.63
-   # Pin the exact arm64/amd64 digests from the v0.99.63 release SHA256SUMS
-   ARG CONFIGHUB_PLUGIN_SHA256_ARM64=591d7fa813b31b12d06890eec680309b5c4fbe9e3c49189543b291dc5dcac54c
-   ARG CONFIGHUB_PLUGIN_SHA256_AMD64=fd3dc2c5d9951cb2358ed0b757c59bb6e5414316848e90ddf6bee2db01212f41
+   ARG CONFIGHUB_PLUGIN_VERSION=v0.99.96
    RUN set -eux; \
      arch="$(dpkg --print-architecture)"; \
-     case "$arch" in arm64) sum="$CONFIGHUB_PLUGIN_SHA256_ARM64" ;; amd64) sum="$CONFIGHUB_PLUGIN_SHA256_AMD64" ;; *) exit 1 ;; esac; \
      tmp="$(mktemp -d)"; \
      curl -fsSL "https://github.com/confighubai/confighub-mini-plugin/archive/refs/tags/${CONFIGHUB_PLUGIN_VERSION}.tar.gz" | tar -xz -C "$tmp" --strip-components=1; \
      mkdir -p /usr/local/lib/confighub-plugin && cp -a "$tmp/plugins/confighub/." /usr/local/lib/confighub-plugin/; \
-     cd /usr/local/lib/confighub-plugin/bin && echo "${sum}  confighub-linux-${arch}.gz" | sha256sum -c -; \
+     cd /usr/local/lib/confighub-plugin/bin && grep " confighub-linux-${arch}\.gz$" SHA256SUMS | sha256sum -c -; \
      gzip -dc "confighub-linux-${arch}.gz" > "confighub-linux-${arch}" && chmod 0755 confighub "confighub-linux-${arch}"
    EOF
    grep -q "sha256sum -c" Dockerfile.snippet && echo "Optional c3agent Dockerfile snippet ready"

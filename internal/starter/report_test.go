@@ -83,7 +83,7 @@ func TestTheConditionReportSaysWhatAdoptDoes(t *testing.T) {
 	for _, want := range []string{
 		"  nightly-job, version 1: fits, and is the one used: crontab is there; app.env is there.",
 		"  web, version 1: fits, but is not used: nightly-job names every file it needs, and web fits by one of a list.",
-		"  vercel, version 1: does not fit: no .env.production.",
+		"  vercel, version 1: does not fit: none of .env.production, .env.local, vercel.json.",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the report lacks %q:\n%s", want, got)

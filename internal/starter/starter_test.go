@@ -70,7 +70,7 @@ func TestTheShippedStartersAreValidAndClaimNoKeyTwice(t *testing.T) {
 	for _, m := range ms {
 		names = append(names, m.Starter)
 	}
-	if strings.Join(names, " ") != "coder daytona google-ax kustomize-argocd kustomize-flux nextjs-vercel nono openai parameter-store rails-fly resend-mail stripe supabase temporal-worker unikraft vercel web yaml-configmap" {
+	if strings.Join(names, " ") != "coder daytona google-ax kustomize-argocd kustomize-flux nextjs-vercel nono openai parameter-store rails-fly resend-mail rex stripe supabase temporal-worker unikraft vercel web yaml-configmap" {
 		t.Fatalf("starters: %v", names)
 	}
 	for i := range ms {

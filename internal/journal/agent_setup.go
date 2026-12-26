@@ -273,7 +273,18 @@ func AgentSetup(args []string, w io.Writer) error {
 
 	// Arm the one-time quiet first-chat confirmation if not already shown.
 	if len(wired) > 0 {
-		fmt.Fprintf(w, "\nOpen a fresh chat to activate hooks + /cub:* commands. Remove anytime: cub agent setup --remove\n")
+		hasClaude := false
+		for _, c := range wired {
+			if c == "Claude Code" {
+				hasClaude = true
+				break
+			}
+		}
+		if hasClaude {
+			fmt.Fprintf(w, "\nOpen a fresh chat to activate hooks + /cub:* commands. Try now: cub agent story 3-agents · Remove anytime: cub agent setup --remove\n")
+		} else {
+			fmt.Fprintf(w, "\nOpen a fresh chat to activate hooks + cub skill. Try now: cub agent story 3-agents · Remove anytime: cub agent setup --remove\n")
+		}
 	}
 	if !*noTest {
 		fmt.Fprintln(w)
@@ -393,7 +404,7 @@ Always use **` + "`cub`" + `** commands (never type ` + "`confighub`" + ` on the
   - Stories & testing: ` + "`cub agent story [3-agents|cold-handoff|rds-lock|prod-hold|share-env|sandbox|approval-gate|gitops-fleet|app-config|1..36] [--from-repo .] [--cli]`" + `, ` + "`cub agent test`" + `
   - Memory, locks & compare: ` + "`cub agent card [--guide]`" + `, ` + "`cub agent why <KEY> [--vercel production|preview|development]`" + `, ` + "`cub agent lock <KEY_NAME> --reason \"...\"`" + ` (key name, never a filename), ` + "`cub agent undo [--dry-run]`" + `, ` + "`cub agent changes [--export-md diff.md] [--verify] [--signing-key]`" + `
   - Safety, MCP & GitOps: ` + "`cub agent halt [--agent NAME]`" + ` / ` + "`cub agent resume`" + `, ` + "`cub agent permissions [--read|--apply|--yes|--undo]`" + `, ` + "`cub agent checks [off|log|warn|repeats|ask]`" + `, ` + "`cub agent mcp`" + ` (read-only stdio MCP server for Cursor/Windsurf), ` + "`cub agent inventory [DIR]`" + ` (offline Kustomize/Helm/Argo/Flux map), ` + "`cub agent drift`" + ` (read-only K8s managedFields drift)
-  - Sandboxes, starters & sharing: ` + "`cub agent connect vercel stripe`" + `, ` + "`cub agent starter [list|NAME|--save|apply]`" + ` (18 starters + ` + "`confighub.starter.yaml`" + `), ` + "`cub agent claude|codex|agy [--story SLUG] [--in nono|coder:WS|daytona:SB] [--with STACK]`" + `, ` + "`cub agent sandbox nono -- <cmd>`" + `, ` + "`cub agent share --mode test --proxy ...`" + ` / ` + "`cub agent join`" + `
+  - Sandboxes, starters & sharing: ` + "`cub agent connect vercel stripe`" + `, ` + "`cub agent starter [list|NAME|--save|apply]`" + ` (19 starters + ` + "`confighub.starter.yaml`" + `), ` + "`cub agent claude|codex|agy [--story SLUG] [--in nono|coder:WS|daytona:SB] [--with STACK]`" + `, ` + "`cub agent sandbox nono -- <cmd>`" + `, ` + "`cub agent share --mode test --proxy ...`" + ` / ` + "`cub agent join`" + `
 - **9 Slash commands in chat:** ` + "`/cub:help`" + `, ` + "`/cub:story [SLUG|1..36] [--from-repo .]`" + `, ` + "`/cub:card`" + `, ` + "`/cub:lock <KEY>`" + `, ` + "`/cub:why <KEY>`" + `, ` + "`/cub:changes`" + `, ` + "`/cub:staging`" + `, ` + "`/cub:to-hub`" + `, ` + "`/cub:inventory`" + `
 - **OCI Config Bundles preview (K8s 1.36+ ` + "`volumes[].image`" + `):** ` + "`cub bundle init|validate|build|inspect|podspec`" + `
 - **Local Hub (` + "`cub server local up`" + `, Apple Silicon Mac offline) & Cloud Hub (` + "`cub auth login`" + `):** ` + "`cub agent push [--cloud|--local] [--apply-guards]`" + `, ` + "`cub agent preview [--set 'K=V'|--staging|--production|--from-live Friday|--status|--stop]`" + `, ` + "`cub agent adopt`" + `, ` + "`cub agent deliver [--compare]`" + `, ` + "`cub agent rollback --reason \"WHY\"`" + `, ` + "`cub agent require-approval`" + `, ` + "`cub agent reach <NAME>`" + `, ` + "`cub agent revoke <NAME>`" + `, ` + "`cub changeorder list`" + `, ` + "`cub variant approve --change-order BASE/ORDER [--tui|--gui|--web]`" + `, ` + "`cub secret list`" + `
@@ -411,17 +422,17 @@ func writeCubSlashCommands(dir string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	const pathNote = "(ensure `PATH=\"$HOME/.local/bin:$PATH\"` if `cub` is not on your GUI app PATH) "
+	const cubExpr = "`CUB=\"$(command -v cub || echo \"$HOME/.local/bin/cub\")\"`"
 	cmds := map[string]string{
-		"help.md":      "---\ndescription: Show what ConfigHub can do in this repo\n---\nRun `cub agent card --guide` " + pathNote + "and present the output clearly.\n",
-		"story.md":     "---\ndescription: Play an interactive AI-led ConfigHub story in an isolated /tmp Space (synthetic sample by default, or add --from-repo . for a secret-free /tmp copy of your own repo)\n---\nRun `cub agent story $ARGUMENTS --setup-only` (or `cub agent story` if no argument was given) " + pathNote + ", read `.confighub-story.md` inside the created `/tmp` scratch directory, and guide the user live through the story using real `cub agent ...` commands without touching their real repository.\n",
-		"card.md":      "---\ndescription: Show ConfigHub ON/OFF/HALTED status, tracked settings, and active locks\n---\nRun `cub agent card $ARGUMENTS` " + pathNote + "and present the output clearly.\n",
-		"lock.md":      "---\ndescription: Lock a config setting key name against agent overwrites with a reason\n---\nRun `cub agent lock $ARGUMENTS` " + pathNote + "(expects a setting KEY name like `DB_MAX_CONNS`, not a filename; include `--reason \"...\"`) and show the echoed `❯ cub ...` line and result.\n",
-		"why.md":       "---\ndescription: Explain why a config setting has its current value\n---\nRun `cub agent why $ARGUMENTS` (or `cub agent changes` if no key was given) " + pathNote + "and summarize the recorded reason concisely.\n",
-		"changes.md":   "---\ndescription: Show recent recorded config changes and reasons\n---\nRun `cub agent changes $ARGUMENTS` " + pathNote + "and present the redacted summary.\n",
-		"staging.md":   "---\ndescription: Preview or stage configuration in a Hub Space\n---\nRun `cub agent preview $ARGUMENTS` " + pathNote + "(or guide the user through `cub agent push` if no Hub is active yet).\n",
-		"to-hub.md":    "---\ndescription: Promote local Space decisions and locks to Cloud Hub or Local Hub\n---\nRun `cub agent push $ARGUMENTS` " + pathNote + "(dry-run by default; ask confirmation before passing `--yes`).\n",
-		"inventory.md": "---\ndescription: Map Kustomize overlays, Helm releases, and Argo/Flux apps offline with zero cluster calls\n---\nRun `cub agent inventory $ARGUMENTS` " + pathNote + "(strictly offline read-only map; never read raw secret values from `.env*`).\n",
+		"help.md":      "---\ndescription: Show what ConfigHub can do in this repo\n---\nRun " + cubExpr + " then `\"$CUB\" agent card --guide` and present the output clearly.\n",
+		"story.md":     "---\ndescription: Play an interactive AI-led ConfigHub story in an isolated /tmp Space (synthetic sample by default, or add --from-repo . for a secret-free /tmp copy of your own repo)\n---\nRun " + cubExpr + " then `\"$CUB\" agent story $ARGUMENTS --setup-only` (or `\"$CUB\" agent story` if no argument was given), read `.confighub-story.md` inside the created `/tmp` scratch directory, and guide the user live through the story using real `\"$CUB\" agent ...` commands without touching their real repository.\n",
+		"card.md":      "---\ndescription: Show ConfigHub ON/OFF/HALTED status, tracked settings, and active locks\n---\nRun " + cubExpr + " then `\"$CUB\" agent card $ARGUMENTS` and present the output clearly.\n",
+		"lock.md":      "---\ndescription: Lock a config setting key name against agent overwrites with a reason\n---\nRun " + cubExpr + " then `\"$CUB\" agent lock $ARGUMENTS` (expects a setting KEY name like `DB_MAX_CONNS`, not a filename; include `--reason \"...\"`) and show the echoed `❯ cub ...` line and result.\n",
+		"why.md":       "---\ndescription: Explain why a config setting has its current value\n---\nRun " + cubExpr + " then `\"$CUB\" agent why $ARGUMENTS` (or `\"$CUB\" agent changes` if no key was given) and summarize the recorded reason concisely.\n",
+		"changes.md":   "---\ndescription: Show recent recorded config changes and reasons\n---\nRun " + cubExpr + " then `\"$CUB\" agent changes $ARGUMENTS` and present the redacted summary.\n",
+		"staging.md":   "---\ndescription: Preview or stage configuration in a Hub Space\n---\nRun " + cubExpr + " then `\"$CUB\" agent preview $ARGUMENTS` (or guide the user through `\"$CUB\" agent push` if no Hub is active yet).\n",
+		"to-hub.md":    "---\ndescription: Promote local Space decisions and locks to Cloud Hub or Local Hub\n---\nRun " + cubExpr + " then `\"$CUB\" agent push $ARGUMENTS` (dry-run by default; ask confirmation before passing `--yes`).\n",
+		"inventory.md": "---\ndescription: Map Kustomize overlays, Helm releases, and Argo/Flux apps offline with zero cluster calls\n---\nRun " + cubExpr + " then `\"$CUB\" agent inventory $ARGUMENTS` (strictly offline read-only map; never read raw secret values from `.env*`).\n",
 	}
 	for name, body := range cmds {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {

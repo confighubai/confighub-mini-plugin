@@ -210,8 +210,12 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 	}
 	joinCmd += " -- npm run dev"
 
+	displayURL := inv.InviteURL
+	if recipientLabel != "" {
+		displayURL += "?for=" + url.QueryEscape(recipientLabel)
+	}
 	rows := []string{
-		card.Branch(false) + fmt.Sprintf("invite  %s", card.Bold(inv.InviteURL, color)),
+		card.Branch(false) + fmt.Sprintf("invite  %s", card.Bold(displayURL, color)),
 	}
 	if recipientLabel != "" {
 		rows = append(rows, card.Branch(false)+fmt.Sprintf("for     %s", recipientLabel))

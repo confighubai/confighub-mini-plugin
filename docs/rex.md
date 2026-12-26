@@ -2,7 +2,7 @@
 
 Run parallel Claude Code, Codex CLI, or Google Antigravity panes in **Rex** — starting with **Plugin (Zero Hub mode)** (no hub, no sign-in, no `cub` install) and stepping up seamlessly to full **ConfigHub Cloud Hub** for teams and remote agents.
 
-Live playable videos + timing diagrams for all three demos: **https://confighub.github.io/helm-expt/ai-agents/docs/rex.html** · Full 7-step table: [Cross-Agent Context Handoff Scorecard](context-handoff-scorecard.md).
+Live playable videos + timing diagrams for all three demos: **https://confighub.github.io/helm-expt/ai-agents/brief/with/rex.html** · Full 7-step table: [Cross-Agent Context Handoff Scorecard](context-handoff-scorecard.md).
 
 ## Demo 1 — Separate Worktrees, Zero Git Conflict *(Plugin — Zero Hub mode · Steps 1, 3, 4, 5)*
 
@@ -16,7 +16,7 @@ Live playable videos + timing diagrams for all three demos: **https://confighub.
 1. **Step 2 (Zero `handoff.md` decay):** Claude sets `DB_HOST=localhost:5432` & `RATE_LIMIT=600` (exact verbatim prompt saved in 18 ms), then hits quota mid-flight with no commit and no handoff file.
 2. **Steps 2 & 4:** Codex opens cold on the **same folder** and tries resetting `.env` — blocked in **19 ms** (`HELD · OSC 7501`) with Claude's verbatim quote, then updates only `STRIPE_TIMEOUT=30s`.
 3. **Step 5:** Antigravity stays synced on the same 7 MB binary and `~/.confighub/agent-changes` ledger.
-4. **One-step upgrade:** When ready for prod, `confighub repo adopt && cub local push` installs real `cub` + `server` plugin, auto-carries Claude's "why", and opens `ChangeOrder co-43` in `hub.confighub.com`.
+4. **One-step upgrade:** When ready for prod, `cub auth login && cub agent push --cloud` graduates your local Space and locks into `hub.confighub.com`, auto-carrying Claude's "why", and opens `ChangeOrder co-43`.
 
 ## Demo 3 — Concurrent Releases, Team Sharing & Remote Agents *(Full ConfigHub Cloud Hub · Steps 6 & 7)*
 
@@ -24,13 +24,22 @@ Live playable videos + timing diagrams for all three demos: **https://confighub.
 2. **Step 7 (Local-to-cloud seam):** Bob on another laptop runs `cub unit blame checkout-api` and immediately sees live state, `cs-18`, and your `"Friday sale"` reason without accessing your laptop disk or pasting `.env` in Slack.
 3. **One-tap Web GUI approval:** Alice approves `ChangeOrder co-44` on phone or desktop — shipping Release v16 cleanly across all three machines.
 
-## Install Plugin (Zero Hub mode) — one command
+## Install `cub` (Zero Hub · MIT · <7 MB) — one command
 
 ```sh
-claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub
+curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh
+# or Claude Code marketplace:
+# claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install cub@confighub
 ```
 
-Works automatically in Rex, Ghostty, Kitty, and Zellij (`v0.99.63`) — zero extra setup, zero servers required locally.
+Works automatically in Rex, Ghostty, Kitty, and Zellij (`v0.99.96`) — zero extra setup, zero servers required locally. Seed Rex defaults & locks with `cub agent starter rex --dry-run` or launch 3 parallel Rex worktree panes in `/tmp` with `cub agent story 3-agents --setup-only`.
+
+**60-second safe OSC 7501 alert test inside Rex (touches 0 repo files):**
+```sh
+printf '\033]7501;app=confighub;state=blocked;msg=DB_MAX_CONNS%%20locked%%20at%%2050\007'
+sleep 2
+printf '\033]7501;app=confighub;state=clear\007'
+```
 
 ---
 
@@ -43,68 +52,38 @@ Works automatically in Rex, Ghostty, Kitty, and Zellij (`v0.99.63`) — zero ext
 
 - **Android & iPhone browser approvals:** Open [`hub.confighub.com`](https://hub.confighub.com) (or `cub server local open`) in Android Chrome, iOS Safari, or desktop — no mobile app required. Rex's own mobile companion app is currently iOS/iPadOS only.
 - **Terminal approval:** Run `cub changeorder list` to see pending ChangeOrders, then `cub variant approve --change-order` (or `--tui` / `--gui` / `--web`).
-- **One-command scoped agent launch:** `cub agent run claude --agent bot` (or `cub agent run codex --agent bot`).
-- **One-command Local → Cloud promotion:** `cub local push` copies your Local Hub apps to `hub.confighub.com` and links both hubs automatically.
+- **One-command scoped agent launch:** `cub agent claude --space shop-staging` (or `cub agent codex --space shop-staging`).
+- **One-command Local → Cloud promotion:** `cub agent push --cloud` promotes your Space operational memory and locks to `hub.confighub.com`.
 
 </details>
 
-### Optional Rex keybindings (`~/.config/rex/init.lua`)
+### Optional Rex OSC 7501 & keybinding snippet (`~/.config/rex/init.lua`)
 
 <details>
-<summary>Show 40-line Rex Lua snippet for ChangeOrder picker, config history, and global halt</summary>
+<summary>Show Rex Lua snippet for OSC 7501 notifications, ChangeOrder triage, config history, and global halt</summary>
 
-Bind ChangeOrder triage (`Cmd+Shift+C`), config history (`Cmd+Shift+W`), and global emergency halt across all panes (`Cmd+Shift+X`):
+See [`examples/attach/rex/init.lua`](../examples/attach/rex/init.lua) for the minimal OSC 7501 listener (`rex.on("osc7501", ...)`). To forward blocked holds to notifications and bind quick `cub` helpers:
 
 ```lua
-local rex = require("rex")
-
-local function run_in_pane(cmd)
-  local pane = rex.pane.current()
-  if pane then pane:send_text(cmd .. "\n") end
-end
-
-local function pick_changeorder()
-  local raw = rex.exec({ "cub", "changeorder", "list", "-o", "json" })
-  local orders = rex.json.decode(raw or "[]") or {}
-  local items = {}
-  for _, co in ipairs(orders) do
-    local ref = (co.space and (co.space .. "/" .. co.slug)) or co.slug or co.id
-    table.insert(items, { label = ref .. "  " .. (co.description or ""), value = co })
+-- Listen for ConfigHub OSC 7501 state=blocked / state=clear holds:
+rex.on("osc7501", function(pane, ev)
+  if ev and ev.app == "confighub" and ev.state == "blocked" then
+    rex.notify({
+      title = "ConfigHub hold · " .. ((pane and pane.title) or "agent"),
+      body  = ev.msg or "Config write paused for review",
+    })
   end
-  if #items == 0 then return rex.ui.notify("ConfigHub: no pending ChangeOrders") end
-  rex.ui.pick({ title = "Pending ChangeOrders", items = items }, function(sel)
-    if not sel then return end
-    local co = sel.value
-    local ref = (co.space and (co.space .. "/" .. co.slug)) or co.slug
-    rex.ui.pick({
-      title = "Action for " .. ref,
-      items = {
-        { label = "Approve  (cub variant approve --change-order " .. ref .. ")", value = "approve" },
-        { label = "Reject   (cub variant approve --change-order " .. ref .. " --reject)", value = "reject" },
-        { label = "Open Local Hub Web GUI  (cub server local open)", value = "gui" },
-      },
-    }, function(act)
-      if not act then return end
-      if act.value == "approve" then
-        run_in_pane("cub variant approve --change-order " .. ref)
-      elseif act.value == "gui" then
-        run_in_pane("cub server local open")
-      else
-        run_in_pane('cub variant approve --change-order ' .. ref .. ' --reject --note "Rejected in Rex"')
-      end
-    end)
-  end)
-end
-
-rex.key.bind("cmd+shift+c", pick_changeorder)
-rex.key.bind("cmd+shift+w", function() run_in_pane("cub agent changes && confighub agent why") end)
-rex.key.bind("cmd+shift+x", function()
-  rex.exec({ "sh", "-c", "confighub agent halt 2>/dev/null || touch ~/.confighub/halt" })
-  rex.ui.notify("ConfigHub: halted all hooked agents (~/.confighub/halt)")
 end)
+
+-- Optional quick helpers (terminal pane commands):
+--   cub changeorder list                                  # inspect pending prod ChangeOrders
+--   cub variant approve --change-order BASE/ORDER --tui   # interactive terminal approval
+--   cub agent changes --card && cub agent why <KEY>       # recall recent changes & reasons
+--   cub agent halt                                        # stop every hooked agent at next tool call
+--   cub agent resume                                      # resume all hooked agents
 ```
 
-To resume halted agents from any pane: `rm -f ~/.confighub/halt`.
+To resume halted agents from any pane: `cub agent resume` (or `rm -f ~/.confighub/halt`).
 
 </details>
 

@@ -188,7 +188,7 @@ func Review(args []string, w io.Writer) error {
 			fmt.Fprintf(w, "\n%s\n", signed)
 		}
 		writeUndos(w, undos, true)
-		writeReviewMarkdown(w, files, direct)
+		writeReviewMarkdown(w, root, files, direct)
 		writeTouches(w, touches, true)
 		writeOverlaysMarkdown(w, overlays)
 	} else {
@@ -428,7 +428,7 @@ func writeReview(w io.Writer, files []reviewedFile, direct []Command) {
 // writeReviewMarkdown is the review for a pull request. More people read a
 // pull request than asked for the change, so, as in the record written into
 // one, the reasons are given and the requests are not.
-func writeReviewMarkdown(w io.Writer, files []reviewedFile, direct []Command) {
+func writeReviewMarkdown(w io.Writer, root string, files []reviewedFile, direct []Command) {
 	if len(files) == 0 && len(direct) == 0 {
 		fmt.Fprintln(w, "\nNo configuration changed.")
 		return
@@ -488,13 +488,19 @@ func writeReviewMarkdown(w io.Writer, files []reviewedFile, direct []Command) {
 		}
 	}
 	introURL := "https://confighub.github.io/helm-expt/ai-agents/brief/intro.html"
+	starterNote := ""
+	if root != "" {
+		if _, err := os.Stat(filepath.Join(root, "confighub.starter.yaml")); err == nil {
+			starterNote = " Cloned this repo? Restore non-secret defaults & locks offline via `cub agent starter apply`."
+		}
+	}
 	switch {
 	case recordedAny:
-		fmt.Fprintf(w, "\n<sub>Reasons recorded locally by [ConfigHub](%s) ([MIT source](%s), offline, zero credentials uploaded). Review the [security model](https://confighub.github.io/helm-expt/ai-agents/brief/trust.html).</sub>\n", introURL, PluginURL)
+		fmt.Fprintf(w, "\n<sub>Reasons recorded locally by [ConfigHub](%s) ([MIT source](%s), offline, zero credentials uploaded). Review the [security model](https://confighub.github.io/helm-expt/ai-agents/brief/trust.html).%s</sub>\n", introURL, PluginURL, starterNote)
 	case committedAny:
-		fmt.Fprintf(w, "\n<sub>Why each value changed is from the message of the commit that changed it. To include AI-session intent automatically, see [ConfigHub](%s) ([MIT source](%s), offline) and opt in with `CUB_MINI_RECORD_IN_REPO=1`, or export a redacted PR card via `cub agent changes --export-md diff.md`.</sub>\n", introURL, PluginURL)
+		fmt.Fprintf(w, "\n<sub>Why each value changed is from the message of the commit that changed it. To include AI-session intent automatically, see [ConfigHub](%s) ([MIT source](%s), offline) and opt in with `CUB_MINI_RECORD_IN_REPO=1`, or export a redacted PR card via `cub agent changes --export-md diff.md`.%s</sub>\n", introURL, PluginURL, starterNote)
 	default:
-		fmt.Fprintf(w, "\n<sub>Some values show `no record`. To include AI-session reasons automatically in PR reviews, see [ConfigHub](%s) ([MIT source](%s), offline, zero credentials uploaded) and opt in with `CUB_MINI_RECORD_IN_REPO=1`, or attach a redacted card via `cub agent changes --export-md diff.md`.</sub>\n", introURL, PluginURL)
+		fmt.Fprintf(w, "\n<sub>Some values show `no record`. To include AI-session reasons automatically in PR reviews, see [ConfigHub](%s) ([MIT source](%s), offline, zero credentials uploaded) and opt in with `CUB_MINI_RECORD_IN_REPO=1`, or attach a redacted card via `cub agent changes --export-md diff.md`.%s</sub>\n", introURL, PluginURL, starterNote)
 	}
 }
 
