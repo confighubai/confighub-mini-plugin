@@ -11,7 +11,8 @@ var (
 	// NAME=value or NAME: value, where the name suggests a credential.
 	namedSecret = regexp.MustCompile(`(?i)\b([A-Z0-9_.-]*(?:pass(?:word|wd)?|secret|token|api[-_]?key|private[-_]?key|credential)[A-Z0-9_.-]*)(["']?\s*[=:]\s*["']?)([^\s"'` + "`" + `,;]+)`)
 	// Tokens recognisable by their form, wherever they appear.
-	knownToken = regexp.MustCompile(`\b(gh[pousr]_[A-Za-z0-9]{20,}|glpat-[A-Za-z0-9_-]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|xox[abpr]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})`)
+	knownToken = regexp.MustCompile(`\b(gh[pousr]_[A-Za-z0-9]{20,}|glpat-[A-Za-z0-9_-]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{10,}|whsec_[A-Za-z0-9]{10,}|AIza[0-9A-Za-z_-]{30,}|npm_[A-Za-z0-9]{20,}|pypi-[A-Za-z0-9_-]{20,}|xox[abpr]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})`)
+	pemBlock   = regexp.MustCompile(`(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----`)
 )
 
 // scrub takes credentials out of text a person or an agent wrote before it is
@@ -45,6 +46,7 @@ func scrub(text string, files []string) string {
 	// the name and value together say it is a credential, as SMTP_LOGIN=user:pass.
 	text = replaceWhen(namedValue, text, func(m []string) bool { return Secret(m[1]) || loginPair(m[1], m[2]) })
 	text = replaceWhen(jsonEnv, text, func(m []string) bool { return Credential(m[1], m[2]) })
+	text = pemBlock.ReplaceAllString(text, credential)
 	return knownToken.ReplaceAllString(text, credential)
 }
 

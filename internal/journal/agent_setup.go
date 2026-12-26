@@ -165,6 +165,7 @@ func AgentSetup(args []string, w io.Writer) error {
 	dry := flags.Bool("dry-run", false, "show what would be wired or removed without changing files")
 	client := flags.String("client", "auto", "target assistant: auto (all detected), all, claude, codex, or agy")
 	noTest := flags.Bool("no-test", false, "skip the 2-second local pre-write hold self-test after setup")
+	team := flags.Bool("team", false, "print managed team/MDM policy exports (CUB_MINI_MODE=team, CUB_MINI_TIPS=0, CUB_NO_AUTO_DOWNLOAD=1)")
 	if err := words.Parse(flags, args); err != nil {
 		return err
 	}
@@ -174,10 +175,21 @@ func AgentSetup(args []string, w io.Writer) error {
 	switch target {
 	case "", "auto":
 		wantClaude, wantCodex, wantAgy = DetectedClients()
-		// Preserve historical default: if nothing is detected yet, wire Codex so
-		// `confighub agent setup` behaves deterministically on fresh machines.
 		if !wantClaude && !wantCodex && !wantAgy {
-			wantCodex = true
+			fmt.Fprintln(w, "No Claude Code, Codex CLI, or Google Antigravity directory detected yet.")
+			fmt.Fprintln(w, "  - Standalone CLI commands (`cub agent story`, `cub agent lock`, `cub agent share`, `cub bundle`) work immediately.")
+			fmt.Fprintln(w, "  - After installing an AI client, re-run `cub agent setup` (or pass `--client claude|codex|agy`).")
+			if !*remove && !*dry {
+				if rawSelf, err := os.Executable(); err == nil {
+					if msg := ensureLocalCubLink(rawSelf); msg != "" {
+						fmt.Fprintln(w, msg)
+					}
+				}
+			}
+			if *team {
+				printTeamPolicyEnv(w)
+			}
+			return nil
 		}
 	case "all":
 		wantClaude, wantCodex, wantAgy = true, true, true
@@ -269,6 +281,12 @@ func AgentSetup(args []string, w io.Writer) error {
 	}
 
 	if *dry {
+		if _, err := exec.LookPath("cub"); err != nil {
+			fmt.Fprintln(w, "CLI: would symlink ~/.local/bin/cub -> "+rawSelf)
+		}
+		if *team {
+			printTeamPolicyEnv(w)
+		}
 		return nil
 	}
 	if *remove {
@@ -308,6 +326,10 @@ func AgentSetup(args []string, w io.Writer) error {
 		}
 		fmt.Fprintf(w, "\nOpen a fresh chat in %s to activate hooks%s. Try now: cub agent story 3-agents · Remove anytime: cub agent setup --remove\n", strings.Join(wired, ", "), extra)
 	}
+	if *team {
+		fmt.Fprintln(w)
+		printTeamPolicyEnv(w)
+	}
 	if !*noTest {
 		fmt.Fprintln(w)
 		if err := AgentTest([]string{"--brief"}, w); err != nil {
@@ -315,6 +337,15 @@ func AgentSetup(args []string, w io.Writer) error {
 		}
 	}
 	return nil
+}
+
+func printTeamPolicyEnv(w io.Writer) {
+	fmt.Fprintln(w, "Team / Enterprise MDM policy exports (add to shell profile or MDM env):")
+	fmt.Fprintln(w, "  export CUB_MINI_MODE=team             # strict production holds (never unlock on casual 'yes')")
+	fmt.Fprintln(w, "  export CUB_MINI_TIPS=0                # disable upgrade/tip lines")
+	fmt.Fprintln(w, "  export CUB_NO_AUTO_DOWNLOAD=1         # disable progressive CLI downloads")
+	fmt.Fprintln(w, "  export CUB_NO_LOCAL_HUB=1             # enforce Cloud Hub only (disable laptop Local Hub)")
+	fmt.Fprintln(w, "  export CUB_NO_RELAY=1                 # disable external env-share relay (localhost only)")
 }
 
 func setupClaudeHooks(self string, remove, dry bool) (string, bool, error) {
@@ -335,9 +366,9 @@ func setupClaudeHooks(self string, remove, dry bool) (string, bool, error) {
 	changed := setClaudeHooks(doc, program, !remove)
 	if dry {
 		if remove {
-			return fmt.Sprintf("Claude Code: would remove ConfigHub hooks from %s and delete %s", settingsPath, filepath.Dir(filepath.Dir(program))), false, nil
+			return fmt.Sprintf("Claude Code: would remove ConfigHub hooks from %s and delete %s, %s, %s", settingsPath, filepath.Dir(filepath.Dir(program)), filepath.Join(home, "commands", "cub"), filepath.Join(home, "skills", "cub")), false, nil
 		}
-		return fmt.Sprintf("Claude Code: would copy binary to %s and add CLI hooks to %s (leaving existing hooks intact)", program, settingsPath), false, nil
+		return fmt.Sprintf("Claude Code: would install binary at %s, add CLI hooks to %s, write 9 /cub:* commands to %s, and write %s (leaving existing hooks intact)", program, settingsPath, filepath.Join(home, "commands", "cub"), filepath.Join(home, "skills", "cub", "SKILL.md")), false, nil
 	}
 	if remove {
 		if changed {

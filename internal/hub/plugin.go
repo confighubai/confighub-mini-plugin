@@ -47,33 +47,31 @@ func Plugin(args []string) error {
 func pluginCommand(pkg string, args []string) bool {
 	switch args[0] {
 	case "hook":
-		// Called by Claude Code for each event. It needs no hub, starts none,
-		// and never fails, so the agent's work is never held up.
-		if !journal.Recording() {
-			// Turned off by the person: no record, no download, nothing
-			// started in the background, nothing said to the agent.
-			return true
-		}
+		// Called by Claude Code / Codex / Antigravity for each event. It needs
+		// no hub, starts none, and never fails. Background sub-modes stay silent
+		// when CUB_MINI_RECORD=0, while live PreToolUse calls still pass into
+		// journal hooks so ~/.confighub/halt always stops agents.
 		if len(args) == 4 && args[1] == "preview-download" {
-			// Legacy mini-v* server tarball pre-downloads have been retired;
-			// Local Hub servers come exclusively from official confighub/cub-server.
 			return true
 		}
 		if len(args) == 4 && args[1] == "keep" {
-			// Started by the hook, in the background, to keep a session's
-			// changes in the hub.
+			if !journal.Recording() {
+				return true
+			}
 			keepChanges(pkg, args[2], args[3])
 			return true
 		}
 		if len(args) == 4 && args[1] == "cost" {
-			// Started by the hook, in the background, to keep a turn's cost
-			// beside the revisions the agent's own commands made in a hub.
+			if !journal.Recording() {
+				return true
+			}
 			sendCost(args[2], args[3])
 			return true
 		}
 		if len(args) == 5 && args[1] == "pr" {
-			// Started by the hook, in the background, to write the record
-			// into a pull request the agent opened.
+			if !journal.Recording() {
+				return true
+			}
 			journal.WritePR(args[2], args[3], args[4])
 			return true
 		}
@@ -350,6 +348,22 @@ func runPluginHubCommand(pkg, cfg string, args []string) {
 
 	cub := findCubBinary(cfg)
 	dryRecordCopy := cmd == "copy" && hasArg(args, "--from-record") && hasArg(args, "--dry-run")
+	// In Zero Hub mode (no active Hub yet), `cub agent rollback` should NOT trigger
+	// a surprise 30 MB full-cub download — most Day-1 users typing `rollback` want
+	// local config-only `cub agent undo --dry-run`.
+	if cmd == "rollback" && !hasHelpFlag(args[1:]) {
+		hasHub := false
+		if cub != "" {
+			ctxName := os.Getenv("CUB_CONTEXT")
+			if ctxName == "" {
+				ctxName = currentContextIn(cub, cfg)
+			}
+			hasHub = ctxName != "" && !isUnconfiguredDefaultContext(cub, cfg, ctxName)
+		}
+		if !hasHub {
+			require(false, "cub agent rollback rolls back an approved Hub production release (for local uncommitted config edits, use \"cub agent undo --dry-run\"). To use Hub rollbacks, %s", noHubGuidance)
+		}
+	}
 	if !hasHelpFlag(args[1:]) && !dryRecordCopy {
 		if cub == "" {
 			var err error

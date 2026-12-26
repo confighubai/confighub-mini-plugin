@@ -18,6 +18,7 @@ func StarterExport(args []string, w io.Writer) error {
 	name := ""
 	outPath := ""
 	about := ""
+	includeLocalEnv := false
 	approvedReasons := map[string]string{}
 
 	parseReason := func(spec string) error {
@@ -38,8 +39,10 @@ func StarterExport(args []string, w io.Writer) error {
 		a := args[i]
 		switch {
 		case a == "--help" || a == "-h":
-			fmt.Fprintln(w, "usage: cub agent starter --save [DIR] [--name NAME] [--about TEXT] [--reason KEY=TEXT]... [--out FILE]")
+			fmt.Fprintln(w, "usage: cub agent starter --save [DIR] [--name NAME] [--about TEXT] [--reason KEY=TEXT]... [--include-local-env] [--out FILE]")
 			return nil
+		case a == "--include-local-env":
+			includeLocalEnv = true
 		case a == "--name" && i+1 < len(args):
 			i++
 			name = args[i]
@@ -82,24 +85,36 @@ func StarterExport(args []string, w io.Writer) error {
 		about = fmt.Sprintf("Shared defaults exported from %s (non-secret settings; private prompts omitted).", filepath.Base(dir))
 	}
 
-	// Collect non-secret settings from supported config files (including .env.example,
-	// TOML, and JSONC so starter-export captures Stage-Zero starter defaults too).
+	// Collect non-secret settings from tracked/shareable config files first.
+	// Never let gitignored .env / .env.local silently override .env.example unless
+	// --include-local-env is passed; only fall back to .env when no .env.example
+	// or other shareable config file exists yet.
 	var detectedFiles []string
 	values := map[string]string{}
-	for _, rel := range []string{".env.example", ".env", ".env.local", "app-config.json", "wrangler.jsonc", "fly.toml", "vercel.json"} {
-		data, err := os.ReadFile(filepath.Join(dir, rel))
-		if err != nil {
-			continue
-		}
-		if vals, ok := Flat(rel, data); ok && len(vals) > 0 {
-			detectedFiles = append(detectedFiles, rel)
-			for k, v := range vals {
-				if Credential(k, v) {
-					continue
+	candidates := []string{".env.example", "app-config.json", "wrangler.jsonc", "fly.toml", "vercel.json"}
+	if includeLocalEnv {
+		candidates = []string{".env.example", ".env", ".env.local", "app-config.json", "wrangler.jsonc", "fly.toml", "vercel.json"}
+	}
+	readCandidates := func(files []string) {
+		for _, rel := range files {
+			data, err := os.ReadFile(filepath.Join(dir, rel))
+			if err != nil {
+				continue
+			}
+			if vals, ok := Flat(rel, data); ok && len(vals) > 0 {
+				detectedFiles = append(detectedFiles, rel)
+				for k, v := range vals {
+					if Credential(k, v) {
+						continue
+					}
+					values[k] = v
 				}
-				values[k] = v
 			}
 		}
+	}
+	readCandidates(candidates)
+	if len(values) == 0 && !includeLocalEnv {
+		readCandidates([]string{".env"})
 	}
 	// Preserve explicit Space field lock reasons (user-approved constraints, never private chat transcripts).
 	lockReasons := map[string]string{}
@@ -125,8 +140,9 @@ func StarterExport(args []string, w io.Writer) error {
 	sort.Strings(keys)
 
 	var b strings.Builder
-	fmt.Fprintf(&b, "# Exported by ConfigHub (secrets stripped; unreviewed prompts omitted).\n")
-	fmt.Fprintf(&b, "# Share this file as a Gist or URL so another app stays linked to these defaults.\n")
+	fmt.Fprintf(&b, "# ConfigHub starter (MIT · offline · secrets stripped · private prompts omitted).\n")
+	fmt.Fprintf(&b, "# Cloned this repo? Restore non-secret defaults & locks offline: cub agent starter apply\n")
+	fmt.Fprintf(&b, "# Docs & security model: https://confighub.github.io/helm-expt/ai-agents/brief/intro.html\n")
 	fmt.Fprintf(&b, "starter: %s\n", name)
 	fmt.Fprintf(&b, "version: 1\n")
 	fmt.Fprintf(&b, "about: %s\n", yamlQuote(about))
@@ -139,13 +155,13 @@ func StarterExport(args []string, w io.Writer) error {
 		if r == "" {
 			r = lockReasons[k]
 		}
-		if r == "" {
-			r = fmt.Sprintf("Default %s exported from %s.", k, filepath.Base(dir))
-		}
 		fmt.Fprintf(&b, "  - key: %s\n", k)
 		fmt.Fprintf(&b, "    value: %s\n", yamlQuote(values[k]))
-		fmt.Fprintf(&b, "    reason: %s\n", yamlQuote(r))
+		if r != "" {
+			fmt.Fprintf(&b, "    reason: %s\n", yamlQuote(r))
+		}
 	}
+	fmt.Fprintf(&b, "# Optional Hub wiring (no-op in offline Zero Hub; enforces human approval once promoted to Cloud Hub):\n")
 	fmt.Fprintf(&b, "wires:\n")
 	fmt.Fprintf(&b, "  approval: live\n")
 

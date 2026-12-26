@@ -1,6 +1,8 @@
 package hub
 
 import (
+	"bufio"
+	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -95,6 +97,14 @@ func ensureOpenSourceTools(cfg string, needServer, needSecret bool, out io.Write
 		return "", fmt.Errorf("missing %s (auto-download skipped in non-interactive mode). Install once with: %s", strings.Join(items, " + "), manualToolsInstallCmd(needServer, needSecret))
 	}
 
+	fmt.Fprintf(out, "This command needs: %s.\n", strings.Join(items, " + "))
+	fmt.Fprintf(out, "Install ConfigHub open source tools? [y/N]: ")
+	ansLine, _ := bufio.NewReader(toolsPromptIn).ReadString('\n')
+	ans := strings.ToLower(strings.TrimSpace(ansLine))
+	if ans != "y" && ans != "yes" {
+		return "", fmt.Errorf("installation cancelled (install manually anytime with: %s)", manualToolsInstallCmd(needServer, needSecret))
+	}
+
 	fmt.Fprintf(out, "Downloading %s...\n", strings.Join(items, " + "))
 
 	if missingCub {
@@ -132,12 +142,17 @@ func manualToolsInstallCmd(needServer, needSecret bool) string {
 }
 
 func installRealCub(cfg string, out io.Writer) (string, error) {
+	var buf bytes.Buffer
 	cmd := exec.Command("sh", "-c", "curl -fsSL "+cubInstallScriptURL+" | sh")
-	cmd.Stdout, cmd.Stderr, cmd.Stdin = out, os.Stderr, os.Stdin
+	cmd.Stdout, cmd.Stderr, cmd.Stdin = &buf, &buf, os.Stdin
 	if err := cmd.Run(); err != nil {
+		if msg := strings.TrimSpace(buf.String()); msg != "" {
+			return "", fmt.Errorf("%w (%s)", err, msg)
+		}
 		return "", err
 	}
 	if cubBin := findCubBinary(cfg); cubBin != "" {
+		fmt.Fprintf(out, "Installed full cub binary -> %s\n", cubBin)
 		return cubBin, nil
 	}
 	return "", fmt.Errorf("cub installer finished, but `cub` was not found on PATH; open a new terminal or add ~/.confighub/bin to PATH")
