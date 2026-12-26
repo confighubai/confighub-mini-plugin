@@ -291,12 +291,13 @@ func agentStarter(args []string, w io.Writer) error {
 	}
 
 	if len(pos) == 0 && save {
-		exportArgs := []string{"--dir", project}
-		if outFile != "" {
-			exportArgs = append(exportArgs, "--out", outFile)
-		}
-		if dryRun {
-			exportArgs = append(exportArgs, "--dry-run")
+		exportArgs := []string{project}
+		if !dryRun {
+			target := outFile
+			if target == "" {
+				target = filepath.Join(project, "confighub.starter.yaml")
+			}
+			exportArgs = append(exportArgs, "--out", target)
 		}
 		return journal.StarterExport(exportArgs, w)
 	}
