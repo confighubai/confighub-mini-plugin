@@ -30,7 +30,7 @@ Then suggest the smallest useful thing I could try myself, what it requires and 
 
 ## Or install directly (10 seconds)
 
-Open-source MIT · ~7 MB per platform · `v0.99.94` · macOS & Linux · ~19 ms offline hooks · zero background server:
+Open-source MIT · ~7 MB per platform · `v0.99.95` · macOS & Linux · ~19 ms offline hooks · zero background server:
 
 ```sh
 curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh
