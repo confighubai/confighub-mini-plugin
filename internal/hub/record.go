@@ -252,6 +252,9 @@ func toHub(args []string) error {
 	if *wantLocal && *wantCloud {
 		return fmt.Errorf("choose either --local or --cloud, not both")
 	}
+	if *wantLocal && os.Getenv("CUB_NO_LOCAL_HUB") == "1" {
+		return fmt.Errorf("Local Hub is disabled in this environment (CUB_NO_LOCAL_HUB=1); use Cloud Hub instead (cub agent push --cloud)")
+	}
 	restoreSpace, err := journal.WithSpace(*space)
 	if err != nil {
 		return err
@@ -275,8 +278,14 @@ func toHub(args []string) error {
 		return err
 	}
 	name, server := "", ""
-	cub, cubErr := exec.LookPath("cub")
-	if cubErr == nil {
+	selfPath, _ := os.Executable()
+	cub := findRealCub(selfPath, os.Getenv("PATH"), config)
+	if cub == "" {
+		if c, lerr := exec.LookPath("cub"); lerr == nil && !sameExecutable(c, selfPath) {
+			cub = c
+		}
+	}
+	if cub != "" {
 		name, server, err = hubForRecord(cub, config, *context)
 	} else {
 		err = errNoHubYet
@@ -325,11 +334,20 @@ func toHub(args []string) error {
 		fmt.Println("Nothing was written. To sign in to Cloud Hub and push: cub agent push --cloud --yes")
 		return nil
 	case err == errNoHubYet && *context == "" && *wantCloud && *yes:
-		if cubErr != nil || cub == "" {
+		if cub == "" {
+			if _, derr := ensureOpenSourceTools(config, false, false, os.Stdout); derr != nil {
+				return fmt.Errorf("Cloud Hub requires the cub CLI (%w): curl -fsSL https://hub.confighub.com/cub/install.sh | sh && cub plugin install confighubai/confighub-mini-plugin", derr)
+			}
+			cub = findRealCub(selfPath, os.Getenv("PATH"), config)
+		}
+		if cub == "" {
 			return fmt.Errorf("Cloud Hub requires the cub CLI: curl -fsSL https://hub.confighub.com/cub/install.sh | sh && cub plugin install confighubai/confighub-mini-plugin")
 		}
 		if err := toHubCloudLogin(cub, config); err != nil {
 			return fmt.Errorf("Cloud Hub sign-in failed: %w", err)
+		}
+		if refreshed := findRealCub(selfPath, os.Getenv("PATH"), config); refreshed != "" {
+			cub = refreshed
 		}
 		name, server, err = hubForRecord(cub, config, "")
 		if err != nil {

@@ -8,7 +8,7 @@ No changes to upstream `argocd` are required.
 
 | File | What it does |
 |---|---|
-| [`.claude/settings.json`](.claude/settings.json) | Declares the `confighub` plugin marketplace and enables `confighub@confighub` at repo scope. When a teammate clones the repo and opens Claude Code, Claude prompts once to trust and enable it. |
+| [`.claude/settings.json`](.claude/settings.json) | Declares the `confighub` plugin marketplace and enables `cub@confighub` at repo scope. When a teammate clones the repo and opens Claude Code, Claude prompts once to trust and enable it. |
 | [`.mcp.json`](.mcp.json) | Optional project-level MCP entry for `argocd-mcp` (reads `ARGOCD_BASE_URL` and `ARGOCD_API_TOKEN` from your environment—never hardcode tokens). Remove if you only use the `argocd` CLI. |
 | [`AGENTS.md`](AGENTS.md) | Repo-level instructions (read by Claude Code, Codex, and Antigravity) defining when the AI uses Argo CD vs. ConfigHub and enforcing human-only production approvals. |
 | [`skills/argocd-with-confighub/SKILL.md`](skills/argocd-with-confighub/SKILL.md) | Reusable skill for existing Argo CD repos — copy to `.claude/skills/argocd-with-confighub/` or `~/.codex/skills/argocd-with-confighub/`. |

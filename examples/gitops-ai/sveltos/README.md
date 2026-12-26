@@ -15,7 +15,7 @@ This folder is a working prototype you can run as-is or adapt directly into a su
 | File | What it does |
 |---|---|
 | [`sveltos-ai-setup.sh`](sveltos-ai-setup.sh) | Working opt-in CLI prototype (`--dry-run`, `--client claude\|codex\|both`, `--install-plugins`, `--undo`). Checks installed tools, writes project-scoped AI config, and prints exact next steps and undo commands. |
-| [`.claude/settings.json`](.claude/settings.json) | Declares the `confighub` plugin marketplace and enables `confighub@confighub` at repo scope so Claude Code prompts once to enable it. |
+| [`.claude/settings.json`](.claude/settings.json) | Declares the `confighub` plugin marketplace and enables `cub@confighub` at repo scope so Claude Code prompts once to enable it. |
 | [`AGENTS.md`](AGENTS.md) | Repo-level instructions defining Sveltos vs. ConfigHub ownership and forbidding agents from applying live `ClusterProfile`s or running `apply.sh`/`handover.sh` unreviewed. |
 | [`skills/sveltos-with-confighub/SKILL.md`](skills/sveltos-with-confighub/SKILL.md) | Reusable skill combining `sveltosctl`, `cub sveltos plan` / `apply` / `status`, `cub config check`, and ConfigHub change history. |
 

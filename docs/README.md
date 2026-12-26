@@ -48,7 +48,7 @@ A **hub** is a ConfigHub server and database that stores your app's settings, th
 |---|---|
 | [Words (Glossary)](words.md) | Every term (`hub`, `base`, `Space`, `change order`) defined once |
 | [`cub mini` and plain `cub`](cub-mini-and-cub.md) | Mapping from each `cub mini` wrapper to plain `cub` |
-| [What a repository deploys](inventory.md) | `/confighub:inventory` read-only GitOps map |
+| [What a repository deploys](inventory.md) | `/cub:inventory` read-only GitOps map |
 | [Working with the tools you already have](integrations.md) | Supported tools and current status |
 | [Going back](journeys/going-back.md) | Exporting plain files and uninstalling each component |
 | [For a security review (plugin)](security.md) | Plugin read/write/network scope and opt-out settings |

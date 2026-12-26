@@ -170,6 +170,7 @@ func pluginCommand(pkg string, args []string) bool {
 		return true
 	case "mcp":
 		check(journal.ServeMCP(args[1:], os.Stdin, os.Stdout, journal.MCPConfig{
+			Version: Version,
 			PreviewStatus: func(dir string) (bool, string, error) {
 				var buf bytes.Buffer
 				handled, err := promote.RegisteredPreviewStatusInDir(dir, &buf)

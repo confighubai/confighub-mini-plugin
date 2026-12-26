@@ -302,6 +302,19 @@ func handle(e event, now time.Time, out io.Writer) error {
 			}
 		}
 	case "PreToolUse":
+		if agyHaltExists() {
+			EmitOSC7501Blocked("ConfigHub: halted by ~/.confighub/halt")
+			reason := "Stopped by the person: ~/.confighub/halt exists. Stop this work. The person removes that file (or runs `cub agent resume`) to let agents run again; if the person asks for something later, try it, and this hook refuses if the stop is still on."
+			return json.NewEncoder(out).Encode(map[string]any{
+				"continue":   false,
+				"stopReason": reason,
+				"hookSpecificOutput": map[string]string{
+					"hookEventName":            "PreToolUse",
+					"permissionDecision":       "deny",
+					"permissionDecisionReason": reason,
+				},
+			})
+		}
 		if _, err := RecordActiveSession(e.Cwd, harnessName(e.Codex, e.Agy), e.Session, now); err != nil {
 			logError(err)
 		}

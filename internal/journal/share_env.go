@@ -243,6 +243,7 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 	}
 
 	if !approveWait {
+		fmt.Fprintln(ownerOut, "Note: pass --approve-wait to stay online and approve/seal recipient join requests interactively (without --approve-wait, pending joins cannot be approved).")
 		return nil
 	}
 

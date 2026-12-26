@@ -81,7 +81,8 @@ if [ -n "${SPACE}" ]; then
   export CONFIGHUB_SPACE="${SPACE}"
   for rc in "${HOME}/.profile" "${HOME}/.bashrc"; do
     touch "$rc"
-    grep -q "^export CONFIGHUB_SPACE=" "$rc" || echo "export CONFIGHUB_SPACE=${SPACE}" >> "$rc"
+    grep -v '^export CONFIGHUB_SPACE=' "$rc" > "${rc}.tmp" && mv "${rc}.tmp" "$rc"
+    echo "export CONFIGHUB_SPACE=\"${SPACE}\"" >> "$rc"
   done
   echo "ConfigHub ready · space=${SPACE} (persisted in ~/.profile & ~/.bashrc) · run 'claude', 'codex', or 'cub agent claude --space ${SPACE}'"
 else

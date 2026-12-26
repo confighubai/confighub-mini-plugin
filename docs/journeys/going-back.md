@@ -18,7 +18,7 @@ The words on this page, such as *hub*, *base* and *change order*, are explained 
 | The hub as the source for an app on Argo CD or Flux | Write the app back to Git and point the controller at Git again ([hand it back to Git](gitops-app.md#hand-it-back-to-git)) | The same Deployment and pods, and a `CHANGES.md` in Git |
 | A hub that starts by itself | For one folder, `cub agent changes --arrival off`. For the machine, `cub local start --arrival no` | What the hub already holds, until you remove the local hub |
 | the local hub | Take your apps out as plain files ([below](#take-an-app-out-as-plain-files)), then `cub local stop`, or `cub local uninstall --delete-data` | The files you wrote out. Your app's own files, which the hub never changed |
-| The Claude plugin | `claude plugin uninstall confighub@confighub`, then `rm -rf ~/.confighub/agent-changes` | Removing `~/.confighub/agent-changes` wipes local records immediately (automatic 30-day cleanup does not run once the plugin is uninstalled). Nothing remains in your repository unless you turned on in-repo recording |
+| The Claude plugin | `claude plugin uninstall cub@confighub`, then `rm -rf ~/.confighub/agent-changes` | Removing `~/.confighub/agent-changes` wipes local records immediately (automatic 30-day cleanup does not run once the plugin is uninstalled). Nothing remains in your repository unless you turned on in-repo recording |
 
 ## Take an app out as plain files
 
@@ -48,7 +48,7 @@ For an app you attached, your own `.env`, `.tfvars` or Kustomize files were neve
 
 ## Remove the Local Hub
 
-1. Stop the Local Hub, keeping its data in `~/.confighub/local`, so that `/confighub:staging` or `cub local start` can start it again later:
+1. Stop the Local Hub, keeping its data in `~/.confighub/local`, so that `/cub:staging` or `cub local start` can start it again later:
 
    ```bash
    cub local stop
@@ -62,19 +62,19 @@ For an app you attached, your own `.env`, `.tfvars` or Kustomize files were neve
 
    Without `--delete-data`, it refuses and says what would be lost. A hub holds the record of someone's choices.
 
-3. Delete `.confighub-app` (and `.claude/settings.local.json`, if `/confighub:staging` created it) from each app's repository.
+3. Delete `.confighub-app` (and `.claude/settings.local.json`, if `/cub:staging` created it) from each app's repository.
 
 ## Complete wipe (plugin + Local Hub + repo settings + local records)
 
 To remove every ConfigHub component, repo sandbox file, Local Hub data directory (`~/.confighub/local`), and local record from your machine (export any apps you want to keep with `cub local copy APP --to-dir DIR` first):
 
 ```sh
-rm -f .claude/settings.local.json   # in any repo where /confighub:staging created it
+rm -f .claude/settings.local.json   # in any repo where /cub:staging created it
 cub local uninstall --delete-data   # if Local Hub (~/.confighub/local) was installed
-claude plugin uninstall confighub@confighub
+claude plugin uninstall cub@confighub
 claude plugin marketplace remove confighub
 # If using Codex CLI: "$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub" agent setup --remove
-# If using Google Antigravity: rm -f "$HOME/.gemini/config/plugins/confighub"
+# If using Google Antigravity: cub agent setup --remove
 rm -rf ~/.confighub/agent-changes   # wipes local plugin records immediately
 # Optional: rm -rf ~/.confighub     # WARNING: also deletes keys and cached binaries
 ```

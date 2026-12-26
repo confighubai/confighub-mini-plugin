@@ -138,7 +138,7 @@ Your own `cub` as it was. While it ran, the laptop's hub accepted connections fr
 For an AI agent doing this for a person.
 
 - **The request:** "Copy my app, with its reasons, up to the team's hub (the cub context team). Don't open anything on my laptop to the network."
-- **What to run:** with the Claude plugin, `/confighub:to-hub` copies the Claude plugin's record into a hub. By hand, the Human steps 6 and 7: `CUB_CONTEXT=team cub local copy --from-context <the laptop's context> APP`, then read it back with `cub --context team unit data`. If the person is not signed in to `team`, give them `cub --context team auth login` to run themselves.
+- **What to run:** with the Claude plugin, `/cub:to-hub` copies the Claude plugin's record into a hub. By hand, the Human steps 6 and 7: `CUB_CONTEXT=team cub local copy --from-context <the laptop's context> APP`, then read it back with `cub --context team unit data`. If the person is not signed in to `team`, give them `cub --context team auth login` to run themselves.
 - **Never:** start a hub that listens beyond `127.0.0.1`, or expose the laptop's hub with a tunnel; change the person's current `cub` context; tell the person production on the team's shared hub is behind approval when it is not.
 - **Done when:** the team's shared hub returns `TIMEOUT_SECONDS=120` for the app's live copy, and the person has been told it is not yet behind approval there.
 

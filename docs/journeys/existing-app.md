@@ -56,7 +56,7 @@ Works with any `.env`, Compose, Terraform, or Kustomize repository:
 ## What it takes
 
 - **Cloud Hub (universal next step):** Sign in to [`hub.confighub.com`](https://hub.confighub.com) or a [self-hosted Helm hub](../self-hosted-helm.md) via `cub auth login` — works identically across **macOS (Apple Silicon & Intel), Linux, sandboxes, and `c3agent` pods** with zero local database.
-- **Local Hub (optional offline laptop mode, Apple Silicon Macs):** Installed via official **`confighub/cub-server`** (`cub plugin install server && cub server local up` or `/confighub:staging` / `cub local start`), OSS, zero account, zero Docker, loopback `127.0.0.1`, stored in `~/.confighub/local` (**~125 MB download; ~490 MB on disk after first start including download cache**; [details](../install-mini.md#the-current-release)). Linux and Intel Mac users use **Cloud Hub** (`cub auth login`) or a local `kind` cluster (`cub server install -i`).
+- **Local Hub (optional offline laptop mode, Apple Silicon Macs):** Installed via official **`confighub/cub-server`** (`cub plugin install server && cub server local up` or `/cub:staging` / `cub local start`), OSS, zero account, zero Docker, loopback `127.0.0.1`, stored in `~/.confighub/local` (**~125 MB download; ~490 MB on disk after first start including download cache**; [details](../install-mini.md#the-current-release)). Linux and Intel Mac users use **Cloud Hub** (`cub auth login`) or a local `kind` cluster (`cub server install -i`).
 - **Repository footprint:** Your existing config files are **not modified**. Only `.confighub-app` is tracked in Git; `.claude/settings.local.json` (which scopes Claude sessions to the agent key) is added to `.git/info/exclude`.
 - **Kustomize requirement:** Needs `kubectl` or `kustomize` on `PATH` to render overlays.
 
@@ -73,7 +73,7 @@ You have unchanged source files, `base` / `staging` / `live` copies in your hub 
 
 Try next in the same repo:
 1. Ask the agent to raise a limit for production → run `cub changeorder list` in your terminal to approve or refuse it.
-2. Type `/confighub:why SETTING_NAME` in Claude Code to see every change and prompt behind it.
+2. Type `/cub:why SETTING_NAME` in Claude Code to see every change and prompt behind it.
 3. Run `cub repo status APP` (or `cub agent card`) to inspect copies, keys, rules, and overrides.
 
 More walkthroughs: [Your first hour](../../examples/walkthroughs/story-13-first-hour.md) · [Staging-only memory bump](../../examples/walkthroughs/story-20-noors-staging.md) · [Web starter](../../examples/walkthroughs/starter-web.md) · [Argo CD](../../examples/walkthroughs/starter-kustomize-argocd.md) · [Flux](../../examples/walkthroughs/starter-kustomize-flux.md) · [Going back / uninstall](going-back.md) · [Glossary](../README.md#words).

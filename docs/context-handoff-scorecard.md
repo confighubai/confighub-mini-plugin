@@ -40,7 +40,7 @@ Every row below links directly to a **16-second playable Rex demo + timing flow*
 
 - **Install Plugin (Zero Hub mode):**
   ```sh
-  claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub
+  claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install cub@confighub
   ```
 - **Watch all 3 Rex demos + timing flows:** [ConfigHub + Rex](rex.md) · https://confighub.github.io/helm-expt/ai-agents/docs/rex.html
 - **Open MIT wire & record format:** [Open Agent Config Intent Record & OSC 7501 Spec](intent-record-spec.md)

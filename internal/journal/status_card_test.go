@@ -91,7 +91,7 @@ func TestStatusCardGuideDetectsRepoCapabilities(t *testing.T) {
 		"3. Share what worked",
 		"--export-md diff.md",
 		"cub agent starter list",
-		"cub agent share/join",
+		"cub agent share --approve-wait",
 		"4. K8s & OCI bundles",
 		"brief/intro.html",
 	} {

@@ -138,7 +138,7 @@ if [[ "$INSTALL_PLUGINS" -eq 1 ]]; then
   echo
   if [[ "$CLIENT" == "claude" || "$CLIENT" == "both" ]] && command -v claude >/dev/null 2>&1; then
     run claude plugin marketplace add confighubai/confighub-mini-plugin
-    run claude plugin install confighub@confighub --scope project
+    run claude plugin install cub@confighub --scope project
   fi
   if command -v cub >/dev/null 2>&1; then
     run cub plugin install confighub/sveltos-confighub@v0.15.0

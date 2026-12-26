@@ -1,12 +1,18 @@
-#!/usr/bin/env bash
-set -euo pipefail
+#!/bin/sh
+set -eu
 
-# Dev Container Feature installer for ConfigHub (MIT, ~7 MB, SHA-256 verified).
+# Dev Container Feature installer for ConfigHub (`cub`, MIT, ~7 MB, SHA-256 verified).
 # Works on Debian/Ubuntu/Alpine Linux (amd64 and arm64) in GitHub Codespaces,
 # DevPod, VS Code Dev Containers, and Cursor Dev Containers.
 
-VERSION="${VERSION:-v0.99.95}"
-INSTALL_DIR="${INSTALL_DIR:-/usr/local/bin}"
+VERSION="${VERSION:-v0.99.97}"
+if [ -n "${INSTALL_DIR:-}" ]; then
+  TARGET_DIR="${INSTALL_DIR}"
+elif [ -w /usr/local/bin ]; then
+  TARGET_DIR="/usr/local/bin"
+else
+  TARGET_DIR="${HOME}/.local/bin"
+fi
 
 OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
 ARCH="$(uname -m)"
@@ -31,8 +37,15 @@ else
   (cd "${TMP}" && grep " ${ASSET}\$" SHA256SUMS | shasum -a 256 -c -)
 fi
 
-mkdir -p "${INSTALL_DIR}"
-gzip -dc "${TMP}/${ASSET}" > "${INSTALL_DIR}/confighub"
-chmod 0755 "${INSTALL_DIR}/confighub"
+mkdir -p "${TARGET_DIR}"
+gzip -dc "${TMP}/${ASSET}" > "${TARGET_DIR}/confighub"
+chmod 0755 "${TARGET_DIR}/confighub"
+if ! command -v cub >/dev/null 2>&1; then
+  ln -sf "${TARGET_DIR}/confighub" "${TARGET_DIR}/cub"
+fi
 
-echo "Installed $("${INSTALL_DIR}/confighub" --version) to ${INSTALL_DIR}/confighub"
+if [ -n "${SPACE:-}" ] && [ -d /etc/profile.d ] && [ -w /etc/profile.d ]; then
+  printf 'export CONFIGHUB_SPACE=%s\n' "${SPACE}" > /etc/profile.d/confighub.sh
+fi
+
+echo "Installed $("${TARGET_DIR}/confighub" --version) to ${TARGET_DIR}/cub"

@@ -8,7 +8,7 @@ No changes to upstream `flux` are required.
 
 | File | What it does |
 |---|---|
-| [`.claude/settings.json`](.claude/settings.json) | Declares the `confighub` plugin marketplace and enables `confighub@confighub` at repo scope. When a teammate clones the repo and opens Claude Code, Claude prompts once to trust and enable it. |
+| [`.claude/settings.json`](.claude/settings.json) | Declares the `confighub` plugin marketplace and enables `cub@confighub` at repo scope. When a teammate clones the repo and opens Claude Code, Claude prompts once to trust and enable it. |
 | [`.mcp.json`](.mcp.json) | Optional project-level MCP entry for `flux-operator-mcp` (Flux's MCP server) so the AI can read live Flux reconciliation status alongside ConfigHub's config history. Remove if you only use the `flux` CLI. |
 | [`AGENTS.md`](AGENTS.md) | Repo-level instructions (read by Claude Code, Codex, and Antigravity) defining when the AI uses Flux vs. ConfigHub and enforcing human-only production approvals. |
 | [`skills/flux-with-confighub/SKILL.md`](skills/flux-with-confighub/SKILL.md) | Reusable skill for existing Flux repos — copy to `.claude/skills/flux-with-confighub/` or `~/.codex/skills/flux-with-confighub/`. |

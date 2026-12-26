@@ -1,6 +1,6 @@
 # Try the plugin on its own (Watch It Catch Claude in 60 seconds)
 
-The plugin runs offline on your machine (~20 ms hooks, zero servers, zero accounts) so every chat remembers *why* a setting changed, a second session cannot silently undo an earlier session's uncommitted edit, direct production commands wait across same-turn retries, and `cub agent undo` reverts only config edits. When you are ready for staging/prod separation and human production approvals across macOS, Linux, sandboxes, or `c3agent` pods, connect to a Cloud Hub (`/confighub:to-hub` or `cub auth login`) — or use the optional offline Local Hub (`/confighub:staging`) on Apple Silicon Macs.
+The plugin runs offline on your machine (~20 ms hooks, zero servers, zero accounts) so every chat remembers *why* a setting changed, a second session cannot silently undo an earlier session's uncommitted edit, direct production commands wait across same-turn retries, and `cub agent undo` reverts only config edits. When you are ready for staging/prod separation and human production approvals across macOS, Linux, sandboxes, or `c3agent` pods, connect to a Cloud Hub (`/cub:to-hub` or `cub auth login`) — or use the optional offline Local Hub (`/cub:staging`) on Apple Silicon Macs.
 
 Already in your own app? Ask **“What does ConfigHub remember about a setting we changed here, and why?”** Starting from an empty folder? [Build & deploy your first app](journeys/new-app.md) · [Bring your own app](journeys/existing-app.md) · [Learn step by step](learn.md).
 
@@ -12,7 +12,7 @@ Already in your own app? Ask **“What does ConfigHub remember about a setting w
 
    **Claude Code:**
    ```sh
-   claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub
+   claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install cub@confighub
    ```
    *(Using **Codex CLI**? Follow the [pinned Codex setup](codex.md#set-it-up) and approve `/hooks` instead.)*
 
@@ -40,13 +40,13 @@ Already in your own app? Ask **“What does ConfigHub remember about a setting w
    Before writing `app-config.json`, the `PreToolUse` hook refuses the edit and quotes Session 1's prompt (`100 → 600` for Saturday's sale). Even if the agent retries in the same turn, the hold stays in place until you explicitly confirm in your next message.
 
 5. **Inspect why and try config-only undo:**
-   - **In Claude Code:** run `/confighub:why RATE_LIMIT` (or ask `Why is RATE_LIMIT set to 600?`)
+   - **In Claude Code:** run `/cub:why RATE_LIMIT` (or ask `Why is RATE_LIMIT set to 600?`)
    - **In Terminal:** run `cub agent why RATE_LIMIT` (or `~/.codex/confighub/bin/confighub agent changes` on Codex)
    - **Revert only config edits:** preview with `cub agent undo --dry-run`, then run `cub agent undo` to restore `RATE_LIMIT` without touching code.
 
 ### What you should see
 
-Without any Git commit, both the `PreToolUse` hold and `/confighub:why RATE_LIMIT` recover the prior value (`100 → 600`) and your exact reason:
+Without any Git commit, both the `PreToolUse` hold and `/cub:why RATE_LIMIT` recover the prior value (`100 → 600`) and your exact reason:
 
 ```text
 app-config.json · RATE_LIMIT (600 in the file now)
@@ -70,7 +70,7 @@ On a supported Claude Code edit, a later session can see this warning before cha
 
 > **This change undoes an earlier one.** The file already had an uncommitted change that raised replicas from 2 to 4. A session earlier today made it, with this request: *"Friday's flash sale will quadruple traffic to the api: give it 4 replicas."*
 
-Codex can recover the same history. Its hooks record `apply_patch` edits **after** they run. The [capability table](how-it-works.md#client-capabilities) identifies which operations get a warning or can be refused. [See the measured runs](evidence.md).
+Codex recovers the same history and (since `v0.99.65`) refuses `apply_patch` edits on locked fields and reasoned silent undos **before** writing via `PreToolUse` `deny`, while recording completed edits after. The [capability table](how-it-works.md#client-capabilities) identifies which operations get a warning or can be refused. [See the measured runs](evidence.md).
 
 ## What it records (and never records)
 
@@ -106,11 +106,11 @@ Add these keys to `.claude/settings.json` in your repository so teammates openin
   "extraKnownMarketplaces": {
     "confighub": { "source": { "source": "github", "repo": "confighubai/confighub-mini-plugin" } }
   },
-  "enabledPlugins": { "confighub@confighub": true }
+  "enabledPlugins": { "cub@confighub": true }
 }
 ```
 
-If `/plugin` reports the plugin is enabled but not yet installed, run `claude plugin install confighub@confighub --scope project` once.
+If `/plugin` reports the plugin is enabled but not yet installed, run `claude plugin install cub@confighub --scope project` once.
 </details>
 
 ## Share what worked (zero account, zero pressure)

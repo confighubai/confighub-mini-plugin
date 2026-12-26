@@ -25,7 +25,7 @@ Install the **free, open-source plugin** once (**macOS & Linux only**; [Security
 
 **Claude Code:**
 ```sh
-claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub
+claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install cub@confighub
 ```
 
 **Codex CLI (no `curl | bash`, pinned `v0` + `SHA256SUMS`):**
@@ -55,7 +55,7 @@ claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin
    ```text
    Why is the cache on?
    ```
-   *(You can also type `/confighub:why cache` in Claude Code, or run `~/.codex/confighub/bin/confighub agent changes` in Codex.)*
+   *(You can also type `/cub:why cache` in Claude Code, or run `~/.codex/confighub/bin/confighub agent changes` in Codex.)*
 
 **What you’ll see:**
 ```text
@@ -108,7 +108,7 @@ claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin
 
 1. In an app folder (or a tiny sample app like `greeter` with a `GREETING` setting), type:
    ```text
-   /confighub:staging
+   /cub:staging
    ```
    On first use, this installs the lightweight local hub (`cub mini`)—still on your laptop, still no account or Docker.
 2. Ask your agent:
@@ -167,7 +167,7 @@ Every ConfigHub status card uses the same three clear states:
 
 **Try this (3 minutes):**
 
-1. Connect your app’s host target inside your project folder: run `/confighub:staging` in Claude Code (or `cub repo adopt . --name APP` in your terminal), then follow your platform’s guide: [Vercel](nextjs-on-vercel.md) · [Fly](rails-on-fly.md) · [Heroku](heroku.md) · [Unikraft](../examples/walkthroughs/starter-unikraft.md).
+1. Connect your app’s host target inside your project folder: run `/cub:staging` in Claude Code (or `cub repo adopt . --name APP` in your terminal), then follow your platform’s guide: [Vercel](nextjs-on-vercel.md) · [Fly](rails-on-fly.md) · [Heroku](heroku.md) · [Unikraft](../examples/walkthroughs/starter-unikraft.md).
 2. Compare your approved config against what is actually running live:
    ```sh
    cub repo deliver --compare --card
@@ -223,10 +223,10 @@ Every ConfigHub status card uses the same three clear states:
 
 **Four upgrades you can turn on whenever you’re ready:**
 
-1. **Map any unfamiliar GitOps repo (read-only):** Run `/confighub:inventory` to see everything a repository deploys before anyone edits a file ([Inventory](inventory.md)).
+1. **Map any unfamiliar GitOps repo (read-only):** Run `/cub:inventory` to see everything a repository deploys before anyone edits a file ([Inventory](inventory.md)).
 2. **Put recorded reasons on every GitHub PR:** Add the [GitHub PR review Action](../review/README.md) so teammates automatically see every changed setting and *why*—even without a hub.
 3. **Take upstream updates while keeping your overrides:** When a starter or [Helm chart](your-own-chart.md) updates, ConfigHub previews the incoming change while preserving your custom values and reasons.
-4. **Graduate from laptop to team:** Run `/confighub:to-hub` to copy your local history into a **shared hub** ([confighub.com](https://docs.confighub.com) or [self-hosted Helm + OIDC/SSO](self-hosted-helm.md)). From there, the exact same durable config you used on one app becomes **shared operational truth** across your whole team and fleet:
+4. **Graduate from laptop to team:** Run `/cub:to-hub` to copy your local history into a **shared hub** ([confighub.com](https://docs.confighub.com) or [self-hosted Helm + OIDC/SSO](self-hosted-helm.md)). From there, the exact same durable config you used on one app becomes **shared operational truth** across your whole team and fleet:
 
 | Same durable config | 1 app today (plugin + local hub) | 1,000 apps tomorrow (shared hub + `cub`) |
 |---|---|---|
@@ -246,16 +246,16 @@ Every ConfigHub status card uses the same three clear states:
 
 | What you want to do | Command |
 |---|---|
-| See why a setting changed | `/confighub:why SETTING` |
-| Summarize all agent config edits in this folder | `/confighub:changes` |
+| See why a setting changed | `/cub:why SETTING` |
+| Summarize all agent config edits in this folder | `/cub:changes` |
 | Lock a sensitive key against agent edits | `cub agent lock KEY --reason "..."` |
 | Undo only config edits (leave code untouched) | `cub agent undo --dry-run` |
-| Add previews, staging, and gated production | `/confighub:staging` (Zero → Local Hub) |
+| Add previews, staging, and gated production | `/cub:staging` (Zero → Local Hub) |
 | Review & approve changes waiting for you | `cub changeorder list` / `cub variant approve --change-order` |
 | Check live host vs. approved config (1:1 drift) | `cub repo deliver --compare --card` |
 | Start a new app inheriting shared defaults | `cub repo adopt FOLDER --pattern APP` or `cub repo starter` |
-| Map an unfamiliar GitOps repo (read-only) | `/confighub:inventory` |
-| Copy local history into a Cloud Hub | `/confighub:to-hub` (Zero/Local → Cloud Hub) |
+| Map an unfamiliar GitOps repo (read-only) | `/cub:inventory` |
+| Copy local history into a Cloud Hub | `/cub:to-hub` (Zero/Local → Cloud Hub) |
 | Remove everything cleanly if you ever stop | `cub local uninstall --delete-data` ([Going back](journeys/going-back.md)) |
 
 ---

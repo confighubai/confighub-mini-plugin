@@ -7,7 +7,7 @@ If you want to see what the plugin's program does before anyone installs it, [ru
 ## Evaluator quick summary (forward this section to Security)
 
 - **Cost, source & license:** The plugin (`confighubai/confighub-mini-plugin`, MIT) ships hooks, skills, docs, launcher, and `SHA256SUMS`-verified binaries (checked before unpacking). The optional **Local Hub** comes exclusively from official [`confighub/cub-server`](https://github.com/confighub/cub-server) (Apple Silicon Macs only, OSS — main ConfigHub repo at [`confighub/confighub`](https://github.com/confighub/confighub)). Hosted team hubs on `confighub.com` are a separate commercial product (or self-host with Helm).
-- **Zero-network, privacy-first default:** Nothing leaves the machine in ordinary sessions, earlier chat transcripts are **not** scanned by default (opt-in via `CUB_MINI_EARLIER_SESSIONS=1` or `lazy`), and `/confighub:staging` keeps Claude Code's Bash prompts enabled (`autoAllowBashIfSandboxed: false` by default). Prove zero network traffic yourself in 30 seconds under a network-denied sandbox below.
+- **Zero-network, privacy-first default:** Nothing leaves the machine in ordinary sessions, earlier chat transcripts are **not** scanned by default (opt-in via `CUB_MINI_EARLIER_SESSIONS=1` or `lazy`), and `/cub:staging` keeps Claude Code's Bash prompts enabled (`autoAllowBashIfSandboxed: false` by default). Prove zero network traffic yourself in 30 seconds under a network-denied sandbox below.
 - **Measured hook latency:** Over 30 runs each on Apple Silicon (`confighub-darwin-arm64`), hooks complete in **16–25 ms median** (**17–25 ms p95**, **< 30 ms max**): `PreToolUse (Read)` 16.2 ms, `PostToolUse (Edit)` 17.6 ms, `PreToolUse (Bash)` 21.6 ms, `UserPromptSubmit` 24.9 ms. The 120-second value in `hooks.json` is an upper Claude Code safety timeout, not typical runtime.
 - **One-switch Team Mode (`CUB_MINI_MODE=team`):** Enforces strict production holds (refuses direct prod secret/env commands on *every* attempt, even after chat confirmation), turns off local flow counting, and keeps earlier-session transcript backfill and `autoAllowBashIfSandboxed` off.
 - **Two-week pilot:** Install with `--scope project` on one non-production repo, pin a release tag (or `stable`), set `CUB_MINI_MODE=team`, and report any findings to `security@confighub.com`.
@@ -17,14 +17,14 @@ If you want to see what the plugin's program does before anyone installs it, [ru
 The plugin has three parts:
 
 - **Hooks.** Claude Code runs the plugin's program at the start and end of each session and turn, and before and after each tool the agent uses (~16–25 ms per call). This is how the plugin keeps a record of what agents changed in configuration files, and why.
-- **Commands.** The slash commands, such as `/confighub:changes` and `/confighub:inventory`, run only when a person types them. An agent cannot start them.
+- **Commands.** The slash commands, such as `/cub:changes` and `/cub:inventory`, run only when a person types them. An agent cannot start them.
 - **One program.** It is built for macOS and Linux, on Intel and ARM, and kept compressed in the plugin's `bin` folder. On first use, the plugin's launcher script verifies the compressed archive against `bin/SHA256SUMS` (**failing closed** if `SHA256SUMS` or `shasum`/`sha256sum` is missing, unless `CONFIGHUB_SKIP_CHECKSUM=1` is set explicitly) and unpacks it next to the compressed copy (or in `~/.confighub/plugin-programs` if the plugin directory is read-only).
 
 ## What it reads
 
 - **The files the agent works on**, in the folder Claude Code is open in. When the agent reads or edits a configuration file, the plugin reads that file to see which values changed.
 - **Earlier Claude Code sessions in the same folder (off by default, opt-in only).** By default, the plugin **does not** read older `~/.claude/projects` transcripts — it only records config changes starting from sessions where the plugin is installed.
-  - Set `CUB_MINI_EARLIER_SESSIONS=lazy` if you want to backfill the last 30 days on demand only when running `/confighub:why` or `cub agent changes`.
+  - Set `CUB_MINI_EARLIER_SESSIONS=lazy` if you want to backfill the last 30 days on demand only when running `/cub:why` or `cub agent changes`.
   - Set `CUB_MINI_EARLIER_SESSIONS=1` to scan once at first `SessionStart`.
 - **The current session's transcript**, at the end of each turn, to count the tokens and note the model used.
 - **Claude Code's `settings.json`**, when a person runs `cub agent permissions`. That command reads earlier transcripts only after the person agrees.
@@ -42,7 +42,7 @@ The plugin has three parts:
 - **Nothing in your repository by default.** It writes there only when you turn on or invoke one of these:
   - keeping the record in the repository (`CUB_MINI_RECORD_IN_REPO=1`);
   - `cub agent permissions --apply --yes`, which writes `.claude/settings.local.json` and keeps a backup;
-  - `/confighub:staging` or `cub local start`, which writes `.claude/settings.local.json` (auto-excluded via `.git/info/exclude`).
+  - `/cub:staging` or `cub local start`, which writes `.claude/settings.local.json` (auto-excluded via `.git/info/exclude`).
 
 ## What it sends, and to where
 
@@ -56,8 +56,8 @@ In an ordinary session, it sends nothing. The record stays on the computer. It s
 
 **When the person types a command:**
 
-- `/confighub:staging` and `cub local start` install and start the Local Hub via official **`confighub/cub-server`** (`cub plugin install server && cub server local up` — Apple Silicon Macs only, OSS, loopback `127.0.0.1`, stored in `~/.confighub/local`, **~125 MB download; ~490 MB on disk after first start including download cache**; Linux and Intel Mac users use **Cloud Hub** via `cub auth login` or a local `kind` cluster). They also write `.claude/settings.local.json` in that folder (auto-excluded via `.git/info/exclude`) to bind the agent's staging-only key, enable **Claude Code's sandbox** with `autoAllowBashIfSandboxed: false` by default (keeping Bash confirmation prompts on; set `CUB_MINI_AUTO_ALLOW_BASH=1` to opt in to auto-allowing sandboxed Bash), and add deny rules blocking agent access to `~/.confighub/keys`. For an app on Vercel, Fly.io, Heroku or Unikraft, they read the app's settings with that service's own command-line tool.
-- `/confighub:to-hub --yes` sends the record to the hub `cub` is signed in to.
+- `/cub:staging` and `cub local start` install and start the Local Hub via official **`confighub/cub-server`** (`cub plugin install server && cub server local up` — Apple Silicon Macs only, OSS, loopback `127.0.0.1`, stored in `~/.confighub/local`, **~125 MB download; ~490 MB on disk after first start including download cache**; Linux and Intel Mac users use **Cloud Hub** via `cub auth login` or a local `kind` cluster). They also write `.claude/settings.local.json` in that folder (auto-excluded via `.git/info/exclude`) to bind the agent's staging-only key, enable **Claude Code's sandbox** with `autoAllowBashIfSandboxed: false` by default (keeping Bash confirmation prompts on; set `CUB_MINI_AUTO_ALLOW_BASH=1` to opt in to auto-allowing sandboxed Bash), and add deny rules blocking agent access to `~/.confighub/keys`. For an app on Vercel, Fly.io, Heroku or Unikraft, they read the app's settings with that service's own command-line tool.
+- `/cub:to-hub --yes` sends the record to the hub `cub` is signed in to.
 
 **Only when you turn it on:**
 
@@ -86,7 +86,7 @@ Instructions in `CLAUDE.md` are advisory text: models can forget them after comp
 ## Programs it runs
 
 - `git`, for local commands only, such as finding the repository's top folder and its `origin`.
-- `kubectl kustomize` or `kustomize build`, for `/confighub:inventory`, to compare environments.
+- `kubectl kustomize` or `kustomize build`, for `/cub:inventory`, to compare environments.
 - `cub` and the official `confighub/cub-server` plugin, when a Local Hub is in use.
 - `gh`, only with `CUB_MINI_PULL_REQUEST=1`.
 
@@ -126,11 +126,11 @@ Every local hook (`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse
 |---|---|
 | `CUB_MINI_MODE=team` | Bundle: `EARLIER_SESSIONS=0`, `COUNT=0`, `HOLD_PRODUCTION=strict`, `AUTO_ALLOW_BASH=0` (explicit individual env vars override) |
 | `CUB_MINI_RECORD=0` | Turns off everything the hooks do |
-| `CUB_MINI_EARLIER_SESSIONS=1` / `lazy` | **Off by default (`0`).** Opt in with `lazy` (backfill last 30 days on demand when running `/confighub:why` or `cub agent changes`) or `1` (scan once at first `SessionStart`) |
+| `CUB_MINI_EARLIER_SESSIONS=1` / `lazy` | **Off by default (`0`).** Opt in with `lazy` (backfill last 30 days on demand when running `/cub:why` or `cub agent changes`) or `1` (scan once at first `SessionStart`) |
 | `CUB_MINI_HISTORY=0` | Turns off telling the agent what earlier sessions changed |
 | `CUB_MINI_STOP_BEFORE_UNDO=0` | Turns off the pre-write undo hold (default: refuses silent undos across same-turn retries until you confirm in your next message) |
 | `CUB_MINI_HOLD_PRODUCTION=strict` / `0` | `strict`: refuse direct production env commands on *every* attempt even after chat confirmation; `0`: turn the hold off (default: refuses across all same-turn retries until you confirm in your next message) |
-| `CUB_MINI_AUTO_ALLOW_BASH=1` | **Off by default (`false`).** Set to `1` only if you want `/confighub:staging` to write `autoAllowBashIfSandboxed: true` in `.claude/settings.local.json` |
+| `CUB_MINI_AUTO_ALLOW_BASH=1` | **Off by default (`false`).** Set to `1` only if you want `/cub:staging` to write `autoAllowBashIfSandboxed: true` in `.claude/settings.local.json` |
 | `CUB_MINI_USAGE=0` | Turns off adding token counts to a hub the agent changed |
 | `CUB_MINI_TELL=0` | Turns off reading back a change the agent proposed on a hub |
 | `CUB_MINI_TIPS=0` | Turns off the offer to install the local hub, and the lines about it |
@@ -154,26 +154,26 @@ Redaction is pattern-based (implemented in the Go client source for [`confighub/
 
 | Safeguard | Claude Code | Codex CLI |
 |---|---|---|
-| Record config edits + reasons | Yes (`Edit`, `Write`, `Bash`, MCP) | Yes (`apply_patch` recorded after edit, `Bash`, local MCP; macOS tested, Linux not yet tested) |
-| Hold direct prod secret/env CLI commands | Yes (all same-turn retries held until explicit confirmation in next message; every attempt refused with `CUB_MINI_MODE=team` or `CUB_MINI_HOLD_PRODUCTION=strict`) | Yes for `Bash` / local MCP commands (`CUB_MINI_MODE=team` expands in `bin/confighub`); `apply_patch` is recorded post-edit and not held before execution |
-| Emergency stop (`~/.confighub/halt`) | Yes (wildcard `*` `PreToolUse` refuses every tool call) | Enforced on hooked tools (`^(Bash|apply_patch|mcp__.*)$`) via `codex-hooks.json` |
+| Record config edits + reasons | Yes (`Edit`, `Write`, `Bash`, MCP) | Yes (`apply_patch`, `Bash`, local MCP; macOS tested, Linux not yet tested) |
+| Hold direct prod secret/env CLI commands & silent undos | Yes (all same-turn retries held until explicit confirmation in next message; every attempt refused with `CUB_MINI_MODE=team` or `CUB_MINI_HOLD_PRODUCTION=strict`) | Yes (`v0.99.65+`): `PreToolUse` refuses locked fields, reasoned `apply_patch` silent undos, and direct prod `Bash` / local MCP commands before execution (`deny`; no native interactive approval prompt) |
+| Emergency stop (`~/.confighub/halt`) | Yes (`cub agent halt` / `PreToolUse` refuses every tool call until `cub agent resume`) | Yes (`cub agent halt` / `PreToolUse` refuses hooked tools until `cub agent resume`) |
 | Full matrix | [Client capabilities](how-it-works.md#client-capabilities) | [Codex setup](codex.md) |
 
 ## Team rollout: pinning versions and enforcing off switches
 
-For a team or enterprise rollout in Claude Code, set `"CUB_MINI_MODE": "team"` (or any individual switches above) centrally via your organization's managed Claude Code `env` settings or shell profile, and pin a specific release tag (such as `v0.99.63`, or the rolling `stable` tag) of `confighub-mini-plugin` as your internal marketplace source.
+For a team or enterprise rollout in Claude Code, set `"CUB_MINI_MODE": "team"` (or any individual switches above) centrally via your organization's managed Claude Code `env` settings or shell profile, and pin a specific release tag (such as `v0.99.97`, or the rolling `v0` tag) of `confighub-mini-plugin` as your internal marketplace source.
 
 ## Complete uninstall (plugin + Local Hub + local records)
 
 To remove every ConfigHub component and local file from a workstation (export any hub apps you want to keep with `cub local copy APP --to-dir DIR` first):
 
 ```sh
-rm -f .claude/settings.local.json          # in any repo where /confighub:staging created it
+rm -f .claude/settings.local.json          # in any repo where /cub:staging created it
 cub local uninstall --delete-data          # if Local Hub (~/.confighub/local) was installed
-claude plugin uninstall confighub@confighub
+claude plugin uninstall cub@confighub
 claude plugin marketplace remove confighub
-# If using Codex CLI: "$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub" agent setup --remove
-# If using Google Antigravity: rm -f "$HOME/.gemini/config/plugins/confighub"
+# If using Codex CLI or Antigravity: cub agent setup --remove
+# If using Google Antigravity: cub agent setup --remove
 rm -rf ~/.confighub/agent-changes          # or rm -rf ~/.confighub to wipe keys & caches too
 ```
 

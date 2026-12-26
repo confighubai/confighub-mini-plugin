@@ -50,16 +50,15 @@ if [ -n "${SPACE}" ]; then
   export CONFIGHUB_SPACE="${SPACE}"
 fi
 
-# Prefer standalone `confighub` binary; fall back to `cub` with confighub-mini-plugin installed.
+# Prefer `cub` on PATH; fall back to standalone `confighub` binary.
 CLI=""
-if command -v confighub >/dev/null 2>&1; then
-  CLI="confighub"
-elif command -v cub >/dev/null 2>&1; then
+if command -v cub >/dev/null 2>&1; then
   CLI="cub"
+elif command -v confighub >/dev/null 2>&1; then
+  CLI="confighub"
 else
-  echo "confighub (or cub with confighub-mini-plugin) not found on PATH." >&2
-  echo "Install with: cub plugin install confighubai/confighub-mini-plugin" >&2
-  echo "Or via Homebrew: brew install confighub/tap/confighub-plugin" >&2
+  echo "cub not found on PATH." >&2
+  echo "Install with: curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh" >&2
   exit 1
 fi
 

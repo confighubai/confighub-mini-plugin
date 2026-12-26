@@ -15,7 +15,7 @@ You need: the MIT ConfigHub plugin (**Zero Hub `v0.99.63`**) and `git` — zero 
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Install once for Claude Code | `claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install confighub@confighub` (step 1) | "Install the ConfigHub plugin in Claude Code." |
+| Install once for Claude Code | `claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install cub@confighub` (step 1) | "Install the ConfigHub plugin in Claude Code." |
 | Install once for Google Antigravity | Drop or symlink `plugins/confighub` into `~/.gemini/config/plugins/confighub` (step 1) | "Install the ConfigHub native plugin into `~/.gemini/config/plugins/confighub` so Antigravity loads `hooks.json` automatically." |
 | Share memory across sibling worktrees | Worker A (Antigravity) edits `.env` in worktree 1; Worker B (Claude Code or Antigravity) tries to revert it in worktree 2 and is held with Worker A's exact reason (steps 2–3) | "Run a two-worktree swarm smoke test showing Worker B is blocked from silently undoing Worker A's `.env` edit." |
 | Halt every worker across all consoles | `cub agent halt` (or `touch ~/.confighub/halt`) denies the very next tool call in Claude Code, Codex, and Antigravity (step 4) | "Verify `cub agent halt` immediately blocks the next tool call across all hooked consoles." |
@@ -40,7 +40,7 @@ Without ConfigHub: parallel swarm workers in sibling git worktrees — especiall
    - **Claude Code:**
      ```sh
      claude plugin marketplace add confighubai/confighub-mini-plugin
-     claude plugin install confighub@confighub
+     claude plugin install cub@confighub
      ```
    - **Google Antigravity (`agy`):** place `plugins/confighub` at `~/.gemini/config/plugins/confighub` (Antigravity automatically discovers root `plugin.json`, `hooks.json`, and `skills/`):
      ```sh

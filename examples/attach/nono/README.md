@@ -17,6 +17,7 @@ cub agent claude --in nono
 cub agent sandbox nono -- echo "sandbox booted in safe test mode"
 
 # Or via the standalone wrapper script
+cd examples/attach/nono
 cp .env.example .env
 ./run-safe.sh -- echo "sandbox booted in safe test mode"
 ```

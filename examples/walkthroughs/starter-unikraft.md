@@ -25,7 +25,7 @@ You need: Claude Code with the [ConfigHub plugin](../../README.md#install), the 
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Connect your service | `/confighub:staging --unikraft SERVICE` in the app's folder, in Claude Code | You type it yourself: naming the service is your step. |
+| Connect your service | `/cub:staging --unikraft SERVICE` in the app's folder, in Claude Code | You type it yourself: naming the service is your step. |
 | Change a setting | `cub repo set APP KEY=VALUE --variant live --change-desc "Why"` | "Turn on the incident banner in production. I'll approve it." |
 | Approve it | `cub variant approve --change-order APP`; the first time, it also asks once whether production goes to the service | You approve it yourself. |
 | Undo | `cub repo rollback APP --reason "Why"`, then `cub variant approve --change-order APP` | "Propose turning the banner off again. I'll approve it." |
@@ -34,7 +34,7 @@ The first step downloads the local hub if it is not there, and reads only. Crede
 
 Without ConfigHub: your agent starts a new instance with `unikraft instances run -e ...` itself, production included, and the next session has no record of why.
 
-`cub` is ConfigHub's command-line tool. `/confighub:staging` downloads it with the hub, and the commands it prints give the full path to `cub`, so you can paste them as they are.
+`cub` is ConfigHub's command-line tool. `/cub:staging` downloads it with the hub, and the commands it prints give the full path to `cub`, so you can paste them as they are.
 
 ## Deeper dive
 
@@ -47,7 +47,7 @@ The rest of this page is the full version: what the first step reads and leaves 
 
 ### Your own service
 
-- `/confighub:staging --unikraft SERVICE` asks the `unikraft` command for the service, which must be listed under that name with one or more running (or standby, when there are several) instances that agree on their settings. Name it as `METRO/SERVICE` when two metros have a service of that name. Production starts from the environment the instances run with. If they run with no environment of their own, production starts from the `Kraftfile`'s `env:`, which `unikraft build` puts in the image. Staging starts with the same settings. The step writes nothing to Unikraft and no settings file. A folder with a `Kraftfile` and no service named is told the command to type.
+- `/cub:staging --unikraft SERVICE` asks the `unikraft` command for the service, which must be listed under that name with one or more running (or standby, when there are several) instances that agree on their settings. Name it as `METRO/SERVICE` when two metros have a service of that name. Production starts from the environment the instances run with. If they run with no environment of their own, production starts from the `Kraftfile`'s `env:`, which `unikraft build` puts in the image. Staging starts with the same settings. The step writes nothing to Unikraft and no settings file. A folder with a `Kraftfile` and no service named is told the command to type.
 - Each approval starts new instances matching the service's instance count (using `--replicas N-1` when there are several), of the same digest-pinned image the running instances use, with the approved settings and the rest of what the old instances ran with, and rolls the service over to them. A service whose instances disagree on their image or on non-managed settings is refused before anything starts. When every instance already holds what was approved, nothing starts. `cub repo deliver APP --compare` names any setting that differs (and which instance, when there are several), without its value.
 - Unikraft keeps an instance's settings with the instance, credentials included. Approving hands each credential the old instances run with to the new ones as it is. It goes from what Unikraft reports to the `unikraft` command's own environment, so it never appears in a command line, in what is printed, or in the hub. Every new instance is checked to hold it. A credential whose name the `unikraft` command reads for itself, such as `HTTPS_PROXY`, cannot be handed over that way: approving stops before starting anything and says to rename it.
 - Staging changes stay in the hub. To see them running, ask your agent to run the app with staging's settings.
@@ -88,7 +88,7 @@ curl -fsS "$(jq -r .endpoint app/.confighub-unikraft.json)"
 
 ## Agent
 
-For the person's own service, the person types `/confighub:staging --unikraft SERVICE` and approves; do neither for them. Propose production changes with `cub repo set APP KEY=VALUE --variant live --change-desc WHY` and give the person the approve line. Credentials in the instance carry over to each new instance by themselves; never read, copy or set them. If approving stops on a credential whose name the `unikraft` command reads for itself, such as `HTTPS_PROXY`, tell the person which setting to rename.
+For the person's own service, the person types `/cub:staging --unikraft SERVICE` and approves; do neither for them. Propose production changes with `cub repo set APP KEY=VALUE --variant live --change-desc WHY` and give the person the approve line. Credentials in the instance carry over to each new instance by themselves; never read, copy or set them. If approving stops on a credential whose name the `unikraft` command reads for itself, such as `HTTPS_PROXY`, tell the person which setting to rename.
 
 For the banner demo, keep the provider sign-in with the person or delivery service. Give the owner the order and wait for their approval. Before and after delivery, read the endpoint and report the banner, revision and pinned image.
 

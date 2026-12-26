@@ -63,6 +63,7 @@ resource "coder_agent" "main" {
   )
 
   startup_script = <<-EOT
+    #!/usr/bin/env bash
     set -euo pipefail
 
     # 0. Ensure curl and ca-certificates exist on minimal base images (such as stock ubuntu:24.04).
@@ -119,7 +120,7 @@ resource "docker_volume" "home_volume" {
 
 resource "docker_container" "workspace" {
   count = data.coder_workspace.me.start_count
-  image = "ubuntu:24.04"
+  image = "codercom/enterprise-base:ubuntu"
   name  = "coder-${data.coder_workspace_owner.me.name}-${lower(data.coder_workspace.me.name)}"
   entrypoint = [
     "sh",
@@ -127,6 +128,10 @@ resource "docker_container" "workspace" {
     replace(coder_agent.main.init_script, "/localhost|127\\.0\\.0\\.1/", "host.docker.internal"),
   ]
   env = ["CODER_AGENT_TOKEN=${coder_agent.main.token}"]
+  host {
+    host = "host.docker.internal"
+    ip   = "host-gateway"
+  }
   volumes {
     container_path = "/home/coder"
     volume_name    = docker_volume.home_volume.name

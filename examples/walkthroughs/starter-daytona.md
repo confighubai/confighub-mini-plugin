@@ -35,7 +35,7 @@ The first step downloads the local hub if it is not there. The sandbox gets stag
 
 Without ConfigHub: your agent edits the `.env` in the sandbox or passes `-e` to `daytona create`, production's values included, and the reasons go when the sandbox goes.
 
-`cub` is ConfigHub's command-line tool. `/confighub:staging` downloads it with the hub, and the commands it prints give the full path to `cub`, so you can paste them as they are.
+`cub` is ConfigHub's command-line tool. `/cub:staging` downloads it with the hub, and the commands it prints give the full path to `cub`, so you can paste them as they are.
 
 ## Deeper dive
 
@@ -130,7 +130,7 @@ For cleanup, remove only the app named by `TEAM_APP` from the shared hub, then i
 
 For an unattached local app, use the app plugin you already have. In Claude Code run `"$CONFIGHUB_PLUGIN_PROGRAM" mini get` and use the local launcher it prints. Plain `cub` on the shell path may have no `mini` command. Its hosted context can be expired and the local setup will still work. For an attached app, use its existing connection.
 
-If the person wants their app running in a sandbox, ask which sandbox if none is named, then run `cub env preview --staging --daytona SANDBOX` in the app's folder, after `/confighub:staging` has connected it. If the sandbox has no copy of the app, say so and let the person put it there. Read what it serves through `daytona preview-url SANDBOX --port PORT`. Change staging with `cub repo set APP KEY=VALUE --variant staging --change-desc WHY` and run it again; propose production changes with `--variant live` and give the person the approve line. The 120-to-240 exercise below is a separate job.
+If the person wants their app running in a sandbox, ask which sandbox if none is named, then run `cub env preview --staging --daytona SANDBOX` in the app's folder, after `/cub:staging` has connected it. If the sandbox has no copy of the app, say so and let the person put it there. Read what it serves through `daytona preview-url SANDBOX --port PORT`. Change staging with `cub repo set APP KEY=VALUE --variant staging --change-desc WHY` and run it again; propose production changes with `--variant live` and give the person the approve line. The 120-to-240 exercise below is a separate job.
 
 Ask: “Try a batch size of 240 because the queue spiked. Leave production at 120 and bring me back a proposal I can review.” Use only the supplied proposer context. Report what changed in staging, what live still holds, the reason, and where the owner can review it.
 

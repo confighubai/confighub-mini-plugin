@@ -498,7 +498,7 @@ func TestStandaloneCubNote(t *testing.T) {
 	}
 
 	// Standalone confighub with no cub on PATH gets the 1-line orientation note.
-	if got := standaloneCubNote("/opt/homebrew/bin/confighub", "/nonexistent-dir"); !strings.Contains(got, `run "cub agent setup"`) {
+	if got := standaloneCubNote("/opt/homebrew/bin/confighub", "/nonexistent-dir"); !strings.Contains(got, `run "confighub agent setup"`) {
 		t.Errorf("expected standalone note when cub missing from PATH, got %q", got)
 	}
 	// When cub IS on PATH, no extra note is added.

@@ -337,13 +337,13 @@ func runMCPRepoFitCheck(dir string) (map[string]any, error) {
 		agentOpp = "Stop coding agents from silently reverting values.yaml/manifests across sessions and export redacted PR notes."
 		quickest = "Enable local Zero Hub config recall and export a redacted PR note (cub agent changes --export-md diff.md)."
 	case has["vercel.json"] || has["fly.toml"] || has["procfile"]:
-		appOpp = "Separate staging and live settings and compare rule changes in named previews (cub env preview / cub env try)."
-		accessOpp = "Share working test-mode staging access via capped in-memory proxies (cub env share --mode test --proxy) without pasting .env in Slack."
-		agentOpp = "Hold silent config undos and direct production host commands pre-write across Claude Code and Codex CLI."
+		appOpp = "Separate staging and live settings and compare rule changes in named previews (cub agent preview --try)."
+		accessOpp = "Share working test-mode staging access via capped in-memory proxies (cub agent share --mode test --proxy --approve-wait) without pasting .env in Slack."
+		agentOpp = "Hold silent config undos and direct production host commands pre-write across Claude Code, Codex CLI, and Antigravity."
 		quickest = "Enable local Zero Hub hooks to record and protect your app config file changes before adding a Hub."
 	case len(configFiles) > 0:
 		appOpp = "Track runtime settings in " + configFiles[0] + " and compare changes in isolated previews without breaking the working copy."
-		accessOpp = "Keep test keys out of Slack and disk with revocable test-mode proxies (cub env share --mode test --proxy)."
+		accessOpp = "Keep test keys out of Slack and disk with revocable test-mode proxies (cub agent share --mode test --proxy --approve-wait)."
 		agentOpp = "Remember why each setting changed across fresh chats and share zero-install PR review notes."
 		quickest = "Enable local Zero Hub hooks to record and protect changes to " + configFiles[0] + "."
 	default:
@@ -364,9 +364,9 @@ func runMCPRepoFitCheck(dir string) (map[string]any, error) {
 		"agent_opportunity":  agentOpp,
 		"quickest_win":       quickest,
 		"hooks_only_uninstall": map[string]string{
-			"claude_code":        "claude plugin uninstall confighub@confighub",
-			"codex_cli":          "confighub agent setup --remove",
-			"google_antigravity": "rm -f ~/.gemini/config/plugins/confighub",
+			"claude_code":        "claude plugin uninstall cub@confighub (or cub agent setup --remove)",
+			"codex_cli":          "cub agent setup --remove",
+			"google_antigravity": "cub agent setup --remove",
 		},
 	}, nil
 }

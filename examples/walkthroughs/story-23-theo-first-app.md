@@ -16,7 +16,7 @@ You need: Claude Code, Git, and the Claude plugin. No hub and no account.
 | | By hand | Ask your agent |
 |---|---|---|
 | Ask for the app | Type the request in Claude Code (step 2) | "Build me a booking page for my yoga studio, with a limit of 20 bookings a day: the room fits 20 mats." |
-| Ask why a value is set | `/confighub:why` followed by the setting's name | Your agent can run the same command. |
+| Ask why a value is set | `/cub:why` followed by the setting's name | Your agent can run the same command. |
 | See what agents changed | `cub agent changes --dir .` | Your agent can run the same command. |
 
 Each setting keeps the request that set it, and the record names the repository the app started from.
@@ -49,7 +49,7 @@ Claude Code, Git, and the Claude plugin.
    ```
    ```sh
    claude plugin marketplace add confighubai/confighub-mini-plugin
-   claude plugin install confighub@confighub
+   claude plugin install cub@confighub
    ```
 
 2. Start Claude Code in `~/walkthrough/yoga` and ask for the app, with the reason for its one limit:
@@ -58,9 +58,9 @@ Claude Code, Git, and the Claude plugin.
 
 3. The agent writes the app and its settings file. At the end of its turn, one line says that the Claude plugin kept a record of the settings it changed, and why.
 
-4. Ask, in the same session or a later one, where a value came from: `/confighub:why` followed by the setting's name, such as the bookings limit the agent wrote. It shows each change to that value with the request behind it, quoted.
+4. Ask, in the same session or a later one, where a value came from: `/cub:why` followed by the setting's name, such as the bookings limit the agent wrote. It shows each change to that value with the request behind it, quoted.
 
-5. Ask what agents changed here, and where the app started: `/confighub:changes`, or `cub agent changes --dir .` in a terminal. It names the repository and commit the folder started from, as first seen, then each setting with the request behind it. Shortened, from a real session:
+5. Ask what agents changed here, and where the app started: `/cub:changes`, or `cub agent changes --dir .` in a terminal. It names the repository and commit the folder started from, as first seen, then each setting with the request behind it. Shortened, from a real session:
    ```text
    Starting point: github.com/example/yoga-bookings at 0dff5f1f… (first observed …)
    Asked: Build me a booking page for my yoga studio, with a limit of 20 bookings a day: the room fits 20 mats.
@@ -72,7 +72,7 @@ Claude Code, Git, and the Claude plugin.
 
 ### Undo it
 
-Delete `~/walkthrough/yoga`. The Claude plugin's record is kept in `~/.confighub/agent-changes` and removed after 30 days without use; `claude plugin uninstall confighub@confighub` removes the Claude plugin.
+Delete `~/walkthrough/yoga`. The Claude plugin's record is kept in `~/.confighub/agent-changes` and removed after 30 days without use; `claude plugin uninstall cub@confighub` removes the Claude plugin.
 
 ### What you have now
 

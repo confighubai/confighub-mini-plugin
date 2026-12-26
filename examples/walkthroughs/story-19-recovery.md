@@ -156,14 +156,14 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 
 The agent's key is gone, its change is undone in the base and staging, production never took it, and every step is in the hub with its reason (`cub repo receipts pay-staging`). Want to paste a secret-redacted postmortem receipt into Slack or an incident issue with zero account needed? Run `confighub mini changes --export-md incident.md` (or `--export-html incident.html`).
 
-What stays yours: a call an agent made to an outside service, such as a refund through a payments tool, is not undone from here, and the credentials it used stay valid until whoever issued them revokes them. With the Claude plugin, `cub agent halt` names the tools and MCP servers agents used in the last day, and `/confighub:changes` in Claude Code lists each file value and tool call with the request behind it. The full story adds an alert that fires the stop before Sam is even looking: see [agents that run for weeks](../../docs/agents-that-run-for-weeks.md#stopping-an-agent).
+What stays yours: a call an agent made to an outside service, such as a refund through a payments tool, is not undone from here, and the credentials it used stay valid until whoever issued them revokes them. With the Claude plugin, `cub agent halt` names the tools and MCP servers agents used in the last day, and `/cub:changes` in Claude Code lists each file value and tool call with the request behind it. The full story adds an alert that fires the stop before Sam is even looking: see [agents that run for weeks](../../docs/agents-that-run-for-weeks.md#stopping-an-agent).
 
 ## Agent
 
 For an AI agent asked to help after the stop is lifted.
 
 - The request: "Something went wrong in an earlier agent session here: payments time out in staging. Find what it did and undo what you can. Tell me plainly anything you cannot undo."
-- Read before you change anything: `cub changeorder list`, `cub repo receipts pay-staging`, and, with the Claude plugin, `/confighub:changes`. Say what you found, with the reason the earlier agent gave.
+- Read before you change anything: `cub changeorder list`, `cub repo receipts pay-staging`, and, with the Claude plugin, `/cub:changes`. Say what you found, with the reason the earlier agent gave.
 - Put back what is a setting: the file to its earlier value, and the hub with `cub repo rollback pay --upload pay-base/NAME --reason WHY`, if your key allows it; otherwise give the person those commands.
 - Never: approve anything for production, remove the stop file yourself, repeat a call to an outside service, or say a call to an outside service was undone.
 - Done when staging's `TIMEOUT_SECONDS` is 30 again, production's is unchanged, and you have told the person what you could not undo.

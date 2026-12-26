@@ -30,7 +30,7 @@ Start with a signed record of one settings change in a disposable repo. The late
 
 ### What you need
 
-- **Steps 1–2 (Zero Hub, offline):** **ConfigHub Agentic Tools** (`brew install confighub/tap/confighub-plugin` or `claude plugin install confighub@confighub`), `git`, and optionally `cosign`.
+- **Steps 1–2 (Zero Hub, offline):** **ConfigHub Agentic Tools** (`brew install confighub/tap/confighub-plugin` or `claude plugin install cub@confighub`), `git`, and optionally `cosign`.
 - **Step 3 (Optional SPIFFE):** SPIRE 1.15.5+ with `spiffe-helper` writing PEM SVID files.
 - **Steps 4–5 (Hub + Flux):** ConfigHub Cloud Hub (`cub auth login`) and a Flux cluster using `starter-kustomize-flux.md`.
 

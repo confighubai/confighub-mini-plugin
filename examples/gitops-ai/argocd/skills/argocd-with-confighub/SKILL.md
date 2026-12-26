@@ -9,8 +9,8 @@ Use this skill when working in a Kubernetes GitOps repository deployed by Argo C
 
 ## 1. Check both sides before changing anything
 
-- **Repo intent (offline, no cluster needed):** Run `/confighub:inventory` or `confighub mini inventory .` to map every `Application`, `ApplicationSet`, Helm chart/values file, and Kustomize overlay.
-- **Change history:** Run `/confighub:why KEY` or `cub agent changes --why KEY` to see why a setting currently has its value before modifying it.
+- **Repo intent (offline, no cluster needed):** Run `/cub:inventory` or `confighub mini inventory .` to map every `Application`, `ApplicationSet`, Helm chart/values file, and Kustomize overlay.
+- **Change history:** Run `/cub:why KEY` or `cub agent changes --why KEY` to see why a setting currently has its value before modifying it.
 - **Cluster state (if connected):** Use the Argo CD MCP server (`argocd-mcp`) or `argocd app get APP` / `argocd app diff APP` to check live sync status and health. Never guess cluster health from Git alone.
 
 ## 2. Choose the right path for this repo

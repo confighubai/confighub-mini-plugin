@@ -52,20 +52,20 @@ const (
 // TopLevelHelp is the concise ~25-line Zero Hub / Local Hub / Cloud Hub
 // overview printed by `<bin> --help` (while `<bin> mini --help` prints the
 // full backwards-compatible reference).
-const TopLevelHelp = `cub: ConfigHub CLI — Zero Hub -> Local Hub -> Cloud Hub.
+const TopLevelHelp = `cub: ConfigHub CLI — Zero Hub -> Cloud Hub (or optional offline Local Hub).
 
 Agents Tier (Zero Hub · MIT · <7 MB · offline):
   cub agent   setup | story | card | starter | connect | lock | why | claude | codex | agy | share | join | push
   cub bundle  init | validate | build | inspect | podspec   (K8s 1.36+ Image Volumes preview)
 
 Graduate from Zero Hub to a Hub (auto-downloads full cub on first use):
-  cub agent push                 Interactive bridge: start Local Hub or sign in to Cloud Hub
-  cub agent push --local --yes   Start free Local Hub (cub server local up) and promote this Space
+  cub agent push                 Interactive bridge: sign in to Cloud Hub or start optional Local Hub
   cub agent push --cloud --yes   Sign in to Cloud Hub (cub auth login) and promote this Space
+  cub agent push --local --yes   Start optional offline Local Hub (Apple Silicon Mac) and promote this Space
 
-Hub & Fleet (Local Hub & Cloud Hub):
-  cub server local up | down | status | open     (Local Hub, Apple Silicon Mac)
-  cub auth login                                 (Cloud Hub)
+Hub & Fleet (Cloud Hub & Local Hub):
+  cub auth login                                 (Cloud Hub — teams, sandboxes, Linux & macOS)
+  cub server local up | down | status | open     (Optional offline Local Hub — Apple Silicon Mac)
   cub space | unit | variant | changeorder | release | audit | draft | helm | argo
   cub changeorder list  |  cub variant approve [--change-order BASE/ORDER | --tui | --gui | --web]
 
@@ -726,7 +726,7 @@ func standaloneCubNote(argv0, pathEnv string) string {
 	if hasCubOnPath(pathEnv) {
 		return ""
 	}
-	return "\nNote: \"cub\" is not on PATH yet — run \"cub agent setup\" (or add ~/.local/bin to PATH) to enable \"cub\" everywhere.\n"
+	return fmt.Sprintf("\nNote: \"cub\" is not on PATH yet — run \"%s agent setup\" (and add ~/.local/bin to PATH) to enable \"cub\" everywhere.\n", base)
 }
 
 func hasCubOnPath(pathEnv string) bool {
