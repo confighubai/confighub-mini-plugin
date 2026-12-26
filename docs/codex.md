@@ -2,7 +2,7 @@
 
 Codex runs hooks configured in `~/.codex/hooks.json` plus a `cub` skill in `~/.codex/skills/cub/SKILL.md`. One command installs the verified `<7 MB` MIT `cub` binary at `~/.local/bin/cub`, wires Codex hooks + `SKILL.md`, and runs a 2-second offline hold self-test.
 
-## Set it up (10 seconds)
+## Set it up
 
 1. **Install `cub` and wire Codex hooks:**
 
