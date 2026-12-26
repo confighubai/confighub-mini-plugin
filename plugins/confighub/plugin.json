@@ -3,7 +3,7 @@
   "author": {
     "name": "ConfigHub"
   },
-  "description": "Durable operational memory for Claude Code, Codex & Antigravity (.env, YAML, TOML, JSONC, Helm, Terraform, kubectl, vercel, fly, heroku). Remembers why every value changed across sessions (/cub:why, /cub:changes, /cub:story, lock, undo), adds isolated previews, human-approved prod gates, memory-only staging env sharing (cub agent share/join), safe sandboxes (cub agent sandbox), and K8s 1.36+ OCI Config Bundles (cub bundle). Run /cub:help anytime. Works offline — zero server or account required.",
+  "description": "Durable operational memory for Claude Code, Codex \u0026 Antigravity (.env, YAML, TOML, JSONC, Helm, Terraform, kubectl, vercel, fly, heroku). Remembers why every value changed across sessions (/cub:why, /cub:changes, /cub:story, lock, undo), adds isolated previews, human-approved prod gates, memory-only staging env sharing (cub agent share/join), safe sandboxes (cub agent sandbox), and K8s 1.36+ OCI Config Bundles (cub bundle). Run /cub:help anytime. Works offline — zero server or account required.",
   "extensions": {
     "com.openai": {
       "hooks": "./hooks/codex-hooks.json"
@@ -11,5 +11,5 @@
   },
   "license": "MIT",
   "name": "cub",
-  "version": "0.99.98"
+  "version": "0.99.99"
 }

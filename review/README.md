@@ -24,7 +24,7 @@ You need no hub (ConfigHub server), no account, and nothing installed in the clu
          - uses: confighubai/confighub-mini-plugin/review@v0
    ```
 
-   `@v0` follows every 0.x release. To stay on one release, pin a tag such as `@v0.99.98`. See [Developer intro](https://confighub.github.io/helm-expt/ai-agents/brief/intro.html) and [Security model](https://confighub.github.io/helm-expt/ai-agents/brief/trust.html).
+   `@v0` follows every 0.x release. To stay on one release, pin a tag such as `@v0.99.99`. See [Developer intro](https://confighub.github.io/helm-expt/ai-agents/brief/intro.html) and [Security model](https://confighub.github.io/helm-expt/ai-agents/brief/trust.html).
 
 2. For the "why" of each value, have agents that use the [ConfigHub plugin](../README.md) keep their records in the repository (`CUB_MINI_RECORD_IN_REPO=1`), or export a redacted PR card via `cub agent changes --export-md diff.md`. If your repo includes a `confighub.starter.yaml` (created with `cub agent starter --save`), the PR comment automatically reminds contributors they can restore non-secret defaults & locks offline via `cub agent starter apply`. Without local records, the review still lists each value changed.
 

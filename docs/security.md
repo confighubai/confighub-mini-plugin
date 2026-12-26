@@ -161,7 +161,7 @@ Redaction is pattern-based (implemented in the Go client source for [`confighub/
 
 ## Team rollout: pinning versions and enforcing off switches
 
-For a team or enterprise rollout in Claude Code, set `"CUB_MINI_MODE": "team"` (or any individual switches above) centrally via your organization's managed Claude Code `env` settings or shell profile, and pin a specific release tag (such as `v0.99.98`, or the rolling `v0` tag) of `confighub-mini-plugin` as your internal marketplace source.
+For a team or enterprise rollout in Claude Code, set `"CUB_MINI_MODE": "team"` (or any individual switches above) centrally via your organization's managed Claude Code `env` settings or shell profile, and pin a specific release tag (such as `v0.99.99`, or the rolling `v0` tag) of `confighub-mini-plugin` as your internal marketplace source.
 
 ## Complete uninstall (plugin + Local Hub + local records)
 
