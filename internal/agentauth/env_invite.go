@@ -333,9 +333,6 @@ func (h *Handler) handleGetEnvInvitePage(w http.ResponseWriter, r *http.Request,
 	base := h.baseURL
 	h.mu.RUnlock()
 
-	if status == "expired" || status == "revoked" {
-		w.WriteHeader(http.StatusGone)
-	}
 	esc := html.EscapeString
 	ogTitle := fmt.Sprintf("Run %s (%s) without pasting .env — ConfigHub", appName, variant)
 	ogDesc := fmt.Sprintf("%d non-secret staging setting(s) + %d sealed/brokered test key(s) in memory · live prod keys blocked · expires %s", nSettings, nSecrets, expiresHuman)
@@ -350,6 +347,9 @@ func (h *Handler) handleGetEnvInvitePage(w http.ResponseWriter, r *http.Request,
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 	w.Header().Set("X-Frame-Options", "DENY")
+	if status == "expired" || status == "revoked" {
+		w.WriteHeader(http.StatusGone)
+	}
 	fmt.Fprintf(w, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ConfigHub Env Invite · %s</title>
 <meta property="og:type" content="website"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="%s"><meta name="twitter:description" content="%s">
 <style>body{font:15px/1.55 -apple-system,BlinkMacSystemFont,"DM Sans",sans-serif;background:#ffffff;color:#171614;margin:0;padding:36px 20px}main{max-width:700px;margin:0 auto}.kicker{display:inline-flex;align-items:center;gap:8px;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#171614;margin:0 0 14px}.kicker:before{content:"";width:9px;height:9px;background:#b83b04;display:inline-block}h1{font:600 32px/1.12 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.03em;margin:0 0 12px}.lead{font-size:16px;color:#44403c;margin:0 0 22px}.band{background:#f5f4ef;border:1px solid #e4e1d8;border-left:3px solid #b83b04;padding:12px 16px;font:12px/1.6 ui-monospace,Menlo,monospace;color:#292524;margin:0 0 22px}h2{font:600 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#57534e;margin:20px 0 8px}.box{position:relative}code,pre{font-family:ui-monospace,Menlo,monospace}pre{background:#171614;color:#faf8f5;padding:14px 72px 14px 16px;font-size:13px;line-height:1.55;overflow-x:auto;margin:0;border-radius:4px}.copy{position:absolute;top:10px;right:10px;background:#292524;color:#faf8f5;border:1px solid #44403c;border-radius:3px;padding:4px 10px;font:11px/1.2 ui-monospace,Menlo,monospace;cursor:pointer}.copy:hover{background:#44403c}.trust{background:#faf9f6;border:1px solid #e7e5e4;border-radius:4px;padding:14px 16px;margin:22px 0;font-size:13px;color:#44403c}.trust strong{color:#171614}p.foot{margin-top:26px;padding-top:14px;border-top:1px solid #e5e2dc;font:12px/1.5 ui-monospace,Menlo,monospace;color:#57534e}a{color:#b83b04}</style></head>
@@ -360,8 +360,8 @@ func (h *Handler) handleGetEnvInvitePage(w http.ResponseWriter, r *http.Request,
 <div class="box"><button class="copy" onclick="cp(this)">Copy</button><pre><code>%s</code></pre></div>
 <h2>First time? Install &lt;7 MB MIT cub (--no-setup, zero IDE edits) + join</h2>
 <div class="box"><button class="copy" onclick="cp(this)">Copy</button><pre><code>%s</code></pre></div>
-<div class="trust"><strong>What this stateless relay sees / cannot see:</strong> Sealed test keys are end-to-end encrypted (X25519 + AES-256-GCM) between your terminal and the owner's terminal after both sides verify the 16-char key fingerprint. Brokered <code>--proxy</code> tokens are request-capped and never expose raw upstream keys. Zero disk persistence — self-hostable MIT relay (<a href="https://github.com/confighubai/confighub-mini-plugin/tree/main/cmd/agentauth-server">source</a> · <a href="https://confighub.github.io/helm-expt/ai-agents/brief/trust.html">security model</a>).</div>
-<p class="foot">Share your own branch without pasting <code>.env</code> in Slack: <code>cub agent share</code> · <a href="https://confighub.github.io/helm-expt/ai-agents/brief/intro.html">Developer intro</a></p>
+<div class="trust"><strong>What this stateless relay sees / cannot see:</strong> The relay sees non-secret staging keys (in RAM for the TTL) and, when <code>--proxy</code> is used, forwards capped test API requests in RAM without sending your upstream key to the recipient. Sealed test keys are end-to-end encrypted (X25519 + AES-256-GCM) so the relay never sees plaintext after both sides verify the 16-char key fingerprint. Zero disk persistence — self-hostable MIT relay (<a href="https://github.com/confighubai/confighub-mini-plugin/tree/main/cmd/agentauth-server">source</a> · <a href="https://confighub.github.io/helm-expt/ai-agents/brief/trust.html">security model</a>).</div>
+<p class="foot">Share your own branch without pasting <code>.env</code> in Slack: <code>cub agent share --approve-wait</code> · <a href="https://confighub.github.io/helm-expt/ai-agents/brief/intro.html">Developer intro</a></p>
 <script>function cp(b){var t=b.nextElementSibling.innerText;navigator.clipboard&&navigator.clipboard.writeText(t).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1400)})}</script>
 </main></body></html>`,
 		esc(appName), esc(ogTitle), esc(ogDesc), esc(ogTitle), esc(ogDesc),
@@ -375,7 +375,7 @@ func sanitizeInviteLabel(raw string) string {
 		return ""
 	}
 	for _, r := range raw {
-		ok := (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_' || r == '.' || r == '@'
+		ok := (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_' || r == '.' || r == '@' || r == '+'
 		if !ok {
 			return ""
 		}

@@ -132,21 +132,16 @@ GitOps & live delivery (Zero / Local / Cloud Hub):
   cub agent deliver APP [flags]    Deliver approved production config 1:1 to Vercel, Fly, Heroku, Unikraft (--compare)
   cub agent rollback APP [flags]   Roll back an approved production change with a recorded --reason
 
-Safety, keys & setup:
+Safety, setup & Hub keys:
   cub agent halt [--agent NAME]    Stop all active agent sessions at their next tool call (cub agent resume clears)
   cub agent resume                 Clear the local halt marker so agent sessions can run again
+  cub agent setup [--remove]       Wire or cleanly remove hooks + skills across Claude, Codex, and Antigravity
+  cub agent status [flags]         Inspect active agent ID, session marker, profile, and ledger (--json)
   cub agent permissions [flags]    Audit and narrow wide Claude Code permission allowlists
   cub agent checks [LEVEL]         Watch/throttle mutating MCP tool calls (off|log|warn|repeats|ask)
   cub agent mcp                    Start zero-server read-only local stdio MCP server (Cursor/Windsurf)
-  cub agent setup [--remove]       Wire or cleanly remove hooks + skills across Claude, Codex, and Antigravity
-  cub agent status [flags]         Inspect active agent ID, session marker, profile, and ledger (--json)
   cub agent require-approval ...   Gate a variant on human approval and mint a scoped --agent proposer key
-  cub agent reach NAME             Show every right an agent key holds in the hub
-  cub agent revoke NAME            Revoke an agent key and active sessions immediately
-  cub agent auth [flags]           Zero-install Ed25519 agent identity bootstrap
-  cub agent run claude|codex|agy   Explicit form of cub agent claude|codex|agy
-  cub agent ask ...                Record a cross-agent change request
-  cub agent hook                   Claude Code / Codex / Antigravity hook entrypoint
+  cub agent reach|revoke NAME      Inspect or immediately revoke a scoped Hub agent key (auth bootstraps Ed25519)
 `,
 	"repo": `cub repo: inspect, adopt, review, deliver, and promote repository config (Zero -> Local/Cloud).
 
