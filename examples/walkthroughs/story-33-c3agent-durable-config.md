@@ -130,7 +130,7 @@ When operating inside a `c3agent` workstream with ConfigHub enabled:
 ## Testing
 
 <!-- agent-task: c3agent-durable-config -->
-> Set up a zero-Dockerfile-change test workspace in ~/c3agent-demo/workstream with .claude/settings.json (CUB_MINI_MODE=team), a sample .env, and an optional SHA-256-verified v0.99.63 Dockerfile.snippet.
+> Set up a zero-Dockerfile-change test workspace in ~/c3agent-demo/workstream with .claude/settings.json (CUB_MINI_MODE=team), a sample .env, and an optional SHA-256-verified v0.99.96 Dockerfile.snippet.
 <!-- agent-check c3agent-durable-config: test -f ~/c3agent-demo/workstream/.claude/settings.json && test -f ~/c3agent-demo/workstream/.env && grep -q "sha256sum -c" ~/c3agent-demo/Dockerfile.snippet -->
 <!-- next-step boundary=same-tier: wire Google AX sandboxes with Zero Hub + Gateway fencing | Your c3agent workstreams can now test Zero-Hub config memory and undo guards on the existing image. Want to see the same pattern in Google AX sandboxes in Story 34? -->
 

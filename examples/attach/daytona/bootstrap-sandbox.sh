@@ -78,7 +78,12 @@ cub agent setup --client all --no-test
 cub agent test
 
 if [ -n "${SPACE}" ]; then
-  echo "ConfigHub ready · space=${SPACE} · export CONFIGHUB_SPACE=${SPACE} · run 'claude', 'codex', or 'cub agent claude --space ${SPACE}'"
+  export CONFIGHUB_SPACE="${SPACE}"
+  for rc in "${HOME}/.profile" "${HOME}/.bashrc"; do
+    touch "$rc"
+    grep -q "^export CONFIGHUB_SPACE=" "$rc" || echo "export CONFIGHUB_SPACE=${SPACE}" >> "$rc"
+  done
+  echo "ConfigHub ready · space=${SPACE} (persisted in ~/.profile & ~/.bashrc) · run 'claude', 'codex', or 'cub agent claude --space ${SPACE}'"
 else
   echo "ConfigHub ready · mode=zero-hub · run 'claude', 'codex', or 'cub agent claude --space <SPACE>'"
 fi

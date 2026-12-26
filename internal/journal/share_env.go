@@ -64,7 +64,7 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 		a := args[i]
 		switch {
 		case a == "--help" || a == "-h":
-			fmt.Fprintln(w, "usage: confighub env share [APP] [--dir DIR] [--for RECIPIENT] [--variant staging] [--mode test] [--ttl SECONDS] [--include-test-key KEY]... [--proxy SERVICE=KEY_ENV[:BASE_URL_ENV:UPSTREAM_URL]]... [--max-requests N] [--server URL] [--approve-wait] [--yes] [--timeout SECONDS] [--no-footer]")
+			fmt.Fprintln(w, "usage: cub agent share [APP] [--dir DIR] [--for RECIPIENT] [--variant staging] [--mode test] [--ttl SECONDS] [--include-test-key KEY]... [--proxy SERVICE=KEY_ENV[:BASE_URL_ENV:UPSTREAM_URL]]... [--max-requests N] [--server URL] [--approve-wait] [--yes] [--timeout SECONDS] [--no-footer]")
 			return nil
 		case a == "--for" && i+1 < len(args):
 			i++
@@ -108,7 +108,7 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 		case !strings.HasPrefix(a, "-") && appName == "":
 			appName = a
 		default:
-			return fmt.Errorf("unknown flag %q; see confighub env share --help", a)
+			return fmt.Errorf("unknown flag %q; see cub agent share --help", a)
 		}
 	}
 	if mode != "test" {
@@ -388,6 +388,11 @@ func EnvJoin(args []string, w io.Writer) error {
 		if serverURL == "" {
 			serverURL = u.Scheme + "://" + u.Host
 		}
+		if asLabel == "" {
+			if qFor := strings.TrimSpace(u.Query().Get("for")); qFor != "" {
+				asLabel = qFor
+			}
+		}
 		code = strings.TrimPrefix(strings.Trim(u.Path, "/"), "env/")
 	}
 	if serverURL == "" {
@@ -471,7 +476,7 @@ func EnvJoin(args []string, w io.Writer) error {
 		return nil
 	}
 
-	fmt.Fprintf(os.Stderr, "ConfigHub: injected %d staging var(s) + %d memory-only key(s)/proxy token(s) (0 .env written). Share yours: cub agent share\n",
+	fmt.Fprintf(os.Stderr, "ConfigHub: injected %d staging var(s) + %d memory-only key(s)/proxy token(s) (0 .env written). Share yours: cub agent share --approve-wait\n",
 		len(grant.NonSecretEnv), sealedCount)
 	cmd := exec.Command(cmdArgs[0], cmdArgs[1:]...)
 	env := os.Environ()
