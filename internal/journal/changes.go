@@ -126,7 +126,15 @@ func Changes(args []string, w io.Writer) error {
 	noFooter := flags.Bool("no-footer", false, "with --export-md or --export-html, omit the attribution footer")
 	uploadDiff := flags.String("upload-diff", "", "upload a secret-redacted diff card to a ConfigHub auth/diff server URL (docs/auth-contract.md)")
 	ttlSeconds := flags.Int("ttl", 86400, "with --upload-diff, link TTL in seconds (300 to 604800)")
-	if err := words.Parse(flags, args); err != nil {
+	// Allow bare `--export-md` (no path) to default cleanly to stdout ("-").
+	normalized := make([]string, 0, len(args)+1)
+	for i := 0; i < len(args); i++ {
+		normalized = append(normalized, args[i])
+		if args[i] == "--export-md" && (i+1 >= len(args) || (args[i+1] != "-" && strings.HasPrefix(args[i+1], "-"))) {
+			normalized = append(normalized, "-")
+		}
+	}
+	if err := words.Parse(flags, normalized); err != nil {
 		return err
 	}
 	restoreSpace, err := WithSpace(*space)
@@ -276,6 +284,17 @@ func Changes(args []string, w io.Writer) error {
 				}
 			}
 			list = keep
+		} else if !*all {
+			// Default exports to the latest session that changed or ran something
+			// instead of dumping 30 days of unrelated local history into a PR.
+			var latest []sessionRecord
+			for i := len(list) - 1; i >= 0; i-- {
+				if busy(list[i].entries) {
+					latest = list[i : i+1]
+					break
+				}
+			}
+			list = latest
 		}
 		return writeDiffExports(w, project, *why, list, *exportMD, *exportHTML, *uploadDiff, *ttlSeconds, *noFooter)
 	}
@@ -360,7 +379,7 @@ func Changes(args []string, w io.Writer) error {
 	}
 	if len(list) == 0 {
 		fmt.Fprintf(w, "No record of an agent changing configuration in %s.\n", project)
-		fmt.Fprintln(w, "The record is kept by the hook in Claude Code, or in Codex after cub mini codex-setup; see cub mini help.")
+		fmt.Fprintln(w, "Hooks wired via 'cub agent setup' record edits automatically across Claude Code, Codex CLI, and Antigravity (see 'cub agent --help').")
 		return nil
 	}
 	for i, s := range list {

@@ -20,15 +20,18 @@ REPO="confighubai/confighub-mini-plugin"
 BIN_DIR="${CONFIGHUB_BIN_DIR:-$HOME/.local/bin}"
 DO_SETUP=1
 FULL_CUB=0
+DRY_RUN=0
 
 for arg in "$@"; do
   case "$arg" in
     --no-setup) DO_SETUP=0 ;;
     --full)     FULL_CUB=1 ;;
+    --dry-run)  DRY_RUN=1 ;;
     -h|--help)
-      echo "Usage: install.sh [--no-setup] [--full]"
+      echo "Usage: install.sh [--no-setup] [--full] [--dry-run]"
       echo "  --no-setup  Install cub binary only (do not edit ~/.claude, ~/.codex, or ~/.gemini)"
       echo "  --full      Install full cub CLI upfront alongside the Zero Hub plugin"
+      echo "  --dry-run   Print every download and file change without modifying anything"
       exit 0
       ;;
   esac
@@ -47,6 +50,20 @@ case "$arch_name" in
 esac
 
 ORIG_PATH="$PATH"
+if [ "$DRY_RUN" -eq 1 ]; then
+  echo "[dry-run] OS/arch: ${os_name}/${arch_name}"
+  if [ "$FULL_CUB" -eq 1 ]; then
+    echo "[dry-run] Would download and install full cub CLI from https://hub.confighub.com/cub/install.sh into ~/.confighub/bin/cub"
+  fi
+  echo "[dry-run] Would download SHA-256-verified confighub-${os_name}-${arch_name}.gz (${VERSION}) to ${BIN_DIR}/confighub and symlink ${BIN_DIR}/cub"
+  if [ "$DO_SETUP" -eq 1 ]; then
+    echo "[dry-run] Would run 'cub agent setup' to wire hooks & skills in detected AI clients (pass --no-setup to skip)"
+  else
+    echo "[dry-run] Skipping AI client setup (--no-setup)"
+  fi
+  exit 0
+fi
+
 if [ "$FULL_CUB" -eq 1 ]; then
   echo "Installing full cub CLI..."
   curl -fsSL https://hub.confighub.com/cub/install.sh | sh
@@ -112,6 +129,8 @@ case ":$ORIG_PATH:" in
       echo ""
       echo "Add ${CUB_DIR} to your current shell PATH before running 'cub':"
       echo "  export PATH=\"${CUB_DIR}:\$PATH\""
+      echo "Persist across new terminals (macOS zsh / Linux bash):"
+      echo "  echo 'export PATH=\"${CUB_DIR}:\$PATH\"' >> \"\${ZDOTDIR:-\$HOME}/.zshrc\""
     fi
     ;;
 esac

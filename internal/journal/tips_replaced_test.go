@@ -99,23 +99,27 @@ func TestTipWhenAnEarlierValueIsReplaced(t *testing.T) {
 	}
 }
 
-// The review says what a hub would keep under its "this change undoes" list,
-// in a pull-request comment and in a terminal alike, and not with tips off.
+// The terminal review says what a hub would keep under its "this change undoes"
+// list (and not with tips off), while PR markdown comments stay clean and rely
+// on the single bottom attribution footer.
 func TestHubLineUnderTheReviewsUndos(t *testing.T) {
 	t.Setenv("CUB_MINI_TIPS", "")
 	t.Setenv(KeepEnv, "")
 	undos := []reviewUndo{{file: "k8s/api.yaml", path: "Deployment/api/spec.replicas", to: "2",
 		git: &earlier{commit: "accf5fd", author: "agent", date: "2026-10-26", reason: "Friday flash sale"}}}
-	for _, markdown := range []bool{true, false} {
-		var out bytes.Buffer
-		writeUndos(&out, undos, markdown)
-		if !strings.Contains(out.String(), "confighub mini keeps each one with its reason") {
-			t.Errorf("markdown=%v: no line under the undos:\n%s", markdown, out.String())
-		}
+	var termOut bytes.Buffer
+	writeUndos(&termOut, undos, false)
+	if !strings.Contains(termOut.String(), "confighub mini keeps each one with its reason") {
+		t.Errorf("markdown=false: no line under the undos:\n%s", termOut.String())
+	}
+	var mdOut bytes.Buffer
+	writeUndos(&mdOut, undos, true)
+	if strings.Contains(mdOut.String(), "confighub mini") {
+		t.Errorf("markdown=true should not inject legacy confighub mini nag into PR comments:\n%s", mdOut.String())
 	}
 	t.Setenv("CUB_MINI_TIPS", "0")
 	var out bytes.Buffer
-	writeUndos(&out, undos, true)
+	writeUndos(&out, undos, false)
 	if strings.Contains(out.String(), "confighub mini") {
 		t.Errorf("the line with CUB_MINI_TIPS=0:\n%s", out.String())
 	}

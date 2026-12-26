@@ -55,8 +55,12 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 	var proxySpecs []string
 	maxRequests := agentauth.DefaultProxyMaxRequests
 	approveWait := false
+	approveWaitSet := false
+	noWait := false
+	once := false
+	dryRun := false
 	autoApprove := false
-	waitTimeout := 120 * time.Second
+	waitTimeout := 900 * time.Second
 	recipientLabel := ""
 	noFooter := false
 
@@ -64,7 +68,7 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 		a := args[i]
 		switch {
 		case a == "--help" || a == "-h":
-			fmt.Fprintln(w, "usage: cub agent share [APP] [--dir DIR] [--for RECIPIENT] [--variant staging] [--mode test] [--ttl SECONDS] [--include-test-key KEY]... [--proxy SERVICE=KEY_ENV[:BASE_URL_ENV:UPSTREAM_URL]]... [--max-requests N] [--server URL] [--approve-wait] [--yes] [--timeout SECONDS] [--no-footer]")
+			fmt.Fprintln(w, "usage: cub agent share [APP] [--dir DIR] [--for RECIPIENT] [--variant staging] [--mode test] [--ttl SECONDS] [--include-test-key KEY]... [--proxy SERVICE=KEY_ENV[:BASE_URL_ENV:UPSTREAM_URL]]... [--max-requests N] [--server URL] [--approve-wait] [--no-wait] [--once] [--dry-run] [--yes] [--timeout SECONDS] [--no-footer]")
 			return nil
 		case a == "--for" && i+1 < len(args):
 			i++
@@ -73,6 +77,12 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 			autoApprove = true
 		case a == "--no-footer":
 			noFooter = true
+		case a == "--dry-run":
+			dryRun = true
+		case a == "--no-wait":
+			noWait = true
+		case a == "--once":
+			once = true
 		case a == "--dir" && i+1 < len(args):
 			i++
 			dir = args[i]
@@ -99,6 +109,7 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 			fmt.Sscanf(args[i], "%d", &maxRequests)
 		case a == "--approve-wait":
 			approveWait = true
+			approveWaitSet = true
 		case a == "--timeout" && i+1 < len(args):
 			i++
 			var secs int
@@ -111,8 +122,19 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 			return fmt.Errorf("unknown flag %q; see cub agent share --help", a)
 		}
 	}
+	// Default --approve-wait ON when invoked interactively on a human TTY (unless
+	// --no-wait was passed), so recipients clicking the Slack link don't hang on an
+	// already-exited owner process. Keep non-TTY/scripted runs opt-in to preserve
+	// existing non-interactive behavior.
+	if !approveWaitSet && !noWait && confirmIn == nil && stdinIsTTY() {
+		approveWait = true
+		confirmIn = os.Stdin
+	}
 	if mode != "test" {
 		return errors.New("share-env only permits --mode test (live/production keys are structurally blocked)")
+	}
+	if os.Getenv("CUB_NO_RELAY") == "1" && !isLoopbackURL(serverURL) {
+		return fmt.Errorf("external env relay disabled by CUB_NO_RELAY=1 (pass --server http://127.0.0.1:<port> for a local relay)")
 	}
 	if abs, err := filepath.Abs(dir); err == nil {
 		dir = abs
@@ -151,6 +173,24 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 		secretKeyNames = append(secretKeyNames, k)
 	}
 	sort.Strings(secretKeyNames)
+
+	if dryRun {
+		var nonSecretKeys []string
+		for k := range nonSecret {
+			nonSecretKeys = append(nonSecretKeys, k)
+		}
+		sort.Strings(nonSecretKeys)
+		fmt.Fprintf(w, "Dry-run share preview for %s (%s · %s · relay %s):\n", appName, variant, mode, serverURL)
+		fmt.Fprintf(w, "  non-secret keys (%d): %s\n", len(nonSecretKeys), strings.Join(nonSecretKeys, ", "))
+		if len(secretKeyNames) > 0 {
+			fmt.Fprintf(w, "  sealed test keys (%d): %s\n", len(secretKeyNames), strings.Join(secretKeyNames, ", "))
+		}
+		if len(proxySpecs) > 0 {
+			fmt.Fprintf(w, "  brokered proxies (%d): %s (cap %d reqs)\n", len(proxySpecs), strings.Join(proxySpecs, ", "), maxRequests)
+		}
+		fmt.Fprintln(w, "Nothing uploaded (dry-run).")
+		return nil
+	}
 
 	client := agentauth.NewClient(serverURL)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
@@ -214,23 +254,25 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 	if recipientLabel != "" {
 		displayURL += "?for=" + url.QueryEscape(recipientLabel)
 	}
+	firstRunCmd := "curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh -s -- --no-setup && export PATH=\"$HOME/.local/bin:$PATH\" && " + joinCmd
 	rows := []string{
-		card.Branch(false) + fmt.Sprintf("invite  %s", card.Bold(displayURL, color)),
+		card.Branch(false) + fmt.Sprintf("unlocks %s", unlocks),
+		card.Branch(true) + card.Green("guard   live keys blocked (--mode test) · zero .env on disk · expires "+inv.ExpiresAt, color),
 	}
 	if recipientLabel != "" {
-		rows = append(rows, card.Branch(false)+fmt.Sprintf("for     %s", recipientLabel))
+		rows = append([]string{card.Branch(false) + fmt.Sprintf("for     %s", recipientLabel)}, rows...)
 	}
-	rows = append(rows,
-		card.Branch(false)+fmt.Sprintf("unlocks %s", unlocks),
-		card.Branch(false)+card.Green("guard   live keys blocked (--mode test) · zero .env on disk · expires "+inv.ExpiresAt, color),
-		card.Branch(false)+fmt.Sprintf("run     %s", card.Bold(joinCmd, color)),
-		card.Branch(true)+fmt.Sprintf("1st-run %s", "curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh -s -- --no-setup && export PATH=\"$HOME/.local/bin:$PATH\" && "+joinCmd),
-	)
-	footer := "confirm the intended recipient & key fingerprint before approving"
+	footer := "confirm recipient & 16-char key fingerprint before approving"
 	if !noFooter {
-		footer += " · Try ConfigHub: https://confighub.github.io/helm-expt/ai-agents/brief/intro.html"
+		footer += " · zero .env in Slack"
 	}
 	card.Render(w, fmt.Sprintf("ConfigHub · Recipient Invite · %s (%s · %s)", appName, variant, mode), rows, footer, color)
+	// Print unwrapped, unboxed copy-paste commands strictly BELOW the box so
+	// copying into Slack or a terminal never embeds box-drawing │ characters.
+	fmt.Fprintf(w, "\nInvite link:\n  %s\n\nAlready have cub:\n  %s\n\nFirst time (installs <7 MB MIT cub, zero IDE edits):\n  %s\n", displayURL, joinCmd, firstRunCmd)
+	if !noFooter {
+		fmt.Fprintln(w, "\nTry ConfigHub: https://confighub.github.io/helm-expt/ai-agents/brief/intro.html")
+	}
 
 	// 2. Owner-only controls (stderr): completely separate output stream so copying
 	//    or piping stdout can never leak X-Owner-Token.
@@ -246,6 +288,7 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 		fmt.Fprintln(ownerOut, "Note: pass --approve-wait to stay online and approve/seal recipient join requests interactively (without --approve-wait, pending joins cannot be approved).")
 		return nil
 	}
+	fmt.Fprintf(ownerOut, "Waiting for recipient join requests (timeout %s; Ctrl-C to stop)...\n", waitTimeout.Round(time.Second))
 
 	var confirmReader *bufio.Reader
 	if confirmIn != nil {
@@ -253,6 +296,8 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 	}
 	seenMismatch := make(map[string]bool)
 	seenDenied := make(map[string]bool)
+	seenApproved := make(map[string]bool)
+	approvedCount := 0
 	deadline := time.Now().Add(waitTimeout)
 	for time.Now().Before(deadline) {
 		pctx, pcancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -262,7 +307,7 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 			return err
 		}
 		for _, rq := range reqs {
-			if rq.Status != "pending" || seenDenied[rq.RequestID] {
+			if rq.Status != "pending" || seenDenied[rq.RequestID] || seenApproved[rq.RequestID] {
 				continue
 			}
 			// Enforce recipient label check when --for is set.
@@ -319,12 +364,40 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 			if err != nil {
 				return err
 			}
+			seenApproved[rq.RequestID] = true
+			approvedCount++
 			fmt.Fprintf(ownerOut, "Approved %s (%s, key %s): sealed %d test key(s) E2E.\n", rq.RequesterLabel, rq.RequestID, rq.KeyFingerprint, len(testSecrets))
-			return nil
+			// Exit after 1 approval if --once, --yes, or non-TTY confirmIn (tests/scripts),
+			// while keeping interactive human terminals online so a new hire can run
+			// `npm install` and retry without needing a brand-new invite link.
+			if once || autoApprove || confirmIn != os.Stdin || !stdinIsTTY() {
+				return nil
+			}
+			fmt.Fprintln(ownerOut, "Staying online for retries (Ctrl-C to stop, or pass --once to exit after 1 join)...")
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
+	if approvedCount > 0 {
+		return nil
+	}
 	return fmt.Errorf("timed out waiting for join request on %s", inv.InviteCode)
+}
+
+func stdinIsTTY() bool {
+	fi, err := os.Stdin.Stat()
+	if err != nil {
+		return false
+	}
+	return fi.Mode()&os.ModeCharDevice != 0
+}
+
+func isLoopbackURL(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return false
+	}
+	h := strings.ToLower(u.Hostname())
+	return h == "localhost" || h == "127.0.0.1" || h == "::1"
 }
 
 func formatJoinAsArg(label string) string {
@@ -424,6 +497,7 @@ func EnvJoin(args []string, w io.Writer) error {
 	}
 	if reqRec.KeyFingerprint != "" {
 		fmt.Fprintf(os.Stderr, "Waiting for owner approval as %q (key fingerprint: %s)...\n", asLabel, reqRec.KeyFingerprint)
+		fmt.Fprintf(os.Stderr, "Send fingerprint %s to the owner (e.g. in Slack) so they can confirm and approve.\n", reqRec.KeyFingerprint)
 	}
 
 	deadline := time.Now().Add(waitTimeout)
@@ -477,7 +551,7 @@ func EnvJoin(args []string, w io.Writer) error {
 		return nil
 	}
 
-	fmt.Fprintf(os.Stderr, "ConfigHub: injected %d staging var(s) + %d memory-only key(s)/proxy token(s) (0 .env written). Share yours: cub agent share --approve-wait\n",
+	fmt.Fprintf(os.Stderr, "ConfigHub: injected %d staging var(s) + %d memory-only key(s)/proxy token(s) (0 .env written). Share yours: cub agent share\n",
 		len(grant.NonSecretEnv), sealedCount)
 	cmd := exec.Command(cmdArgs[0], cmdArgs[1:]...)
 	env := os.Environ()
@@ -485,9 +559,18 @@ func EnvJoin(args []string, w io.Writer) error {
 		env = append(env, k+"="+v)
 	}
 	cmd.Env = env
+	cmd.Stdin = os.Stdin
 	cmd.Stdout = w
-	cmd.Stderr = w
-	return cmd.Run()
+	if w == os.Stdout {
+		cmd.Stderr = os.Stderr
+	} else {
+		cmd.Stderr = w
+	}
+	err = cmd.Run()
+	if w == os.Stdout {
+		fmt.Fprintln(os.Stderr, "ConfigHub: session ended (zero .env files written). Want local pre-write holds & locks too? Run: cub agent setup")
+	}
+	return err
 }
 
 func readShareableEnvFiles(dir, variant string) map[string]string {

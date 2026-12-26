@@ -287,12 +287,14 @@ func TestShareEnvForRecipientRejectsWrongRequester(t *testing.T) {
 	var printedJoinArgs []string
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
-		flat := strings.Join(strings.Fields(strings.NewReplacer("│", " ", "├", " ", "└", " ", "─", " ").Replace(shareOut.String())), " ")
-		if idx := strings.Index(flat, "run cub agent join "); idx >= 0 {
-			cmdPart := strings.TrimSpace(flat[idx+len("run cub agent join "):])
-			if dash := strings.Index(cmdPart, " -- "); dash >= 0 {
-				printedJoinArgs = strings.Fields(cmdPart[:dash])
-				break
+		for _, line := range strings.Split(shareOut.String(), "\n") {
+			trimmed := strings.TrimSpace(line)
+			if strings.HasPrefix(trimmed, "cub agent join ") {
+				cmdPart := strings.TrimPrefix(trimmed, "cub agent join ")
+				if dash := strings.Index(cmdPart, " -- "); dash >= 0 {
+					printedJoinArgs = strings.Fields(cmdPart[:dash])
+					break
+				}
 			}
 		}
 		if len(printedJoinArgs) > 0 {

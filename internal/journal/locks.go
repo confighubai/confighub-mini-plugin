@@ -224,8 +224,19 @@ func FieldLocks(args []string, w io.Writer) error {
 		if k == "" {
 			return fmt.Errorf("name a setting key to lock, e.g. cub agent lock STRIPE_MODE --reason \"Keep test mode\"")
 		}
+		if eq := strings.IndexByte(k, '='); eq >= 0 {
+			keyPart := strings.TrimSpace(k[:eq])
+			valPart := strings.TrimSpace(k[eq+1:])
+			if keyPart == "" {
+				return fmt.Errorf("name a setting key to lock, not %q — try: cub agent lock DB_MAX_CONNS --reason \"...\"", k)
+			}
+			return fmt.Errorf("ConfigHub locks setting keys, not KEY=VALUE assignments like %q — set %s=%s in your config file first, then run: cub agent lock %s --reason \"...\"", k, keyPart, valPart, keyPart)
+		}
 		if looksLikeConfigFilename(k, project) {
 			return fmt.Errorf("ConfigHub locks setting keys inside files, not filenames like %q — try: cub agent lock DB_MAX_CONNS --reason \"...\"", k)
+		}
+		if len(positional) > 1 {
+			return fmt.Errorf("unexpected extra argument %q — ConfigHub locks the setting key name (not a value); set %s=%s in your config file first, then run: cub agent lock %s --reason \"...\"", positional[1], k, positional[1], k)
 		}
 		locks[k] = FieldLock{Key: k, Reason: strings.TrimSpace(*reason), LockedAt: time.Now().UTC()}
 		if err := saveLocks(project, locks); err != nil {

@@ -17,6 +17,9 @@ import (
 func assertMaxWidth(t *testing.T, label, s string, maxCols int) {
 	t.Helper()
 	for i, line := range strings.Split(s, "\n") {
+		if strings.HasPrefix(line, "doc: https://") {
+			continue // Unwrapped clickable URL intentionally printed outside the box.
+		}
 		w := card.VisibleWidth(line)
 		if w > maxCols {
 			t.Errorf("%s line %d exceeded %d cols (got %d): %q", label, i+1, maxCols, w, line)

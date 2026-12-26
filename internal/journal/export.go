@@ -413,27 +413,33 @@ func mdInlineCode(s string) string {
 	return fence + s + fence
 }
 
+func mdTableCell(s string) string {
+	s = strings.ReplaceAll(s, "|", `\|`)
+	s = strings.ReplaceAll(s, "\n", " ")
+	return strings.TrimSpace(s)
+}
+
 func renderExportMarkdown(s ExportSummary) (string, error) {
 	var b strings.Builder
-	fmt.Fprintf(&b, "# ConfigHub Diff Export: %s\n\n", s.ProjectName)
-	fmt.Fprintf(&b, "- **Project:** %s\n", mdInlineCode(s.Project))
+	fmt.Fprintf(&b, "### ConfigHub · Configuration diff (%s)\n\n", s.ProjectName)
+	metaParts := []string{}
 	if s.Query != "" {
-		fmt.Fprintf(&b, "- **Filter:** %s\n", mdInlineCode(s.Query))
+		metaParts = append(metaParts, "Filter: "+mdInlineCode(s.Query))
 	}
-	changeNote := fmt.Sprintf("%d", s.TotalChanges)
+	changeNote := fmt.Sprintf("%d change(s)", s.TotalChanges)
 	if s.RedactedCount > 0 {
-		changeNote = fmt.Sprintf("%d (%d secret redacted)", s.TotalChanges, s.RedactedCount)
+		changeNote = fmt.Sprintf("%d change(s) (%d secret redacted)", s.TotalChanges, s.RedactedCount)
 	}
-	fmt.Fprintf(&b, "- **Changes:** %s\n", changeNote)
+	metaParts = append(metaParts, changeNote)
 	if len(s.Sessions) > 0 {
 		quoted := make([]string, len(s.Sessions))
 		for i, id := range s.Sessions {
 			quoted[i] = mdInlineCode(id)
 		}
-		fmt.Fprintf(&b, "- **Sessions:** %s\n", strings.Join(quoted, ", "))
+		metaParts = append(metaParts, "Session: "+strings.Join(quoted, ", "))
 	}
-	fmt.Fprintf(&b, "- **Generated:** %s\n", s.GeneratedAt)
-	fmt.Fprintln(&b, "- **Privacy:** Secrets and credentials are redacted client-side before export.")
+	metaParts = append(metaParts, "Generated: "+s.GeneratedAt, "Secrets redacted client-side")
+	fmt.Fprintf(&b, "%s\n", strings.Join(metaParts, " · "))
 
 	if s.TotalChanges == 0 {
 		fmt.Fprintln(&b, "\nNo recorded configuration changes match this export.")
@@ -442,44 +448,37 @@ func renderExportMarkdown(s ExportSummary) (string, error) {
 
 	for _, grp := range s.Files {
 		if grp.Kind != "" {
-			fmt.Fprintf(&b, "\n## %s (%s)\n", mdInlineCode(grp.File), grp.Kind)
+			fmt.Fprintf(&b, "\n#### %s (%s)\n\n", mdInlineCode(grp.File), grp.Kind)
 		} else {
-			fmt.Fprintf(&b, "\n## %s\n", mdInlineCode(grp.File))
+			fmt.Fprintf(&b, "\n#### %s\n\n", mdInlineCode(grp.File))
 		}
+		fmt.Fprintln(&b, "| Setting | Change | Why |")
+		fmt.Fprintln(&b, "|---|---|---|")
 		for _, ch := range grp.Changes {
-			fmt.Fprintf(&b, "\n### %s\n\n", mdInlineCode(ch.Setting))
+			var diffCell string
 			switch {
 			case ch.Redacted:
-				fmt.Fprintf(&b, "- **Diff:** %s (credential hidden)\n", mdInlineCode(exportRedactedMarker))
+				diffCell = mdInlineCode(exportRedactedMarker) + " *(redacted)*"
 			case ch.Whole:
-				fmt.Fprintln(&b, "- **Diff:** Whole file changed (not read as key/value settings)")
+				diffCell = "Whole file changed"
 			default:
-				fmt.Fprintf(&b, "- **Diff:** %s → %s\n", mdInlineCode(ch.Old), mdInlineCode(ch.New))
+				diffCell = mdInlineCode(ch.Old) + " → " + mdInlineCode(ch.New)
 			}
-			reason := ch.Why
-			if reason == "" {
-				reason = ch.Asked
+			whyCell := ch.Why
+			if whyCell == "" {
+				whyCell = ch.Asked
 			}
-			if reason != "" {
-				fmt.Fprintf(&b, "- **Why this changed:** %s\n", reason)
+			if whyCell == "" && ch.Outside != "" {
+				whyCell = "Changed outside agent session (" + ch.Outside + ")"
 			}
-			if ch.Why != "" && ch.Asked != "" && ch.Asked != ch.Why {
-				fmt.Fprintf(&b, "- **Prompt:** %s\n", ch.Asked)
+			if whyCell == "" {
+				whyCell = "*(no reason recorded)*"
 			}
-			if ch.Outside != "" {
-				fmt.Fprintf(&b, "- **Source:** Changed outside an agent session (%s)\n", ch.Outside)
-			}
-			if ch.SessionID != "" {
-				if ch.Timestamp != "" {
-					fmt.Fprintf(&b, "- **Session:** %s · %s\n", mdInlineCode(ch.SessionID), ch.Timestamp)
-				} else {
-					fmt.Fprintf(&b, "- **Session:** %s\n", mdInlineCode(ch.SessionID))
-				}
-			}
+			fmt.Fprintf(&b, "| %s | %s | %s |\n", mdTableCell(mdInlineCode(ch.Setting)), mdTableCell(diffCell), mdTableCell(whyCell))
 		}
 	}
 	if !s.NoFooter {
-		b.WriteString("\n---\n\n<sub>[See the decision format](https://confighub.github.io/helm-expt/ai-agents/docs/intent-record-spec.html) · [Try ConfigHub on your app](https://confighub.github.io/helm-expt/ai-agents/#try-on-my-app)</sub>\n")
+		b.WriteString("\n<sub>Exported locally by [ConfigHub](https://confighub.github.io/helm-expt/ai-agents/brief/intro.html) (MIT · offline · zero credentials uploaded · [security model](https://confighub.github.io/helm-expt/ai-agents/brief/trust.html)).</sub>\n")
 	}
 	return b.String(), nil
 }

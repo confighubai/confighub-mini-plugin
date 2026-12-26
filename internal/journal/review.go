@@ -183,7 +183,7 @@ func Review(args []string, w io.Writer) error {
 	}
 	signed := repoRecordsLine(root, *markdown)
 	if *markdown {
-		fmt.Fprintln(w, "### Configuration changes, value by value")
+		fmt.Fprintln(w, "### ConfigHub · Configuration changes, value by value")
 		if signed != "" {
 			fmt.Fprintf(w, "\n%s\n", signed)
 		}
@@ -507,9 +507,9 @@ func writeReviewFooter(w io.Writer, hasStarter, recordedAny, committedAny, anyUn
 	case recordedAny:
 		fmt.Fprintf(w, "\n<sub>Reasons recorded locally by [ConfigHub](%s) ([MIT source](%s), offline, zero credentials uploaded). Review the [security model](%s).%s</sub>\n", introURL, PluginURL, trustURL, starterNote)
 	case committedAny:
-		fmt.Fprintf(w, "\n<sub>Why each value changed is from the message of the commit that changed it. To include AI-session intent automatically, see [ConfigHub](%s) ([MIT source](%s), [security model](%s), offline) and opt in with `CUB_MINI_RECORD_IN_REPO=1`, or export a redacted PR card via `cub agent changes --export-md diff.md`.%s</sub>\n", introURL, PluginURL, trustURL, starterNote)
+		fmt.Fprintf(w, "\n<sub>Why each value changed is from the message of the commit that changed it. To attach AI-session intent locally without uploading credentials, see [ConfigHub](%s) ([MIT source](%s), [security model](%s), offline).%s</sub>\n", introURL, PluginURL, trustURL, starterNote)
 	case anyUnrecorded:
-		fmt.Fprintf(w, "\n<sub>Some values show `no record`. To include AI-session reasons automatically in PR reviews, see [ConfigHub](%s) ([MIT source](%s), [security model](%s), offline, zero credentials uploaded) and opt in with `CUB_MINI_RECORD_IN_REPO=1`, or attach a redacted card via `cub agent changes --export-md diff.md`.%s</sub>\n", introURL, PluginURL, trustURL, starterNote)
+		fmt.Fprintf(w, "\n<sub>Some values show `no record`. To attach AI-session reasons locally (offline, zero credentials uploaded), see [ConfigHub](%s) ([MIT source](%s), [security model](%s)).%s</sub>\n", introURL, PluginURL, trustURL, starterNote)
 	default:
 		fmt.Fprintf(w, "\n<sub>Reviewed by [ConfigHub](%s) ([MIT source](%s), [security model](%s), offline, zero credentials uploaded).%s</sub>\n", introURL, PluginURL, trustURL, starterNote)
 	}

@@ -55,7 +55,7 @@ func TestExportMarkdownAndHTMLFileAndStdout(t *testing.T) {
 	}
 	md := mdStdout.String()
 	for _, want := range []string{
-		"# ConfigHub Diff Export",
+		"### ConfigHub · Configuration diff",
 		"app-config.json",
 		"RATE_LIMIT_PER_MIN",
 		"`60` → `5000`",
@@ -116,9 +116,12 @@ func TestExportMarkdownAndHTMLFileAndStdout(t *testing.T) {
 		t.Fatalf("written html file invalid:\n%s", gotHTML)
 	}
 
-	// 4. Discreet footer by default and cleanly omitted with --no-footer.
-	if !strings.Contains(md, "**Why this changed:**") || !strings.Contains(md, "Try ConfigHub on your app") {
-		t.Fatalf("expected simplified Why this changed + discreet footer:\n%s", md)
+	// 4. Compact Markdown table + discreet footer by default (omitted with --no-footer).
+	if !strings.Contains(md, "| Setting | Change | Why |") || !strings.Contains(md, "Exported locally by [ConfigHub]") {
+		t.Fatalf("expected compact Markdown table + discreet footer:\n%s", md)
+	}
+	if strings.Contains(md, project) {
+		t.Fatalf("export markdown leaked local absolute project path %q:\n%s", project, md)
 	}
 	if strings.Contains(md, "claude plugin marketplace add") {
 		t.Fatalf("export footer should stay discreet and not embed install boilerplate:\n%s", md)

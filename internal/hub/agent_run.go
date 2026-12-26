@@ -198,7 +198,9 @@ func AgentRun(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		if len(plan.Stacks) > 0 {
 			details = append(details, "stacks "+strings.Join(plan.Stacks, ", "))
 		}
-		if plan.Locks > 0 {
+		if strings.Contains(plan.Mode, "remote sandbox") {
+			details = append(details, "Space env passed (hooks run when wired inside container)")
+		} else if plan.Locks > 0 {
 			details = append(details, fmt.Sprintf("%d lock(s) armed", plan.Locks))
 		} else {
 			details = append(details, "durable .env/TOML/YAML/JSON context attached")
@@ -366,7 +368,7 @@ func checkNoLiveKeys(env []string) error {
 			continue
 		}
 		if hasLiveKeyPrefix(v) {
-			return fmt.Errorf("agent run --test refused: live production credential detected in %s (unset it or use a test key)", k)
+			return fmt.Errorf("agent run --test refused: live production credential detected in %s (unset it, use a test key, or pass --allow-live)", k)
 		}
 	}
 	return nil
@@ -375,7 +377,7 @@ func checkNoLiveKeys(env []string) error {
 func hasLiveKeyPrefix(v string) bool {
 	v = strings.TrimSpace(v)
 	v = strings.Trim(v, `"'`)
-	return strings.HasPrefix(v, "sk_live_") || strings.HasPrefix(v, "rk_live_") || strings.HasPrefix(v, "pk_live_")
+	return strings.HasPrefix(v, "sk_live_") || strings.HasPrefix(v, "rk_live_") || strings.HasPrefix(v, "pk_live_") || strings.HasPrefix(v, "whsec_live_")
 }
 
 func checkNoLiveKeysInDir(cwd string, env []string) error {
@@ -385,7 +387,7 @@ func checkNoLiveKeysInDir(cwd string, env []string) error {
 	if cwd == "" {
 		return nil
 	}
-	for _, fname := range []string{".env", ".env.local"} {
+	for _, fname := range []string{".env", ".env.local", ".env.production"} {
 		data, err := os.ReadFile(filepath.Join(cwd, fname))
 		if err != nil {
 			continue
@@ -565,6 +567,7 @@ func buildAgentRunPlanWithOptions(opts agentRunOptions, cwd string, baseEnv []st
 			remoteEnv["CONFIGHUB_STACKS"] = strings.Join(allStacks, ",")
 		}
 		wrappedArgs := wrapSandboxArgs(sbSpec, tool, extra, remoteEnv)
+		warnings = append(warnings, fmt.Sprintf("remote sandbox %s executes %s inside the container — ensure 'cub agent setup' or .claude/settings.json is present in the container so pre-write hooks fire remotely", sbSpec.Display, tool))
 		return agentRunPlan{
 			Tool:       tool,
 			AgentName:  resolvedName,
@@ -757,8 +760,8 @@ func prepareSessionClaudeSettings(selfBin, space string, dryRun bool) (string, f
 		"hooks": map[string]any{
 			"SessionStart":     mkHook(""),
 			"UserPromptSubmit": mkHook(""),
-			"PreToolUse":       mkHook("Edit|Write|MultiEdit|NotebookEdit|Bash"),
-			"PostToolUse":      mkHook("Edit|Write|MultiEdit|NotebookEdit|Bash"),
+			"PreToolUse":       mkHook("^(Edit|Write|MultiEdit|NotebookEdit|Bash|mcp__.*)$"),
+			"PostToolUse":      mkHook("^(Edit|Write|MultiEdit|NotebookEdit|Bash|Read|Grep|mcp__.*)$"),
 			"Stop":             mkHook(""),
 		},
 	}
@@ -820,8 +823,8 @@ func prepareSessionCodexHome(selfBin string, baseEnv []string, dryRun bool) (str
 		"hooks": map[string]any{
 			"SessionStart":     mkHook(""),
 			"UserPromptSubmit": mkHook(""),
-			"PreToolUse":       mkHook("Bash"),
-			"PostToolUse":      mkHook("Bash"),
+			"PreToolUse":       mkHook("^(Bash|apply_patch|mcp__.*)$"),
+			"PostToolUse":      mkHook("^(Bash|apply_patch|mcp__.*)$"),
 			"Stop":             mkHook(""),
 		},
 	}

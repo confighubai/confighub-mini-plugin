@@ -122,3 +122,35 @@ func TestEnsureOpenSourceToolsNonInteractiveNeverDownloadsCub(t *testing.T) {
 		t.Fatalf("err=%v; want manual install guidance", err)
 	}
 }
+
+func TestEnsureOpenSourceToolsDeclineInstallsNothing(t *testing.T) {
+	cfg := t.TempDir()
+	t.Setenv("PATH", "/nonexistent-empty-path")
+	t.Setenv("CLAUDECODE", "")
+	t.Setenv("CODEX_SANDBOX", "")
+
+	origTerm := toolsStdinIsTerminal
+	origIn := toolsPromptIn
+	origCub := installRealCubFunc
+	t.Cleanup(func() {
+		toolsStdinIsTerminal = origTerm
+		toolsPromptIn = origIn
+		installRealCubFunc = origCub
+	})
+
+	toolsStdinIsTerminal = func() bool { return true }
+	toolsPromptIn = strings.NewReader("n\n")
+	installRealCubFunc = func(c string, out io.Writer) (string, error) {
+		t.Fatal("installRealCubFunc must not be called when user declines [y/N]")
+		return "", nil
+	}
+
+	var out bytes.Buffer
+	_, err := ensureOpenSourceTools(cfg, false, false, &out)
+	if err == nil || !strings.Contains(err.Error(), "cancelled") {
+		t.Fatalf("err=%v; want cancellation error", err)
+	}
+	if !strings.Contains(out.String(), "Install ConfigHub open source tools? [y/N]:") {
+		t.Fatalf("missing confirmation prompt:\n%s", out.String())
+	}
+}
