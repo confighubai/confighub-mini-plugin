@@ -444,3 +444,38 @@ func TestStarterExportStripsSecretsAndParsesAsValidStarter(t *testing.T) {
 		t.Fatalf("private local journal lost original prompt after StarterExport")
 	}
 }
+
+func TestShareEnvAutoApproveWaitWithOsStdinTTY(t *testing.T) {
+	// Regression test for real CLI path (plugin.go passes os.Stdin as confirmIn):
+	// interactive TTY sessions must default approveWait ON unless --no-wait is set.
+	srv := newMockAuthDiffHandler(t)
+	defer srv.close()
+
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte("NEXT_PUBLIC_APP_URL=https://staging.example.com\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	origTTY := stdinIsTTY
+	stdinIsTTY = func() bool { return true }
+	defer func() { stdinIsTTY = origTTY }()
+
+	// With confirmIn == os.Stdin and TTY=true, ShareEnvIO must enter the approve-wait
+	// loop (here hitting --timeout 1 cleanly because no join arrives) instead of exiting immediately.
+	var out, errBuf bytes.Buffer
+	err := ShareEnvIO([]string{
+		"demo", "--dir", dir, "--mode", "test", "--server", srv.url, "--timeout", "1",
+	}, os.Stdin, &out, &errBuf)
+	if err == nil || !strings.Contains(err.Error(), "timed out waiting for join request") {
+		t.Fatalf("expected auto approve-wait timeout with os.Stdin+TTY, got err=%v\nstderr=%s", err, errBuf.String())
+	}
+
+	// Passing --no-wait disables auto approve-wait even on a TTY.
+	out.Reset()
+	errBuf.Reset()
+	if err := ShareEnvIO([]string{
+		"demo", "--dir", dir, "--mode", "test", "--server", srv.url, "--no-wait",
+	}, os.Stdin, &out, &errBuf); err != nil {
+		t.Fatalf("--no-wait should return immediately without waiting: %v", err)
+	}
+}

@@ -143,9 +143,6 @@ func CodexSetup(args []string, w io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if self, err = filepath.EvalSymlinks(self); err != nil {
-		return err
-	}
 	if err := copyProgram(self, program); err != nil {
 		return err
 	}

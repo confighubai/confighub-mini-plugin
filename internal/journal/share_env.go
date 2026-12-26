@@ -126,7 +126,7 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 	// --no-wait was passed), so recipients clicking the Slack link don't hang on an
 	// already-exited owner process. Keep non-TTY/scripted runs opt-in to preserve
 	// existing non-interactive behavior.
-	if !approveWaitSet && !noWait && confirmIn == nil && stdinIsTTY() {
+	if !approveWaitSet && !noWait && (confirmIn == nil || confirmIn == os.Stdin) && stdinIsTTY() {
 		approveWait = true
 		confirmIn = os.Stdin
 	}
@@ -383,7 +383,7 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 	return fmt.Errorf("timed out waiting for join request on %s", inv.InviteCode)
 }
 
-func stdinIsTTY() bool {
+var stdinIsTTY = func() bool {
 	fi, err := os.Stdin.Stat()
 	if err != nil {
 		return false
