@@ -38,7 +38,7 @@ func StarterExport(args []string, w io.Writer) error {
 		a := args[i]
 		switch {
 		case a == "--help" || a == "-h":
-			fmt.Fprintln(w, "usage: confighub mini starter-export [DIR] [--name NAME] [--about TEXT] [--reason KEY=TEXT]... [--out FILE]")
+			fmt.Fprintln(w, "usage: cub agent starter --save [DIR] [--name NAME] [--about TEXT] [--reason KEY=TEXT]... [--out FILE]")
 			return nil
 		case a == "--name" && i+1 < len(args):
 			i++
@@ -67,7 +67,7 @@ func StarterExport(args []string, w io.Writer) error {
 		case !strings.HasPrefix(a, "-"):
 			dir = a
 		default:
-			return fmt.Errorf("unknown flag %q; see confighub mini starter-export --help", a)
+			return fmt.Errorf("unknown flag %q; see cub agent starter --help", a)
 		}
 	}
 	if abs, err := filepath.Abs(dir); err == nil {
