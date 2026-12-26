@@ -259,7 +259,7 @@ echo '{"name":"default","metadata":{"description":"Default context created by cu
 			t.Errorf("RunPluginCLI(%v) succeeded with unconfigured default context, want guidance error", args)
 			continue
 		}
-		for _, want := range []string{"cub plugin install server && cub server local up", "Cloud Hub", "cub auth login"} {
+		for _, want := range []string{"cub server local up", "Cloud Hub", "cub auth login"} {
 			if !strings.Contains(err.Error(), want) {
 				t.Errorf("RunPluginCLI(%v) error %q missing %q", args, err.Error(), want)
 			}

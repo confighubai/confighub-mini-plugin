@@ -385,7 +385,11 @@ func toHub(args []string) error {
 		}
 		fmt.Println("Nothing was written. Preview only (Zero Hub).")
 		fmt.Printf("Cloud Hub:   cub agent push --cloud%s --yes\n", spaceFlag)
-		fmt.Printf("  (+ server guards: add --apply-guards --guard-unit <unit>)\n")
+		if spaceFlag != "" {
+			fmt.Printf("  (+ server guards: add --apply-guards%s --guard-unit <unit>)\n", spaceFlag)
+		} else {
+			fmt.Printf("  (+ server guards: add --apply-guards --guard-space <space> --guard-unit <unit>)\n")
+		}
 		fmt.Printf("Local Hub:   cub agent push --local%s --yes (offline Mac eval, no SaaS)\n", spaceFlag)
 		return nil
 	case err == errNoHubYet && *context == "":

@@ -46,7 +46,7 @@ const CoreHubGuidance = "Requires the full cub binary (you have the <7 MB Zero H
 
 const (
 	cubInstallGuidance = `install cub (curl -fsSL https://hub.confighub.com/cub/install.sh | sh — see https://docs.confighub.com)`
-	noHubGuidance      = `start a Local Hub with "cub plugin install server && cub server local up" or sign in to a Cloud Hub with "cub auth login"`
+	noHubGuidance      = `sign in to Cloud Hub with "cub auth login" or start an optional offline Local Hub with "cub server local up"`
 )
 
 // TopLevelHelp is the concise ~25-line Zero Hub / Local Hub / Cloud Hub
@@ -266,6 +266,7 @@ var nounVerbs = map[string]map[string]string{
 		"status":           "agent-status",
 		"changes":          "changes",
 		"lock":             "lock",
+		"unlock":           "unlock",
 		"undo":             "undo",
 		"halt":             "halt",
 		"resume":           "resume",
@@ -400,6 +401,35 @@ func isHelpArg(s string) bool {
 	return s == "--help" || s == "-h" || s == "help"
 }
 
+func agentCommandDidYouMean(verb string) string {
+	switch strings.ToLower(strings.TrimSpace(verb)) {
+	case "init", "install", "on", "enable", "start":
+		return `"cub agent setup" (or "cub agent claude")`
+	case "diff", "log", "history", "show":
+		return `"cub agent changes" (or "cub agent why <KEY>")`
+	case "reset", "revert":
+		return `"cub agent undo --dry-run"`
+	case "off", "disable", "stop", "pause", "kill":
+		return `"cub agent halt"`
+	case "unhalt", "unpause", "continue":
+		return `"cub agent resume"`
+	case "locks":
+		return `"cub agent lock --list"`
+	case "export", "pr":
+		return `"cub agent changes --export-md -"`
+	case "stories", "demo", "play", "tour":
+		return `"cub agent story"`
+	case "starters", "template", "templates":
+		return `"cub agent starter"`
+	case "sync", "promote", "cloud":
+		return `"cub agent push"`
+	case "env", "send":
+		return `"cub agent share"`
+	default:
+		return ""
+	}
+}
+
 func hasInteractiveApproveFlag(args []string) bool {
 	for _, a := range args {
 		switch a {
@@ -452,6 +482,11 @@ func ResolveNoun(args []string) (NounRoute, error) {
 		rest := args[2:]
 		mapped, ok := verbs[verb]
 		if !ok {
+			if first == "agent" {
+				if hint := agentCommandDidYouMean(verb); hint != "" {
+					return NounRoute{}, fmt.Errorf("unknown \"cub agent\" command %q — did you mean %s? (run \"cub agent --help\")", verb, hint)
+				}
+			}
 			return NounRoute{}, fmt.Errorf("unknown %q command %q; run \"cub %s --help\"", "cub "+first, verb, first)
 		}
 
@@ -478,6 +513,20 @@ func ResolveNoun(args []string) (NounRoute, error) {
 		case "agent":
 			if verb == "why" {
 				return resolveAgentWhy(rest)
+			}
+			if verb == "unlock" {
+				if len(rest) == 0 || isHelpArg(rest[0]) {
+					return NounRoute{
+						Kind:     RouteNounHelp,
+						Noun:     first,
+						Help:     "cub agent unlock KEY [--dir DIR] [--space SPACE]\n  Lift a previously locked setting KEY so agents may edit it again.\n  Alias for: cub agent lock --unlock KEY\n",
+					}, nil
+				}
+				return NounRoute{
+					Kind:     RouteMini,
+					Noun:     first,
+					MiniArgs: append([]string{"lock", "--unlock"}, rest...),
+				}, nil
 			}
 			if verb == "claude" || verb == "codex" || verb == "agy" {
 				miniArgs := make([]string, 0, 3+len(rest))

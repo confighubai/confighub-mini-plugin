@@ -535,6 +535,12 @@ func runStoryExecute(opts agentStoryOptions, stdin io.Reader, stdout, stderr io.
 		return printStoryReport(rep, stdout, opts.AsJSON)
 	}
 
+	// Fail fast when a remote sandbox (--in coder:WS or --in daytona:SB) is combined
+	// with a host-local /tmp story scratch workspace, unless running --cli or --dry-run.
+	if sbSpec.Remote && !opts.CLIMode && !opts.DryRun && !opts.SetupOnly {
+		return fmt.Errorf("cub agent story creates its scratch repo in host /tmp, which is not visible inside remote sandbox %q — run with --cli locally, or run 'cub agent story %s' inside the sandbox itself", sbSpec.Display, spec.Slug)
+	}
+
 	// Prepare isolated real scratch workspace (+ real Git repo / 3 worktrees / locks / starter / stacks / optional --from-repo copy).
 	ws, err := prepareStoryWorkspace(spec, space, stacks, starterName, opts.FromRepo, opts.Dir, opts.Keep)
 	if err != nil {
@@ -1066,8 +1072,10 @@ func runStoryCLI(spec storySpec, aliasNote string, ws storyWorkspace, sbSpec san
 	if len(spec.NextSlugs) > 0 {
 		next = append(next, "Next story     · cub agent story "+spec.NextSlugs[0])
 	}
+	if ws.Rehearsal == nil {
+		next = append(next, "Rehearse yours · cub agent story "+spec.Slug+" --from-repo .  (secret-free /tmp copy of your repo)")
+	}
 	next = append(next,
-		"Rehearse yours · cub agent story "+spec.Slug+" --from-repo .  (secret-free /tmp copy of your repo)",
 		"Real repo      · cub agent setup  (Zero Hub Space at ~/.confighub/agent-changes/, outside Git)",
 		"Team / Cloud   · cub agent push --cloud  (or optional Mac Local Hub: cub server local up)",
 	)
@@ -1170,7 +1178,10 @@ func printStoryReport(rep storyRunReport, w io.Writer, asJSON bool) error {
 			title = "✗ Story Failed · " + rep.Title
 		}
 	}
-	card.Render(w, title, lines, "doc · "+rep.WalkthroughURL, card.UseColor(w))
+	card.Render(w, title, lines, "Zero Hub -> Cloud Hub (or optional Local Hub) -> Ops Factory", card.UseColor(w))
+	if rep.WalkthroughURL != "" {
+		fmt.Fprintf(w, "doc: %s\n", rep.WalkthroughURL)
+	}
 	return nil
 }
 

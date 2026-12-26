@@ -107,9 +107,6 @@ func writeUndos(w io.Writer, undos []reviewUndo, markdown bool) {
 		for _, u := range undos {
 			fmt.Fprintf(w, "- %s\n", strings.ReplaceAll(u.text(true), "\n", " "))
 		}
-		if line := hubLine(true); line != "" {
-			fmt.Fprintf(w, "\n%s\n", line)
-		}
 		return
 	}
 	fmt.Fprintf(w, "This change undoes %s:\n", words.Count(len(undos), "earlier change"))

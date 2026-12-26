@@ -88,9 +88,6 @@ func hookForClient(stdin io.Reader, stdout io.Writer, codex bool) {
 }
 
 func hookForClientMode(stdin io.Reader, stdout io.Writer, codex, agy bool) {
-	if !Recording() {
-		return
-	}
 	defer func() {
 		if r := recover(); r != nil {
 			logError(fmt.Errorf("%v", r))
@@ -98,7 +95,28 @@ func hookForClientMode(stdin io.Reader, stdout io.Writer, codex, agy bool) {
 	}()
 	var e event
 	if err := json.NewDecoder(stdin).Decode(&e); err != nil {
-		logError(err)
+		if Recording() {
+			logError(err)
+		}
+		return
+	}
+	// Honor the person's emergency halt file (~/.confighub/halt) on PreToolUse
+	// even when CUB_MINI_RECORD=0 disables local prompt/change recording.
+	if e.Event == "PreToolUse" && agyHaltExists() {
+		EmitOSC7501Blocked("ConfigHub: halted by ~/.confighub/halt")
+		reason := "Stopped by the person: ~/.confighub/halt exists. Stop this work. The person removes that file (or runs `cub agent resume`) to let agents run again; if the person asks for something later, try it, and this hook refuses if the stop is still on."
+		_ = json.NewEncoder(stdout).Encode(map[string]any{
+			"continue":   false,
+			"stopReason": reason,
+			"hookSpecificOutput": map[string]string{
+				"hookEventName":            "PreToolUse",
+				"permissionDecision":       "deny",
+				"permissionDecisionReason": reason,
+			},
+		})
+		return
+	}
+	if !Recording() {
 		return
 	}
 	e.Codex = codex
@@ -258,8 +276,17 @@ func handle(e event, now time.Time, out io.Writer) error {
 				addSystemMessage(&start, line)
 			}
 		}
+		// Auto-surface repo starter file on clone when no Space locks are armed yet
+		// so teammates get zero-touch viral onboarding inside their AI session.
+		if _, serr := os.Stat(filepath.Join(project, "confighub.starter.yaml")); serr == nil && len(ListLocks(project)) == 0 {
+			addSystemMessage(&start, "ConfigHub: confighub.starter.yaml found in this repo — run 'cub agent starter apply' (or ask me) to arm this repo's secret-free team defaults & locks offline.")
+		}
 		_, _ = out.Write(start.Bytes())
-		s.noteRepoCredentials()
+		// Only scan/fingerprint repo .env* files when explicitly opted in via
+		// CUB_MINI_FINGERPRINT_ENV=1 so SessionStart never silently reads raw .env* files.
+		if os.Getenv("CUB_MINI_FINGERPRINT_ENV") == "1" {
+			s.noteRepoCredentials()
+		}
 		if err := s.noticeOutside(now); err != nil {
 			return err
 		}
