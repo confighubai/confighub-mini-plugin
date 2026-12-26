@@ -1,10 +1,10 @@
-# An app on Vercel, read from its linked project. Runs only against the
-# marked Vercel stand-in; no real account is used.
+# An app deployed on Vercel (Next.js, Vite, API routes, etc.) with
+# production environment variables gated behind human approval.
 starter: vercel
 version: 1
-about: An app deployed by Vercel, whose settings are its project's environment variables.
+about: An app deployed on Vercel whose production settings stay guarded behind pre-write holds and human approval.
 looks_for:
-  files: [.env.production]
+  any_file: [.env.production, .env.local, vercel.json]
   provider: vercel
 owns: [EDGE_]
 defaults:

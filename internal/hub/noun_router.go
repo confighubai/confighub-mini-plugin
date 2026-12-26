@@ -98,49 +98,55 @@ Commands:
   cub bundle inspect OCI_DIR       Verify every blob SHA-256 digest and diff_id and list files
   cub bundle podspec --ref REF     Emit a PSS-hardened Kubernetes 1.36+ volumes[].image PodSpec
 `,
-	"agent": `cub agent: Free OSS Agents Tier — launch agents in a durable Space, lock settings, and promote to Hub.
+	"agent": `cub agent: Free OSS Agents Tier — durable operational memory, locks, sandboxes & Hub graduation.
 
-Everyday (Zero Hub — no server, no account):
-  cub agent claude [flags]         Start Claude Code in this repo's Space (--in nono|coder:WS|daytona:SB, --with STACK)
-  cub agent codex  [flags]         Start Codex CLI in this repo's Space (--in, --with, --space, --test)
-  cub agent agy    [flags]         Start Antigravity in this repo's Space (--in, --with, --space, --test)
-  cub agent why KEY [flags]        Explain every recorded change to KEY (changes --why KEY)
-  cub agent lock KEY [flags]       Lock KEY against agent overwrites (--reason, --unlock, --list, --space)
-  cub agent connect [STACK...]     Attach stacks (vercel, stripe, fly, cloudflare, flux...) durably to this Space
-  cub agent starter [NAME|list]    Apply a curated, secret-free starter (defaults + locks + stack) in Zero Hub
-  cub agent story [SLUG|list]      Play an interactive AI-led ConfigHub story in an isolated scratch Space (--in, --with, --cli)
-  cub agent sandbox TARGET -- CMD  Run any command in nono, daytona:SANDBOX, or coder:WORKSPACE with live-key guard
-  cub agent share APP [flags]      Share non-secret env + sealed test key or brokered proxy strictly in memory
-  cub agent join URL -- CMD        Join a shared test environment strictly in memory
-  cub agent preview [flags]        Run the app with staging, production, or try settings
-  cub agent push [flags]           Promote Space changes & locks to Local or Cloud Hub (--local | --cloud | interactive)
+Start & try (Zero Hub — 100% offline, no server, no account):
+  cub agent story [SLUG|list]      Play a 60s live ConfigHub story in /tmp (--from-repo . rehearses your repo)
+  cub agent card [--guide]         Check ● ON/OFF status, Space scope, active locks, and repo guide
+  cub agent test [--json]          Run a 2-second offline pre-write hold self-test (0 repo files touched)
 
-Inspect, undo & setup:
-  cub agent changes [flags]        Show what agents changed in this Space/folder (--card, --export-md, --verify)
+Protect & remember (Zero Hub):
+  cub agent lock KEY [flags]       Lock a setting KEY against agent overwrites (--reason, --unlock, --list)
+  cub agent why KEY [flags]        Explain every recorded change to KEY (--vercel production|preview)
+  cub agent changes [flags]        Show recorded edits & reasons (--card, --export-md, --verify)
   cub agent undo [TARGET]          Config-only undo without resetting source code (--dry-run)
-  cub agent card [--dir DIR]       Compact status card of tracked settings, locks, and reasons (--space, --guide)
-  cub agent status [flags]         Inspect active agent ID, session marker, profile, and ledger (--json)
+
+Run, starters & sandboxes (Zero Hub):
+  cub agent claude [flags]         Start Claude Code in this Space (--in nono|coder:WS|daytona:SB, --with STACK)
+  cub agent codex  [flags]         Start Codex CLI in this Space (--in, --with, --space, --test)
+  cub agent agy    [flags]         Start Antigravity in this Space (--in, --with, --space, --test)
+  cub agent starter [NAME|list]    Apply or save secret-free starters (--save -> confighub.starter.yaml | apply)
+  cub agent connect [STACK...]     Attach stacks (vercel, stripe, fly, cloudflare, flux...) to this Space
+  cub agent sandbox TARGET -- CMD  Run any command in nono, daytona:SB, or coder:WS with live-key guard
+
+Share & graduate (Zero -> Local / Cloud Hub):
+  cub agent share APP [flags]      Share staging env + brokered/sealed test keys in memory (zero .env on disk)
+  cub agent join URL -- CMD        Join a shared test environment strictly in memory
+  cub agent preview [flags]        Run app with staging, production, try, or --from-live Friday settings
+  cub agent push [flags]           Promote Space operational memory & locks to Cloud Hub (--cloud) or Local Hub (--local)
+
+GitOps & live delivery (Zero / Local / Cloud Hub):
   cub agent inventory [DIR]        Map Kustomize overlays, Helm releases, Argo/Flux apps & env diffs offline
   cub agent drift [flags]          Read-only Kubernetes managedFields drift report
-  cub agent halt [--agent NAME]    Stop active agent sessions at their next tool call
-  cub agent resume                 Clear the local halt marker so agent sessions can run again
-  cub agent permissions [flags]    Inspect and tighten Claude Code permission rules
-  cub agent checks [LEVEL]         Configure MCP call checks (off|log|warn|repeats|ask)
-  cub agent auth [flags]           Zero-install Ed25519 agent identity bootstrap (agent-auth)
-  cub agent mcp                    Start read-only local stdio MCP server (5 inspection tools)
-  cub agent setup [--remove]       Auto-detect & wire Claude Code, Codex CLI, and Antigravity hooks globally
-  cub agent test [--json]          Run a 2-second offline pre-write hold self-test (0 repo files touched)
-  cub agent hook                   Claude Code / Codex hook entrypoint
-
-Local / Cloud Hub:
   cub agent adopt DIR [flags]      Adopt an app into a Hub (base + staging + approval-gated production)
   cub agent deliver APP [flags]    Deliver approved production config 1:1 to Vercel, Fly, Heroku, Unikraft (--compare)
   cub agent rollback APP [flags]   Roll back an approved production change with a recorded --reason
-  cub agent require-approval ...   Gate a variant on human approval and mint a scoped --agent key
-  cub agent run claude|codex|agy   Explicit form of cub agent claude|codex|agy
+
+Safety, keys & setup:
+  cub agent halt [--agent NAME]    Stop all active agent sessions at their next tool call (cub agent resume clears)
+  cub agent resume                 Clear the local halt marker so agent sessions can run again
+  cub agent permissions [flags]    Audit and narrow wide Claude Code permission allowlists
+  cub agent checks [LEVEL]         Watch/throttle mutating MCP tool calls (off|log|warn|repeats|ask)
+  cub agent mcp                    Start zero-server read-only local stdio MCP server (Cursor/Windsurf)
+  cub agent setup [--remove]       Wire or cleanly remove hooks + skills across Claude, Codex, and Antigravity
+  cub agent status [flags]         Inspect active agent ID, session marker, profile, and ledger (--json)
+  cub agent require-approval ...   Gate a variant on human approval and mint a scoped --agent proposer key
   cub agent reach NAME             Show every right an agent key holds in the hub
-  cub agent revoke NAME            Revoke an agent key and active sessions immediately (revoke-agent)
+  cub agent revoke NAME            Revoke an agent key and active sessions immediately
+  cub agent auth [flags]           Zero-install Ed25519 agent identity bootstrap
+  cub agent run claude|codex|agy   Explicit form of cub agent claude|codex|agy
   cub agent ask ...                Record a cross-agent change request
+  cub agent hook                   Claude Code / Codex / Antigravity hook entrypoint
 `,
 	"repo": `cub repo: inspect, adopt, review, deliver, and promote repository config (Zero -> Local/Cloud).
 

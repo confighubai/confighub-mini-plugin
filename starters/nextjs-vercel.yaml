@@ -1,9 +1,9 @@
 starter: nextjs-vercel
 version: 1
-about: A Next.js app deployed by Vercel.
+about: A Next.js app deployed on Vercel.
 after: [vercel]
 looks_for:
-  files: [.env.production]
+  any_file: [.env.production, .env.local, vercel.json]
   keys:
     - file: package.json
       key: dependencies.next
