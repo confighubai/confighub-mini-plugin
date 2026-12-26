@@ -47,11 +47,11 @@ In an earlier run on a Kubernetes file, an agent was asked whether the api was r
 
 `CUB_MINI_HISTORY=0` turns this history off.
 
-**Optional 30-day backfill from before installation (off by default).** Earlier local Claude Code transcripts are **not** scanned by default (`CUB_MINI_EARLIER_SESSIONS=0`). If you explicitly opt in with `CUB_MINI_EARLIER_SESSIONS=lazy` (on demand when running `/confighub:why` or `changes`) or `=1` (once at first `SessionStart`), the plugin reads that folder’s available Claude Code transcripts from the past 30 days to recover settings changed with Claude Code’s file editors and recognized commands such as `kubectl scale` and `vercel env add`, along with the request that prompted each change. This happens on your machine. Use `/confighub:changes --summary` to see the summary again. In Codex, the local record starts when you enable the hooks.
+**Optional 30-day backfill from before installation (off by default).** Earlier local Claude Code transcripts are **not** scanned by default (`CUB_MINI_EARLIER_SESSIONS=0`). If you explicitly opt in with `CUB_MINI_EARLIER_SESSIONS=lazy` (on demand when running `/cub:why` or `changes`) or `=1` (once at first `SessionStart`), the plugin reads that folder’s available Claude Code transcripts from the past 30 days to recover settings changed with Claude Code’s file editors and recognized commands such as `kubectl scale` and `vercel env add`, along with the request that prompted each change. This happens on your machine. Use `/cub:changes --summary` to see the summary again. In Codex, the local record starts when you enable the hooks.
 
 **Who edited the file?** A Git diff shows the changed lines. If the record doesn’t identify their editor, the recap says the author is unknown. The request behind a setting can still explain why it changed. [Fresh-chat example](runs/2026-12-12/recap/README.md).
 
-**When the answer used what the Claude plugin kept.** An agent that was told the history says "it was raised for your launch" without saying how it knew. So when its answer repeats the earlier request, or names the value it was given, the end of the turn says so, once a week for each value in a folder: "ConfigHub plugin: the agent was told why RATE_LIMIT_PER_MIN is 600: an earlier session set it, asked "We launch on Product Hunt on Tuesday; raise the rate limit." Every change to it: /confighub:why RATE_LIMIT_PER_MIN". A request quoted in any line is as many whole sentences as fit in two hundred characters, since the reason is often in the second. The line says what the agent did with what it knew, "the agent left RATE_LIMIT_PER_MIN at 600, knowing why" or "changed RATE_LIMIT_PER_MIN from 600 knowing why it was set", and comes at most once a day for a folder.
+**When the answer used what the Claude plugin kept.** An agent that was told the history says "it was raised for your launch" without saying how it knew. So when its answer repeats the earlier request, or names the value it was given, the end of the turn says so, once a week for each value in a folder: "ConfigHub plugin: the agent was told why RATE_LIMIT_PER_MIN is 600: an earlier session set it, asked "We launch on Product Hunt on Tuesday; raise the rate limit." Every change to it: /cub:why RATE_LIMIT_PER_MIN". A request quoted in any line is as many whole sentences as fit in two hundred characters, since the reason is often in the second. The line says what the agent did with what it knew, "the agent left RATE_LIMIT_PER_MIN at 600, knowing why" or "changed RATE_LIMIT_PER_MIN from 600 knowing why it was set", and comes at most once a day for a folder.
 
 **When a change reaches more than one environment.** When an agent changes a value in a file that several environments read, a Kustomize base, a shared Helm values file, a shared Terraform var file, or a `.env` beside `.env.staging` and `.env.production`, the end of the turn says so, and names the file that would change one environment only: "ConfigHub plugin: memory_mb 2048 → 1024 in common.tfvars reaches staging and prod. staging.tfvars would change staging only." For a shared `.env`, the line says that production has the change too:
 
@@ -69,7 +69,7 @@ The person's line is not shown when the agent's own answer already named that fi
 
 **When the hub kept something for you** (with the local hub or another hub). When an agent's turn ends with the hub having kept a value with its reason, taken a new version while keeping your values, written the copies out as files, or copied the work to another hub, the end of the turn says what, in one line: "ConfigHub plugin: kept theme dark and footer Support desk, floor 3 in startpage-mine, each with its reason, so a later version will not overwrite them." It comes the first time in a week for each kind in a folder, and never instead of a change waiting for your approval. `CUB_MINI_TELL=0` turns it off.
 
-`/confighub:changes` and `/confighub:why` are for you. The agent cannot run them.
+`/cub:changes` and `/cub:why` are for you. The agent cannot run them.
 
 ## The pre-write undo hold (before an edit or deploy silently undoes a change)
 
@@ -88,7 +88,7 @@ Same-turn retries are held until you confirm in your next message (verified **6/
 
 ## Holding direct production env commands
 
-An agent that works with your own sign-in to a host can change production settings directly. On `v0.99.48+`, the plugin refuses direct production env commands — including `fly secrets set/unset/import`, `fly deploy -e/--env`, `vercel env add ... production`, `vercel --prod -e/--env/--build-env`, `npx`/`pnpm dlx`/`bunx`/`yarn dlx`/`npm exec` wrappers, `heroku config:set/unset`, and `kraft cloud deploy -e` — across **all same-turn retries** before anything runs. The agent is told what it would change on production, that nothing has run, and either to ask you to confirm in your next message (with `/confighub:staging` offered to add server-side approvals) or to propose the change to the hub where the app is kept. A credential is never proposed: you set it yourself.
+An agent that works with your own sign-in to a host can change production settings directly. On `v0.99.48+`, the plugin refuses direct production env commands — including `fly secrets set/unset/import`, `fly deploy -e/--env`, `vercel env add ... production`, `vercel --prod -e/--env/--build-env`, `npx`/`pnpm dlx`/`bunx`/`yarn dlx`/`npm exec` wrappers, `heroku config:set/unset`, and `kraft cloud deploy -e` — across **all same-turn retries** before anything runs. The agent is told what it would change on production, that nothing has run, and either to ask you to confirm in your next message (with `/cub:staging` offered to add server-side approvals) or to propose the change to the hub where the app is kept. A credential is never proposed: you set it yourself.
 
 An app is production unless its name says otherwise: `shop` and `api-production` are held, while `shop-staging`, `api-staging`, or `shop-pr-42` are not. Plain code-only deploys like `vercel --prod` without env flags remain allowed. Because the hold blocks same-turn retries until you explicitly confirm in your next message, the agent cannot talk itself past the gate in the same turn. Set `CUB_MINI_HOLD_PRODUCTION=strict` (or `CUB_MINI_MODE=team`) to refuse direct production env commands on **every** attempt, even after chat confirmation. Hard separation still requires keeping production credentials out of the agent's shell + a Hub, since hooks only govern tool calls inside the hooked coding agent.
 
@@ -129,7 +129,7 @@ A value set on the command line is recorded too. It is recorded under the name i
 
 - `kubectl scale`, `set image`, `set env`, `label`, `annotate` and `patch`;
 - `helm install` and `upgrade` with `--set`;
-- `vercel env add` and `rm`, `supabase secrets set` and `unset`, `fly secrets set` and `unset`, `railway variables set`, `gh secret set` and `gh variable set`, `aws ssm put-parameter`, and `terraform apply` with `-var` and `-var-file`. A value set this way is recorded under the service and the environment, `Vercel/production/RATE_LIMIT_PER_MIN`, so `/confighub:why RATE_LIMIT_PER_MIN` or `/confighub:why Vercel/production` answers; the value of a secret is never kept, only its name and the request. The next agent is told of such a change when it lists or sets the same name, or reads a file that sets it. To ask Vercel what the linked project holds now, run `cub agent why RATE_LIMIT_PER_MIN --vercel production` explicitly. It calls the installed CLI with the linked project and organization, shows current project settings beside local env files, and withholds credentials and marked secrets. This does not inspect a running deployment. Hooks make no service request; other providers are not read back.
+- `vercel env add` and `rm`, `supabase secrets set` and `unset`, `fly secrets set` and `unset`, `railway variables set`, `gh secret set` and `gh variable set`, `aws ssm put-parameter`, and `terraform apply` with `-var` and `-var-file`. A value set this way is recorded under the service and the environment, `Vercel/production/RATE_LIMIT_PER_MIN`, so `/cub:why RATE_LIMIT_PER_MIN` or `/cub:why Vercel/production` answers; the value of a secret is never kept, only its name and the request. The next agent is told of such a change when it lists or sets the same name, or reads a file that sets it. To ask Vercel what the linked project holds now, run `cub agent why RATE_LIMIT_PER_MIN --vercel production` explicitly. It calls the installed CLI with the linked project and organization, shows current project settings beside local env files, and withholds credentials and marked secrets. This does not inspect a running deployment. Hooks make no service request; other providers are not read back.
 
 For example, two Codex agents scaled the api with `kubectl` and edited no file. `why` still shows both changes:
 
@@ -162,7 +162,7 @@ With `CUB_MINI_ASK_REASONS=1`, the agent is asked why it set these values too. T
 - What the agent said at the end of each turn.
 - What each turn cost in model use: the model, the number of calls, and the tokens in and out. The Claude plugin reads these counts from Claude Code's own record of the session, and keeps nothing else from it ([model use](#model-use)).
 
-**The agent's own reason.** When an agent turns a requirement into a value, it usually says what it chose and why, and that account stays in the session. At the end of each turn that changed configuration, the Claude plugin reads what the agent wrote in that turn, from Claude Code's transcript, and keeps, with each value it changed and named, what it said about that value. The agent is asked nothing, and nothing is added to its context. `/confighub:why` shows it under the change:
+**The agent's own reason.** When an agent turns a requirement into a value, it usually says what it chose and why, and that account stays in the session. At the end of each turn that changed configuration, the Claude plugin reads what the agent wrote in that turn, from Claude Code's transcript, and keeps, with each value it changed and named, what it said about that value. The agent is asked nothing, and nothing is added to its context. `/cub:why` shows it under the change:
 
 ```
 Deployment/api/spec.replicas, in k8s/api.yaml: 2 in the file now
@@ -175,7 +175,7 @@ Deployment/api/spec.replicas, in k8s/api.yaml: 2 in the file now
 
 Only the agent's own words are kept, quoted, never summarized, with credentials taken out, and only for a value whose key they name. They are not given to a later agent. With a hub, they go into the revision's description, and `cub unit blame` / revision history shows them. `CUB_MINI_DECISIONS=0` turns this off. In Codex, only the agent's closing message is read.
 
-`/confighub:why` also lists changes the agent made directly on a cluster to the same resource.
+`/cub:why` also lists changes the agent made directly on a cluster to the same resource.
 
 **What was changed outside an agent session.** Sometimes a file an agent changed has changed again since: by hand, by another program, or by Git. Before the next request, the Claude plugin records that change as made outside a session. So it is never put down to the agent, and the next agent is told.
 
@@ -224,7 +224,7 @@ You set each setting in Claude Code's settings, under `env`.
 | Setting | What it does | When you would set it |
 |---|---|---|
 | `CUB_MINI_MODE=team` | Single policy switch bundling `EARLIER_SESSIONS=0`, `COUNT=0`, `HOLD_PRODUCTION=strict`, and `AUTO_ALLOW_BASH=0` (individual env vars override). | For team or enterprise rollouts via managed `settings.json` or repo `.claude/settings.json`. |
-| `CUB_MINI_EARLIER_SESSIONS=1` / `lazy` | **Off by default (`0`).** Opt in with `lazy` (read earlier 30-day transcripts only on demand for `/confighub:why` or `changes`) or `1` (scan once at first `SessionStart`). | When you want to look up setting changes from before you installed the plugin. |
+| `CUB_MINI_EARLIER_SESSIONS=1` / `lazy` | **Off by default (`0`).** Opt in with `lazy` (read earlier 30-day transcripts only on demand for `/cub:why` or `changes`) or `1` (scan once at first `SessionStart`). | When you want to look up setting changes from before you installed the plugin. |
 | `CUB_MINI_HISTORY=0` | Turns off the history the next agent is told when it reads a file. | When you do not want the agent told of earlier changes. |
 | `CUB_MINI_ASK_REASONS=1` | Asks the agent for a reason for each value it sets, in its own answer. | When you want a reason beside every value, including values set by commands. Turn it on with `CUB_MINI_RECORD_IN_REPO=1`, since a record kept in the repository has reasons but never the requests. |
 | `CUB_MINI_PULL_REQUEST=1` | Adds the record and its reasons to each pull request the agent opens with `gh`. | When reviewers should see what the agent changed and why, or the record must outlive a sandbox. |
@@ -232,7 +232,7 @@ You set each setting in Claude Code's settings, under `env`.
 | `CUB_MINI_CHECKS=LEVEL` | Sets [how closely MCP calls are watched](#how-closely-mcp-calls-are-watched) in every folder, over a folder's own choice: `off`, `log`, `warn`, `repeats` or `ask`. | When you want one level everywhere |
 | `CUB_MINI_STOP_BEFORE_UNDO=0` | Turns off the pre-write undo hold (default: refuses silent file/deploy undos across same-turn retries until you confirm in your next message). | When you do not want edits or commands held back. |
 | `CUB_MINI_HOLD_PRODUCTION=strict` / `0` | `strict`: refuses direct production env commands on *every* attempt even after chat confirmation (default holds across all same-turn retries until your next message); `0`: turns the hold off. | Set `strict` (or `CUB_MINI_MODE=team`) so agents must always use a hub; set `0` only if agents may change production directly. |
-| `CUB_MINI_AUTO_ALLOW_BASH=1` | **Off by default (`false`).** Keeps Claude Code Bash confirmation prompts enabled (`autoAllowBashIfSandboxed: false`) when `/confighub:staging` configures the local sandbox; set `1` to opt in to auto-allowing sandboxed Bash. | When you explicitly want sandboxed Bash commands auto-allowed without confirmation prompts. |
+| `CUB_MINI_AUTO_ALLOW_BASH=1` | **Off by default (`false`).** Keeps Claude Code Bash confirmation prompts enabled (`autoAllowBashIfSandboxed: false`) when `/cub:staging` configures the local sandbox; set `1` to opt in to auto-allowing sandboxed Bash. | When you explicitly want sandboxed Bash commands auto-allowed without confirmation prompts. |
 | `CUB_MINI_READ_CLUSTER=1` | Before an apply, reads the live objects its manifests describe, with `kubectl get`. If a value on the cluster was set by hand, by a controller or by a script, and no agent session recorded it, the command is held back once. | When values on the cluster are also changed outside agent sessions. It is off by default because it reads the cluster before each apply. |
 | `CUB_MINI_DECISIONS=0` | Turns off keeping what the agent said about each value it changed ([above](#what-it-records-and-what-it-does-not)). | When you do not want the agent's own words in the record. |
 | `CUB_MINI_SIGN=0` | Turns off signing the record. Signing is on by default: each entry is signed as it is written ([signed records](signed-records.md)). | When you do not need to check that the record was not changed. |
@@ -241,9 +241,9 @@ You set each setting in Claude Code's settings, under `env`.
 | `CUB_MINI_COUNT=0` | Turns off counting, on this machine, how often you use each part of the Claude plugin. The count is never sent anywhere. | When you do not want even a local count. |
 | `CUB_MINI_TIPS=0` | Turns off tips. A tip is a line shown to you, never to the agent, at the end of a turn in which the local hub would have helped (see below). | When you do not want the tips. |
 
-**About tips.** ConfigHub is a hub: a place where your configuration is kept, with every change, who made it and why ([ConfigHub docs](https://docs.confighub.com)). The Local Hub is a local ConfigHub server via official `confighub/cub-server` ([install the local hub](install-mini.md)). A tip appears after a turn in which the Local Hub would have helped. One example is a value that an earlier session set for a reason, and that is now changed. The tip begins "ConfigHub plugin:", says what happened in your own values and file names, and ends with the step to take: `/confighub:staging`, typed in the app's folder, or `cub repo adopt FOLDER --pattern APP` where the app starts like one a hub already holds. With no Local Hub installed, no tip is shown in a folder's first week: the Claude plugin has to have done something for you before it suggests more. A line about an app a hub already holds, in the folder or one below it, is shown at once.
+**About tips.** ConfigHub is a hub: a place where your configuration is kept, with every change, who made it and why ([ConfigHub docs](https://docs.confighub.com)). The Local Hub is a local ConfigHub server via official `confighub/cub-server` ([install the local hub](install-mini.md)). A tip appears after a turn in which the Local Hub would have helped. One example is a value that an earlier session set for a reason, and that is now changed. The tip begins "ConfigHub plugin:", says what happened in your own values and file names, and ends with the step to take: `/cub:staging`, typed in the app's folder, or `cub repo adopt FOLDER --pattern APP` where the app starts like one a hub already holds. With no Local Hub installed, no tip is shown in a folder's first week: the Claude plugin has to have done something for you before it suggests more. A line about an app a hub already holds, in the folder or one below it, is shown at once.
 
-Each kind of tip is shown at most once a week for a project, and a line about one value at most once a week for the folder. The same line appears under `/confighub:why` and in the review when more than one session set a value. `cub agent changes --tips` (or `bin/confighub agent changes --tips` from the plugin) counts the tips on this machine. It also says how often you used each part of the Claude plugin, such as `/confighub:why` or `/confighub:inventory`, and when you last did. Nothing is sent anywhere.
+Each kind of tip is shown at most once a week for a project, and a line about one value at most once a week for the folder. The same line appears under `/cub:why` and in the review when more than one session set a value. `cub agent changes --tips` (or `bin/confighub agent changes --tips` from the plugin) counts the tips on this machine. It also says how often you used each part of the Claude plugin, such as `/cub:why` or `/cub:inventory`, and when you last did. Nothing is sent anywhere.
 
 ## Model use
 
@@ -253,7 +253,7 @@ Each kind of tip is shown at most once a week for a project, and a line about on
 
 **Where you see it.**
 
-- `/confighub:changes` ends each session with a line such as:
+- `/cub:changes` ends each session with a line such as:
 
   ```
   Model use: claude-opus-4-6, 3 calls; 97,258 tokens in (86,246 from the cache), 593 out.
@@ -308,7 +308,7 @@ From 0.49.0 the Claude plugin installs as `confighub`. Before that, it was `conf
 claude plugin uninstall confighub-mini@confighub-mini
 claude plugin marketplace remove confighub-mini
 claude plugin marketplace add confighubai/confighub-mini-plugin
-claude plugin install confighub@confighub
+claude plugin install cub@confighub
 ```
 
 In Codex, run `agent setup` from the new plugin again. It replaces the hooks made under the old name.

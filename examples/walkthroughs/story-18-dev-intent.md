@@ -135,7 +135,7 @@ An unpacked confighub mini package (from the [releases page](https://github.com/
 
 Two apps on the team's pattern, each with staging and a production copy that changes only with Ana's approval; rules that kept a value over the limit from ever reaching a service; and a second app made from the first.
 
-The full story asks for all of this in one request to an agent, which can also run in a sandbox of its own, and lets a reviewer read why the agent chose each value (`/confighub:why` in Claude Code). [A new app](../../docs/journeys/new-app.md) shows the one-request version with the Claude plugin.
+The full story asks for all of this in one request to an agent, which can also run in a sandbox of its own, and lets a reviewer read why the agent chose each value (`/cub:why` in Claude Code). [A new app](../../docs/journeys/new-app.md) shows the one-request version with the Claude plugin.
 
 ## Agent
 

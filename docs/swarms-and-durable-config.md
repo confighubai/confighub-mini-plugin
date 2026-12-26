@@ -67,7 +67,7 @@ One ~7 MB MIT plugin (`confighubai/confighub-mini-plugin`) drops natively into *
 - **Claude Code:**
   ```bash
   claude plugin marketplace add confighubai/confighub-mini-plugin
-  claude plugin install confighub@confighub
+  claude plugin install cub@confighub
   ```
 - **Google Antigravity (`agy`):** place `plugins/confighub` from the release tarball (or symlink your local checkout) into `~/.gemini/config/plugins/confighub`:
   ```bash

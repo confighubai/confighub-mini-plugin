@@ -17,7 +17,7 @@ Local Hub server installation is provided by the official **[`confighub/cub-serv
 
 ## Using Zero Hub without installing `cub`
 
-- **In Zero Hub (plugin-only):** Use the 6 Claude slash commands (`/confighub:why`, `/confighub:changes`, `/confighub:help`, `/confighub:inventory`, `/confighub:staging`, `/confighub:to-hub`) — no separate `cub` install needed. On Codex CLI or Google Antigravity, call `~/.codex/confighub/bin/confighub` or `$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub` directly.
+- **In Zero Hub (plugin-only):** Use the 6 Claude slash commands (`/cub:why`, `/cub:changes`, `/cub:help`, `/cub:inventory`, `/cub:staging`, `/cub:to-hub`) — no separate `cub` install needed. On Codex CLI or Google Antigravity, call `~/.codex/confighub/bin/confighub` or `$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub` directly.
 - **Running CLI commands directly in your terminal:** Install the real, up-to-date `cub` CLI (`v0.11+`, `curl -fsSL https://hub.confighub.com/cub/install.sh | sh` — see [docs.confighub.com](https://docs.confighub.com)). When you first run a Local Hub or `cub secret` command interactively, the plugin prompts `Install ConfigHub open source tools? [y/N]` to install `cub` plus official plugins progressively.
 
 **Which commands need a hub vs. Zero Hub (plugin alone):**
@@ -27,7 +27,7 @@ Local Hub server installation is provided by the official **[`confighub/cub-serv
 ## What you are installing
 
 - **Universal next step — Cloud Hub (macOS Apple Silicon & Intel, Linux, sandboxes, `c3agent` pods):** sign up at [hub.confighub.com](https://hub.confighub.com) (or deploy [self-hosted Helm](self-hosted-helm.md)) and run `cub auth login`. Zero local database or architecture limits.
-- **Optional offline laptop mode — Local Hub on Apple Silicon Macs (zero Docker, zero account):** `cub server local up` (`v0.5.1+`, or `/confighub:staging` / `cub local start`) downloads the official OSS ConfigHub server, Web UI, and PostgreSQL (**~125 MB download; ~490 MB on disk after first start including download cache**) into `~/.confighub/local`, binds loopback-only (`127.0.0.1` via `CONFIGHUB_LISTEN_ADDRESS`), runs migrations, starts all three as ordinary local processes, and signs `cub` in automatically.
+- **Optional offline laptop mode — Local Hub on Apple Silicon Macs (zero Docker, zero account):** `cub server local up` (`v0.5.1+`, or `/cub:staging` / `cub local start`) downloads the official OSS ConfigHub server, Web UI, and PostgreSQL (**~125 MB download; ~490 MB on disk after first start including download cache**) into `~/.confighub/local`, binds loopback-only (`127.0.0.1` via `CONFIGHUB_LISTEN_ADDRESS`), runs migrations, starts all three as ordinary local processes, and signs `cub` in automatically.
 - **Self-hosted local Kubernetes option (Linux, Intel Macs, or `kind`):** deploy into a local `kind` cluster or existing Kubernetes cluster with `cub server install -i` (from the same `confighub/cub-server` plugin). Want native zero-Docker `cub server local up` on Linux or Intel macOS? Upvote or comment on [`confighub/cub-server#50`](https://github.com/confighub/cub-server/issues/50).
 
 ## Install in one step, from Claude Code
@@ -35,7 +35,7 @@ Local Hub server installation is provided by the official **[`confighub/cub-serv
 1. Install the MIT Zero-Hub Claude Code plugin:
    ```bash
    claude plugin marketplace add confighubai/confighub-mini-plugin
-   claude plugin install confighub@confighub
+   claude plugin install cub@confighub
    ```
 2. Install the official `cub-server` plugin and start your Local Hub:
    ```bash
@@ -43,7 +43,7 @@ Local Hub server installation is provided by the official **[`confighub/cub-serv
    cub server local up
    ```
    *(Once `cub` is installed, `cub local start`, `cub local status`, `cub local open`, `cub local stop`, and `cub local uninstall --delete-data` delegate directly to `cub server local up|status|open|down|down --purge`.)*
-3. Inside Claude Code, run `/confighub:staging` in your app folder to create `base`, `staging`, and approval-gated `live` copies on the hub, or `/confighub:to-hub` to push local change history to either your Local Hub or Cloud Hub.
+3. Inside Claude Code, run `/cub:staging` in your app folder to create `base`, `staging`, and approval-gated `live` copies on the hub, or `/cub:to-hub` to push local change history to either your Local Hub or Cloud Hub.
 
 ## Install by hand, without the plugin
 
@@ -82,7 +82,7 @@ To upgrade the Claude Code Zero-Hub plugin:
 
 ```bash
 claude plugin marketplace update confighub
-claude plugin update confighub@confighub
+claude plugin update cub@confighub
 ```
 
 ## Remove the hub

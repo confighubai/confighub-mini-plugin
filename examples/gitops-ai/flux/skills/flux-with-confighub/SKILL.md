@@ -9,8 +9,8 @@ Use this skill when working in a Kubernetes GitOps repository deployed by Flux.
 
 ## 1. Check both sides before changing anything
 
-- **Repo intent (offline, no cluster needed):** Run `/confighub:inventory` or `confighub mini inventory .` to map every `Kustomization`, `HelmRelease`, `GitRepository`/`OCIRepository`, and `flux-system` path.
-- **Change history:** Run `/confighub:why KEY` or `cub agent changes --why KEY` to see why a setting currently has its value before modifying it.
+- **Repo intent (offline, no cluster needed):** Run `/cub:inventory` or `confighub mini inventory .` to map every `Kustomization`, `HelmRelease`, `GitRepository`/`OCIRepository`, and `flux-system` path.
+- **Change history:** Run `/cub:why KEY` or `cub agent changes --why KEY` to see why a setting currently has its value before modifying it.
 - **Cluster state (if connected):** Use the Flux MCP server (`flux-operator-mcp`) or `flux get kustomizations,helmreleases -A` to inspect live reconciliation and errors. Never guess cluster health from Git alone.
 
 ## 2. Choose the right path for this repo

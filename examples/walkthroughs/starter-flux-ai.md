@@ -16,8 +16,8 @@ You need: a Flux GitOps repository, Git, and Claude Code or Codex CLI (zero upst
 | | By hand | Ask your agent |
 |---|---|---|
 | Wire the repo (or run non-globally in a Space) | Copy `.claude/settings.json`, `AGENTS.md`, and `flux-with-confighub` from [`examples/gitops-ai/flux/`](../gitops-ai/flux/README.md) (step 1), or launch non-globally with `cub agent claude --space flux-staging --with flux` | "Add the Flux + ConfigHub repo setup files from examples/gitops-ai/flux without touching cluster manifests." |
-| Map & diff envs | `/confighub:inventory` and `flux get kustomizations,helmreleases -A` (step 3) | "Map what this Flux repo deploys, compare staging vs. production, and check live Flux reconciliation status." |
-| Explain, lock, & graduate changes | `/confighub:why ORDER_LIMIT` (step 4), lock critical fields with `cub agent lock`, and promote local `values.yaml` / `AppConfig/YAML` / K8s changes + guards via `cub agent push --space flux-staging` | "Why is ORDER_LIMIT set to 250 in staging instead of 100? Promote our staging `values.yaml` decisions and locks to ConfigHub." |
+| Map & diff envs | `/cub:inventory` and `flux get kustomizations,helmreleases -A` (step 3) | "Map what this Flux repo deploys, compare staging vs. production, and check live Flux reconciliation status." |
+| Explain, lock, & graduate changes | `/cub:why ORDER_LIMIT` (step 4), lock critical fields with `cub agent lock`, and promote local `values.yaml` / `AppConfig/YAML` / K8s changes + guards via `cub agent push --space flux-staging` | "Why is ORDER_LIMIT set to 250 in staging instead of 100? Promote our staging `values.yaml` decisions and locks to ConfigHub." |
 | Undo repo setup | Delete `.claude/settings.json`, `.claude/skills/flux-with-confighub/`, `AGENTS.md`, and `.mcp.json` (step 5) | "Remove the ConfigHub AI setup files from this repo and leave all Flux manifests untouched." |
 
 Without ConfigHub: an AI agent with Flux CLI or MCP sees live reconciliation status but has no record of why values changed across sessions or which folders differ before committing to Git.
@@ -37,7 +37,7 @@ A Flux GitOps repository (`HelmRelease` or Kustomize), Git, and Claude Code or C
 
 ### Steps
 
-1. Copy the starter files from [`examples/gitops-ai/flux/`](../gitops-ai/flux/README.md) into your Flux repository (works for every teammate who clones it; Claude prompts once to trust `confighub@confighub` without editing `~/.claude/` behind their back).
+1. Copy the starter files from [`examples/gitops-ai/flux/`](../gitops-ai/flux/README.md) into your Flux repository (works for every teammate who clones it; Claude prompts once to trust `cub@confighub` without editing `~/.claude/` behind their back).
    <!-- run: setup -->
    ```sh
    mkdir -p .claude/skills/flux-with-confighub
@@ -55,7 +55,7 @@ A Flux GitOps repository (`HelmRelease` or Kustomize), Git, and Claude Code or C
    ```sh
    ./plugins/confighub/bin/confighub mini inventory --dir .
    ```
-4. Edit a non-production staging value in Claude Code and verify `/confighub:why` (or `mini changes --why`) keeps the reason across sessions; pair with `flux get kustomizations,helmreleases -A` for live cluster status.
+4. Edit a non-production staging value in Claude Code and verify `/cub:why` (or `mini changes --why`) keeps the reason across sessions; pair with `flux get kustomizations,helmreleases -A` for live cluster status.
    <!-- run: inspect-why -->
    ```sh
    ./plugins/confighub/bin/confighub mini changes --why ORDER_LIMIT --dir .
@@ -75,14 +75,14 @@ Delete `.claude/settings.json`, `.claude/skills/flux-with-confighub/`, `AGENTS.m
 When working inside a Flux repository with [`AGENTS.md`](../gitops-ai/flux/AGENTS.md) and `flux-with-confighub`:
 
 - **Use Flux CLI / Flux MCP** for live cluster reconciliation, `Kustomization` and `HelmRelease` health, and cluster events.
-- **Use ConfigHub** (`/confighub:inventory`, `/confighub:why`, `cub repo upload --change-desc`) for repo mapping, cross-environment diffs, change history, and Kustomize production proposals.
+- **Use ConfigHub** (`/cub:inventory`, `/cub:why`, `cub repo upload --change-desc`) for repo mapping, cross-environment diffs, change history, and Kustomize production proposals.
 - **Never** run `cub variant approve --change-order`, `cub repo deploy-from-hub`, or `kubectl apply` against a production cluster yourself. Always hand the exact printed `cub variant approve --change-order BASE/ORDER` command to the person.
 
 ## Testing
 
 <!-- agent-task: deploy -->
 > Wire this Flux GitOps repository with the ConfigHub plugin declaration, AGENTS.md, and flux-with-confighub skill without modifying any Flux manifests.
-<!-- agent-check deploy: test -f .claude/settings.json && grep -q 'confighub@confighub' .claude/settings.json && test -f AGENTS.md && test -f .claude/skills/flux-with-confighub/SKILL.md -->
+<!-- agent-check deploy: test -f .claude/settings.json && grep -q 'cub@confighub' .claude/settings.json && test -f AGENTS.md && test -f .claude/skills/flux-with-confighub/SKILL.md -->
 <!-- agent-task: update -->
 > Add the optional Flux MCP pairing (.mcp.json) and explain how staging and production differ using read-only inventory.
 <!-- agent-check update: test -f .mcp.json && grep -q 'flux-operator-mcp' .mcp.json -->

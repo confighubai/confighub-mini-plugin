@@ -83,7 +83,7 @@ When working inside a Sveltos fleet repo with [`AGENTS.md`](../gitops-ai/sveltos
 
 <!-- agent-task: deploy -->
 > Run sveltos-ai-setup.sh --dry-run first, then apply the project-scoped Sveltos + ConfigHub AI setup for Claude Code in this fleet repo.
-<!-- agent-check deploy: test -f .claude/settings.json && grep -q 'confighub@confighub' .claude/settings.json && test -f AGENTS.md && test -f .claude/skills/sveltos-with-confighub/SKILL.md -->
+<!-- agent-check deploy: test -f .claude/settings.json && grep -q 'cub@confighub' .claude/settings.json && test -f AGENTS.md && test -f .claude/skills/sveltos-with-confighub/SKILL.md -->
 <!-- agent-task: update -->
 > Also add Codex skill wiring via sveltos-ai-setup.sh --client both without touching any ClusterProfile manifests.
 <!-- agent-check update: test -f .claude/skills/sveltos-with-confighub/SKILL.md && test -f AGENTS.md -->

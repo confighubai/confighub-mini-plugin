@@ -19,7 +19,7 @@ You need: Claude Code, and an unpacked confighub mini package (from the [release
 | Put production behind approval | `cub agent require-approval api --variant live --agent bot` | "Make sure an agent cannot change this app's production settings without my say. Staging can change freely." |
 | An agent proposes a change | `cub --context bot mini upload . --component api --change-desc "Cache on for next week's sale"` (step 7) | Your agent can run the same command. |
 | Approve production | `cub variant approve --change-order api` | You approve it yourself. |
-| Read the record | `/confighub:changes` in Claude Code (step 9) | Your agent can run the same command. |
+| Read the record | `/cub:changes` in Claude Code (step 9) | Your agent can run the same command. |
 
 Without ConfigHub: your agent changes `.env` directly, production included, and the next session has no record of why.
 
@@ -36,14 +36,14 @@ For a person following along in a terminal. Steps 1 and 9 are in Claude Code; th
 
 ### What you need
 
-Claude Code, and an unpacked confighub mini package (from the [releases page](https://github.com/confighubai/confighub-mini-plugin/releases)) on macOS or Linux. The local hub is a hub, a small ConfigHub server that keeps each setting with who changed it and why, running on your computer only. No Docker, no account. In Claude Code, `/confighub:staging`, typed in the app's folder, downloads and starts the same hub, and gives the app, under the folder's name, a staging and a production copy and the agent a key of its own, as steps 4 and 6 do.
+Claude Code, and an unpacked confighub mini package (from the [releases page](https://github.com/confighubai/confighub-mini-plugin/releases)) on macOS or Linux. The local hub is a hub, a small ConfigHub server that keeps each setting with who changed it and why, running on your computer only. No Docker, no account. In Claude Code, `/cub:staging`, typed in the app's folder, downloads and starts the same hub, and gives the app, under the folder's name, a staging and a production copy and the agent a key of its own, as steps 4 and 6 do.
 
 ### Steps
 
 1. Install the Claude plugin. From the next session on, it keeps a record of what agents change in configuration, and why; nothing else in a session changes:
    ```sh
    claude plugin marketplace add confighubai/confighub-mini-plugin
-   claude plugin install confighub@confighub
+   claude plugin install cub@confighub
    ```
 
 2. Set up a terminal and start a hub. `MINI` is the unpacked package; `CUB_CONFIG` is a new folder for this walkthrough's `cub` settings, so nothing of yours is touched:
@@ -118,11 +118,11 @@ Claude Code, and an unpacked confighub mini package (from the [releases page](ht
    CACHE=on
    ```
 
-9. The record. Start Claude Code in `~/walkthrough/api`, ask it to change a setting with a reason, then type `/confighub:changes` to see what the agent changed and why. In a second session, an agent about to undo that change is told about it first, with the request behind it ([try the Claude plugin on its own](../../docs/try-the-plugin.md)).
+9. The record. Start Claude Code in `~/walkthrough/api`, ask it to change a setting with a reason, then type `/cub:changes` to see what the agent changed and why. In a second session, an agent about to undo that change is told about it first, with the request behind it ([try the Claude plugin on its own](../../docs/try-the-plugin.md)).
 
 ### Undo it
 
-`cub local uninstall --name sam --delete-data` removes the hub and everything in it; then delete `~/walkthrough` and `~/.confighub-walkthrough`. `claude plugin uninstall confighub@confighub` removes the Claude plugin.
+`cub local uninstall --name sam --delete-data` removes the hub and everything in it; then delete `~/walkthrough` and `~/.confighub-walkthrough`. `claude plugin uninstall cub@confighub` removes the Claude plugin.
 
 ### What you have now
 
@@ -135,7 +135,7 @@ The full story adds the page Sam starts from, a signed download, the hub's data 
 For an AI agent asked to set this up in the person's project.
 
 - The request: "Make sure an agent cannot change this app's production settings without my say. Staging can change freely."
-- If no hub answers, ask the person to type `/confighub:staging` in the app's folder, which starts one and connects the app under the folder's name, and stop there. Otherwise, run `cub repo adopt . --name api --dry-run`, then without `--dry-run`, then `cub agent require-approval api --variant live --agent bot`.
+- If no hub answers, ask the person to type `/cub:staging` in the app's folder, which starts one and connects the app under the folder's name, and stop there. Otherwise, run `cub repo adopt . --name api --dry-run`, then without `--dry-run`, then `cub agent require-approval api --variant live --agent bot`.
 - End with one sentence on what the person now has. Tell them to run `cub changeorder list`, review the exact change, and approve it with `cub variant approve --change-order BASE/ORDER`, using the order ID shown there. Never approve a later change to production or use the no-order shorthand.
 - Done when `require-approval` has said that `api-live` waits for the person's approval and that the agent has a key of its own.
 

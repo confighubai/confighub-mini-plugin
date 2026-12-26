@@ -16,8 +16,8 @@ You need: an Argo CD GitOps repository, Git, and Claude Code or Codex CLI (zero 
 | | By hand | Ask your agent |
 |---|---|---|
 | Wire the repo (or run non-globally in a Space) | Copy `.claude/settings.json`, `AGENTS.md`, and `argocd-with-confighub` from [`examples/gitops-ai/argocd/`](../gitops-ai/argocd/README.md) (step 1), or launch non-globally with `cub agent claude --space argocd-staging --with argocd` | "Add the Argo CD + ConfigHub repo setup files from examples/gitops-ai/argocd without touching cluster manifests." |
-| Map & diff envs | `/confighub:inventory` and `argocd app list` (step 3) | "Map every Argo CD Application and Helm values file in this repo, compare staging vs. prod, and check live health." |
-| Explain, lock, & graduate changes | `/confighub:why resources.limits.memory` (step 4), lock tuned Helm/YAML paths with `cub agent lock`, and promote local `values-*.yaml` / `AppConfig/YAML` / K8s changes + guards via `cub agent push --space argocd-staging` | "Why did we raise resources.limits.memory in values-prod.yaml? Lock it and promote our decisions to ConfigHub." |
+| Map & diff envs | `/cub:inventory` and `argocd app list` (step 3) | "Map every Argo CD Application and Helm values file in this repo, compare staging vs. prod, and check live health." |
+| Explain, lock, & graduate changes | `/cub:why resources.limits.memory` (step 4), lock tuned Helm/YAML paths with `cub agent lock`, and promote local `values-*.yaml` / `AppConfig/YAML` / K8s changes + guards via `cub agent push --space argocd-staging` | "Why did we raise resources.limits.memory in values-prod.yaml? Lock it and promote our decisions to ConfigHub." |
 | Undo repo setup | Delete `.claude/settings.json`, `.claude/skills/argocd-with-confighub/`, `AGENTS.md`, and `.mcp.json` (step 5) | "Remove the ConfigHub AI setup files from this repo and leave all Argo CD manifests untouched." |
 
 Without ConfigHub: an AI agent with Argo CD CLI or MCP sees live sync health but has no cross-session record of why `values-prod.yaml` changed or which orphaned folders nothing deploys.
@@ -37,7 +37,7 @@ An Argo CD GitOps repository (Helm `values-*.yaml` or Kustomize), Git, and Claud
 
 ### Steps
 
-1. Copy the starter files from [`examples/gitops-ai/argocd/`](../gitops-ai/argocd/README.md) into your Argo CD repository (every teammate who clones it gets prompted once to trust `confighub@confighub` for that repo).
+1. Copy the starter files from [`examples/gitops-ai/argocd/`](../gitops-ai/argocd/README.md) into your Argo CD repository (every teammate who clones it gets prompted once to trust `cub@confighub` for that repo).
    <!-- run: setup -->
    ```sh
    mkdir -p .claude/skills/argocd-with-confighub
@@ -55,7 +55,7 @@ An Argo CD GitOps repository (Helm `values-*.yaml` or Kustomize), Git, and Claud
    ```sh
    ./plugins/confighub/bin/confighub mini inventory --dir .
    ```
-4. Edit a non-production staging value in Claude Code and verify `/confighub:why` (or `mini changes --why`) keeps the reason across sessions; pair with `argocd app diff` for live cluster status.
+4. Edit a non-production staging value in Claude Code and verify `/cub:why` (or `mini changes --why`) keeps the reason across sessions; pair with `argocd app diff` for live cluster status.
    <!-- run: inspect-why -->
    ```sh
    ./plugins/confighub/bin/confighub mini changes --why ORDER_LIMIT --dir .
@@ -75,14 +75,14 @@ Delete `.claude/settings.json`, `.claude/skills/argocd-with-confighub/`, `AGENTS
 When working inside an Argo CD repository with [`AGENTS.md`](../gitops-ai/argocd/AGENTS.md) and `argocd-with-confighub`:
 
 - **Use Argo CD CLI / Argo CD MCP** for live `Application` sync status, health, and cluster diffs.
-- **Use ConfigHub** (`/confighub:inventory`, `/confighub:why`, `cub repo upload --change-desc`) for repo mapping, cross-environment diffs, change history, and Kustomize production proposals.
+- **Use ConfigHub** (`/cub:inventory`, `/cub:why`, `cub repo upload --change-desc`) for repo mapping, cross-environment diffs, change history, and Kustomize production proposals.
 - **Never** run `argocd app sync` on production, `cub variant approve --change-order`, `cub repo deploy-from-hub`, or `kubectl apply` yourself. Always hand the exact printed `cub variant approve --change-order BASE/ORDER` command to the person.
 
 ## Testing
 
 <!-- agent-task: deploy -->
 > Wire this Argo CD GitOps repository with the ConfigHub plugin declaration, AGENTS.md, and argocd-with-confighub skill without modifying any Argo CD manifests.
-<!-- agent-check deploy: test -f .claude/settings.json && grep -q 'confighub@confighub' .claude/settings.json && test -f AGENTS.md && test -f .claude/skills/argocd-with-confighub/SKILL.md -->
+<!-- agent-check deploy: test -f .claude/settings.json && grep -q 'cub@confighub' .claude/settings.json && test -f AGENTS.md && test -f .claude/skills/argocd-with-confighub/SKILL.md -->
 <!-- agent-task: update -->
 > Add the optional Argo CD MCP pairing (.mcp.json) keeping API tokens in environment variables, never committed to Git.
 <!-- agent-check update: test -f .mcp.json && grep -q 'argocd-mcp' .mcp.json && grep -q 'ARGOCD_API_TOKEN' .mcp.json -->

@@ -8,6 +8,7 @@ Codex runs hooks configured in `~/.codex/hooks.json` plus a `cub` skill in `~/.c
 
    ```sh
    curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh
+   export PATH="$HOME/.local/bin:$PATH"
    ```
 
 2. **Approve hooks once in Codex CLI:** open `codex`, run `/hooks`, review and approve the ConfigHub hooks, then start a **fresh `codex` session** in your project folder. *(Note: Codex uses plain English + the installed `cub` skill + `cub agent ...` CLI commands; `/cub:*` slash commands are Claude Code-only.)*

@@ -236,6 +236,9 @@ func personConfig() (string, error) {
 // plugin ("cub server local up") when no legacy confighub-mini package is installed.
 // It returns the cub binary path and the active local context.
 func localHub(cfg, job string, out io.Writer) (string, string, error) {
+	if os.Getenv("CUB_NO_LOCAL_HUB") == "1" {
+		return "", "", fmt.Errorf("Local Hub is disabled in this environment (CUB_NO_LOCAL_HUB=1); use Cloud Hub instead (cub auth login && cub agent push --cloud)")
+	}
 	if installedProgram(cfg) == "" {
 		if who := agentKeyIn(cfg); who != "" {
 			return "", "", fmt.Errorf("nothing was started: cub is signed in here as an agent's key (%s). Starting a hub is a person's step: type it in a Claude Code session of your own, signed in as yourself", who)

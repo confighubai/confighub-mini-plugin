@@ -31,7 +31,7 @@ NOT  session s1: removed: the folder's list of signatures has 7 signatures of it
 
 Two cases are marked `--` and do not fail the check. An entry from the last minute that is not signed yet is an unfinished write; after a minute it is marked `NOT`. A session with no signatures at all, made with `CUB_MINI_SIGN=0` or written in as a file, is marked `--` too.
 
-`cub agent changes`, `/confighub:why` and the review show only entries a signature covers. `cub agent changes` says what it leaves out, in a line that starts `Not shown:`.
+`cub agent changes`, `/cub:why` and the review show only entries a signature covers. `cub agent changes` says what it leaves out, in a line that starts `Not shown:`.
 
 **In the pull-request review.** The [review](../review/README.md) comment opens with one line: `Records in the repository: 1 signed and unchanged.` If a record in the repository was changed after it was signed, the review names it there, in bold.
 

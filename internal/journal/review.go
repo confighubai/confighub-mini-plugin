@@ -188,11 +188,12 @@ func Review(args []string, w io.Writer) error {
 			fmt.Fprintf(w, "\n%s\n", signed)
 		}
 		writeUndos(w, undos, true)
-		hasChanges, recordedAny, committedAny := writeReviewMarkdown(w, files, direct)
+		hasFileChanges, recordedAny, committedAny := writeReviewMarkdown(w, files, direct, len(overlays) > 0)
 		writeTouches(w, touches, true)
 		writeOverlaysMarkdown(w, overlays)
-		if hasChanges {
-			writeReviewFooter(w, root, recordedAny, committedAny)
+		if hasFileChanges || len(overlays) > 0 {
+			_, hasStarter := read(*head, "confighub.starter.yaml")
+			writeReviewFooter(w, hasStarter, recordedAny, committedAny, hasUnrecordedWhy(files, overlays))
 		}
 	} else {
 		if signed != "" {
@@ -431,9 +432,11 @@ func writeReview(w io.Writer, files []reviewedFile, direct []Command) {
 // writeReviewMarkdown is the review for a pull request. More people read a
 // pull request than asked for the change, so, as in the record written into
 // one, the reasons are given and the requests are not.
-func writeReviewMarkdown(w io.Writer, files []reviewedFile, direct []Command) (hasChanges, recordedAny, committedAny bool) {
+func writeReviewMarkdown(w io.Writer, files []reviewedFile, direct []Command, hasOverlays bool) (hasChanges, recordedAny, committedAny bool) {
 	if len(files) == 0 && len(direct) == 0 {
-		fmt.Fprintln(w, "\nNo configuration changed.")
+		if !hasOverlays {
+			fmt.Fprintln(w, "\nNo configuration changed.")
+		}
 		return false, false, false
 	}
 	hasChanges = true
@@ -493,22 +496,22 @@ func writeReviewMarkdown(w io.Writer, files []reviewedFile, direct []Command) (h
 	return hasChanges, recordedAny, committedAny
 }
 
-func writeReviewFooter(w io.Writer, root string, recordedAny, committedAny bool) {
+func writeReviewFooter(w io.Writer, hasStarter, recordedAny, committedAny, anyUnrecorded bool) {
 	introURL := "https://confighub.github.io/helm-expt/ai-agents/brief/intro.html"
 	trustURL := "https://confighub.github.io/helm-expt/ai-agents/brief/trust.html"
 	starterNote := ""
-	if root != "" {
-		if _, err := os.Stat(filepath.Join(root, "confighub.starter.yaml")); err == nil {
-			starterNote = " Cloned this repo? Restore non-secret defaults & locks offline via `cub agent starter apply`."
-		}
+	if hasStarter {
+		starterNote = " Cloned this repo? Restore non-secret defaults & locks offline via `cub agent starter apply`."
 	}
 	switch {
 	case recordedAny:
 		fmt.Fprintf(w, "\n<sub>Reasons recorded locally by [ConfigHub](%s) ([MIT source](%s), offline, zero credentials uploaded). Review the [security model](%s).%s</sub>\n", introURL, PluginURL, trustURL, starterNote)
 	case committedAny:
 		fmt.Fprintf(w, "\n<sub>Why each value changed is from the message of the commit that changed it. To include AI-session intent automatically, see [ConfigHub](%s) ([MIT source](%s), [security model](%s), offline) and opt in with `CUB_MINI_RECORD_IN_REPO=1`, or export a redacted PR card via `cub agent changes --export-md diff.md`.%s</sub>\n", introURL, PluginURL, trustURL, starterNote)
-	default:
+	case anyUnrecorded:
 		fmt.Fprintf(w, "\n<sub>Some values show `no record`. To include AI-session reasons automatically in PR reviews, see [ConfigHub](%s) ([MIT source](%s), [security model](%s), offline, zero credentials uploaded) and opt in with `CUB_MINI_RECORD_IN_REPO=1`, or attach a redacted card via `cub agent changes --export-md diff.md`.%s</sub>\n", introURL, PluginURL, trustURL, starterNote)
+	default:
+		fmt.Fprintf(w, "\n<sub>Reviewed by [ConfigHub](%s) ([MIT source](%s), [security model](%s), offline, zero credentials uploaded).%s</sub>\n", introURL, PluginURL, trustURL, starterNote)
 	}
 }
 
