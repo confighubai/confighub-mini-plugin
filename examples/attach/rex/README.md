@@ -8,6 +8,7 @@ Agent runbook: https://confighub.github.io/helm-expt/ai-agents/brief/with/rex.md
 ## 1. Install `cub` (Zero Hub · MIT · <7 MB)
 ```bash
 curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
 # or Claude Code marketplace:
 # claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin install cub@confighub
 ```
@@ -17,7 +18,7 @@ Copy [`init.lua`](init.lua) into `~/.config/rex/init.lua` to forward ConfigHub O
 
 ## 3. Trigger a safe 1-line OSC 7501 test & launch 3 parallel panes
 ```bash
-# Seed Rex starter locks in Zero Hub:
+# Preview (or apply without --dry-run) Rex starter locks in Zero Hub:
 cub agent starter rex --dry-run
 
 # Verify a live OSC 7501 badge/alert right inside Rex (touches 0 repo files):
@@ -29,5 +30,5 @@ printf '\033]7501;state=clear:app=confighub:id=confighub-hold\033\\'
 cub agent story 3-agents --setup-only   # or: cub agent story rex
 
 # Ready for shared approvals across laptops or phone (Cloud Hub)?
-# cub auth login && cub agent push --cloud && cub variant approve --web
+# cub auth login && cub agent push --cloud --yes && cub variant approve --web
 ```

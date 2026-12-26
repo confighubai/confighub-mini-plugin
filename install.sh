@@ -46,6 +46,7 @@ case "$arch_name" in
   *) echo "Unsupported architecture: $arch_name" >&2; exit 1 ;;
 esac
 
+ORIG_PATH="$PATH"
 if [ "$FULL_CUB" -eq 1 ]; then
   echo "Installing full cub CLI..."
   curl -fsSL https://hub.confighub.com/cub/install.sh | sh
@@ -103,13 +104,14 @@ if [ "$DO_SETUP" -eq 1 ]; then
   "$CUB_CMD" agent setup
 fi
 
-case ":$PATH:" in
-  *":${BIN_DIR}:"*) ;;
+CUB_DIR=$(dirname "$CUB_CMD")
+case ":$ORIG_PATH:" in
+  *":${CUB_DIR}:"*) ;;
   *)
-    if [ -x "${BIN_DIR}/cub" ]; then
+    if [ -x "$CUB_CMD" ]; then
       echo ""
-      echo "Add ${BIN_DIR} to your current shell PATH before running 'cub':"
-      echo "  export PATH=\"${BIN_DIR}:\$PATH\""
+      echo "Add ${CUB_DIR} to your current shell PATH before running 'cub':"
+      echo "  export PATH=\"${CUB_DIR}:\$PATH\""
     fi
     ;;
 esac

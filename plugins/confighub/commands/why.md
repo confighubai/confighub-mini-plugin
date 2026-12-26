@@ -5,6 +5,6 @@ disable-model-invocation: true
 allowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/bin/confighub":*)
 ---
 
-!`"${CLAUDE_PLUGIN_ROOT}/bin/confighub" mini changes --why "$ARGUMENTS" --card`
+!`"${CLAUDE_PLUGIN_ROOT}/bin/confighub" agent why $ARGUMENTS 2>&1`
 
 Show the person the answer above exactly as it is, in a code block, and add nothing to it.

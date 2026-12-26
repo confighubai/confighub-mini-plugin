@@ -299,6 +299,10 @@ func (h *Handler) handleCreateEnvInvite(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *Handler) handleGetEnvInvitePage(w http.ResponseWriter, r *http.Request, code string) {
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Robots-Tag", "noindex, nofollow")
+	w.Header().Set("X-Frame-Options", "DENY")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	inv, statusCode, _, _ := h.loadEnvInvite(r.Context(), code)
 	if inv == nil {
 		if statusCode == http.StatusGone {
@@ -360,9 +364,9 @@ func (h *Handler) handleGetEnvInvitePage(w http.ResponseWriter, r *http.Request,
 <div class="box"><button class="copy" onclick="cp(this)">Copy</button><pre><code>%s</code></pre></div>
 <h2>First time? Install &lt;7 MB MIT cub (--no-setup, zero IDE edits) + join</h2>
 <div class="box"><button class="copy" onclick="cp(this)">Copy</button><pre><code>%s</code></pre></div>
-<div class="trust"><strong>What this stateless relay sees / cannot see:</strong> The relay sees non-secret staging keys (in RAM for the TTL) and, when <code>--proxy</code> is used, forwards capped test API requests in RAM without sending your upstream key to the recipient. Sealed test keys are end-to-end encrypted (X25519 + AES-256-GCM) so the relay never sees plaintext after both sides verify the 16-char key fingerprint. Zero disk persistence — self-hostable MIT relay (<a href="https://github.com/confighubai/confighub-mini-plugin/tree/main/cmd/agentauth-server">source</a> · <a href="https://confighub.github.io/helm-expt/ai-agents/brief/trust.html">security model</a>).</div>
+<div class="trust"><strong>What this stateless relay sees / cannot see:</strong> The relay sees non-secret staging keys (in RAM for the TTL) and, when <code>--proxy</code> is used, forwards capped test API requests in RAM without sending your upstream key to the recipient. Sealed test keys are end-to-end encrypted (X25519 + AES-256-GCM) so the relay never sees plaintext after both sides verify the 16-char key fingerprint. Zero disk persistence — self-hostable MIT relay (<a href="https://github.com/confighubai/confighub-mini-plugin/tree/main/internal/agentauth">source</a> · <a href="https://confighub.github.io/helm-expt/ai-agents/brief/trust.html">security model</a>).</div>
 <p class="foot">Share your own branch without pasting <code>.env</code> in Slack: <code>cub agent share --approve-wait</code> · <a href="https://confighub.github.io/helm-expt/ai-agents/brief/intro.html">Developer intro</a></p>
-<script>function cp(b){var t=b.nextElementSibling.innerText;navigator.clipboard&&navigator.clipboard.writeText(t).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1400)})}</script>
+<script>function cp(b){var t=b.nextElementSibling.innerText;function ok(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1400)}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok).catch(fb)}else{fb()}function fb(){var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){}document.body.removeChild(a)}}</script>
 </main></body></html>`,
 		esc(appName), esc(ogTitle), esc(ogDesc), esc(ogTitle), esc(ogDesc),
 		esc(status), esc(mode), esc(code), esc(appName), esc(variant),

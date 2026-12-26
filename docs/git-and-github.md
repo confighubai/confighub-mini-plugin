@@ -2,7 +2,7 @@
 
 This page is for someone who uses the Claude plugin in a Git repository and wants to know what it does with Git and GitHub, whether they need the local hub, and how to add a hub later.
 
-The walkthrough [the Claude plugin](../examples/walkthroughs/tool-plugin.md) ends with `/confighub:to-hub`, copying the record into a hub.
+The walkthrough [the Claude plugin](../examples/walkthroughs/tool-plugin.md) ends with `/cub:to-hub`, copying the record into a hub.
 
 **What goes wrong without it.** Git keeps the latest value of each setting and the commit message, not why an agent set it. A teammate's agent, or a CI job's, starts from the files and undoes a change it was never told about. A pull request shows changed lines, not which values change and why.
 
@@ -32,12 +32,12 @@ The metadata is signed separately and checked by `cub agent changes --verify`. R
 You need a hub for approvals: agents that propose, and a person who approves. If your organization has a ConfigHub, use it. You do not need the local hub.
 
 1. Install `cub`, ConfigHub's command-line tool, and sign in: `cub auth login`.
-2. In Claude Code, in the repository, type `/confighub:to-hub`. It names the hub your `cub` is signed in to, and lists what it would write: each file the record covers, and each change with its reason.
-3. Type `/confighub:to-hub --yes` to write it. Each file becomes a Component, and each recorded change a revision with its reason. Running it again writes only what was recorded since.
+2. In Claude Code, in the repository, type `/cub:to-hub`. It names the hub your `cub` is signed in to, and lists what it would write: each file the record covers, and each change with its reason.
+3. Type `/cub:to-hub --yes` to write it. Each file becomes a Component, and each recorded change a revision with its reason. Running it again writes only what was recorded since.
 
 Then require approval for production, and give each agent a key of its own ([approvals](approvals.md#on-hosted-confighub-or-your-own-server-with-cub-alone)).
 
-For a hub of your own, on your machine, type `/confighub:to-hub --yes` with no hub signed in: it starts one on this machine, downloading the local hub first if it is not here, and writes the record into it ([install the local hub](install-mini.md)). To give an app a staging and a production copy of its settings too, type `/confighub:staging` in the app's folder instead. The other `cub mini` commands that move work between hubs, `copy`, `connect` and `offer`, come with the local hub ([how the commands map](cub-mini-and-cub.md)).
+For a hub of your own, on your machine, type `/cub:to-hub --yes` with no hub signed in: it starts one on this machine, downloading the local hub first if it is not here, and writes the record into it ([install the local hub](install-mini.md)). To give an app a staging and a production copy of its settings too, type `/cub:staging` in the app's folder instead. The other `cub mini` commands that move work between hubs, `copy`, `connect` and `offer`, come with the local hub ([how the commands map](cub-mini-and-cub.md)).
 
 ## A hub beside Git, with Git still delivering
 

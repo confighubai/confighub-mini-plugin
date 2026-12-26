@@ -13,7 +13,7 @@ You need: Claude Code with the [ConfigHub plugin](../../README.md#install), and 
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Connect the app | `/confighub:staging` in the app's folder | You type it yourself. |
+| Connect the app | `/cub:staging` in the app's folder | You type it yourself. |
 | Send staging to the staging app | `cub repo deliver api --staging`, once | "Raise WEB_CONCURRENCY to 8 in staging for the checkout load test." |
 | Approve production | `cub variant approve --change-order api` | "Raise WEB_CONCURRENCY to 8 in production too. Checkout times out under load." Then you approve it. |
 | Undo | `cub repo rollback api --reason "The load test is over"`, then `cub variant approve --change-order api` | "Propose putting WEB_CONCURRENCY back. I'll approve it." |
@@ -66,10 +66,10 @@ Claude Code with the ConfigHub plugin, an unpacked [confighub mini package](../.
    cd api && printf 'web: bundle exec puma -C config/puma.rb\n' > Procfile
    git init -q && git remote add heroku https://git.heroku.com/shop-api.git
    ```
-3. Deploy it: connect the app. `/confighub:staging` reads the config vars into a hub on this computer. Production starts from the production app's and staging from the staging app's. Credentials, the add-on's `DATABASE_URL` and Heroku's own settings stay on Heroku and are only counted. Nothing on Heroku changes, and no settings file is written.
+3. Deploy it: connect the app. `/cub:staging` reads the config vars into a hub on this computer. Production starts from the production app's and staging from the staging app's. Credentials, the add-on's `DATABASE_URL` and Heroku's own settings stay on Heroku and are only counted. Nothing on Heroku changes, and no settings file is written.
    <!-- run: deploy -->
    ```sh
-   claude -p "/confighub:staging"
+   claude -p "/cub:staging"
    ```
    ```text
    api now has a staging and a production copy of its settings, in a hub on this machine. Production starts from the 3 settings Heroku app shop-api holds for production, and staging from the 3 settings Heroku app shop-api-staging holds. Nothing on Heroku was changed, and no settings file was written in this folder.
@@ -146,11 +146,11 @@ cub repo deliver api --vercel PROJECT --compare
 Run the line the plan gives to copy the credentials from Heroku, then the same command without `--compare`. Staging stays on the Heroku staging app. [Moving production to Fly or Vercel](../../docs/heroku.md#moving-production-to-fly-or-vercel) has the details.
 
 ## Agent
-For trials, use the stand-in. **Deploy**: ask the person to type `/confighub:staging` in the app's folder; you cannot type it. **Update**: change staging with `cub repo set api KEY=VALUE --variant staging --change-desc "WHY"`. Once the person has said yes to the staging app, the change goes there in the same command. Before that, tell them the one command, `cub repo deliver api --staging`, for their own terminal. Propose production changes with `--variant live` and hand the person `cub variant approve --change-order api`. **Undo** with `cub repo rollback api --reason "WHY"` and hand over the approval. **Move** with step 9, and **delete** with step 10 only after the copy is confirmed. Never approve production, never move it with `--fly` or `--vercel`, never give the first yes for either app, never run `heroku config:set` yourself, and never put a credential in a setting.
+For trials, use the stand-in. **Deploy**: ask the person to type `/cub:staging` in the app's folder; you cannot type it. **Update**: change staging with `cub repo set api KEY=VALUE --variant staging --change-desc "WHY"`. Once the person has said yes to the staging app, the change goes there in the same command. Before that, tell them the one command, `cub repo deliver api --staging`, for their own terminal. Propose production changes with `--variant live` and hand the person `cub variant approve --change-order api`. **Undo** with `cub repo rollback api --reason "WHY"` and hand over the approval. **Move** with step 9, and **delete** with step 10 only after the copy is confirmed. Never approve production, never move it with `--fly` or `--vercel`, never give the first yes for either app, never run `heroku config:set` yourself, and never put a credential in a setting.
 ## Testing
 <!-- agent-task: deploy after=app -->
 > My Rails API runs on Heroku as shop-api, with shop-api-staging as its staging app. Set it up so staging takes your changes and production waits for me.
-<!-- agent-person deploy: claude -p "/confighub:staging" -->
+<!-- agent-person deploy: claude -p "/cub:staging" -->
 <!-- agent-check deploy: cub unit data app --space api-live | grep -qx WEB_CONCURRENCY=4 && cub unit data app --space api-staging | grep -qx WEB_CONCURRENCY=2 && ! cub unit data app --space api-live | grep -q STRIPE_KEY -->
 <!-- agent-task: update -->
 > Raise WEB_CONCURRENCY to 8 in staging for the checkout load test.

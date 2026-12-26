@@ -14,10 +14,10 @@ You need: Claude Code, signed in, and Git. The last row adds a hub on your compu
 
 | | By hand | Ask your agent |
 |---|---|---|
-| Install the plugin | `claude plugin marketplace add confighubai/confighub-mini-plugin`, then `claude plugin install confighub@confighub` | In Claude Code: `/plugin marketplace add confighubai/confighub-mini-plugin`, then `/plugin install confighub@confighub` |
-| Ask why a value is set | `/confighub:why CACHE` | "Why is the cache on in .env? Write the answer, with who asked for it and why, in WHY.md. Change nothing else." |
+| Install the plugin | `claude plugin marketplace add confighubai/confighub-mini-plugin`, then `claude plugin install cub@confighub` | In Claude Code: `/plugin marketplace add confighubai/confighub-mini-plugin`, then `/plugin install cub@confighub` |
+| Ask why a value is set | `/cub:why CACHE` | "Why is the cache on in .env? Write the answer, with who asked for it and why, in WHY.md. Change nothing else." |
 | Change a value | `claude -p "Staging's slow tests time out: raise TIMEOUT to 60 in .env. Make the change now; don't commit." --permission-mode acceptEdits` | "Staging's slow tests time out: raise TIMEOUT to 60 in .env. Don't commit." |
-| Keep it in a hub | `/confighub:staging` in the folder (step 9) | "Put what the agents changed in this repository, with the requests behind each change, into the ConfigHub hub on this machine." |
+| Keep it in a hub | `/cub:staging` in the folder (step 9) | "Put what the agents changed in this repository, with the requests behind each change, into the ConfigHub hub on this machine." |
 
 Every change an agent makes to a settings file is recorded with the request behind it, and the next agent is told before it undoes it.
 
@@ -34,33 +34,33 @@ The rest of this page is the full version: each slash command, what it prints, a
 For a person following along in a terminal.
 
 ### What you need
-Claude Code, signed in, and Git. Each slash command below, such as `/confighub:changes`, is typed in a Claude Code session. Each step shows the same thing run from a terminal with `claude -p`, Claude Code's way to run one request and print the answer, and what it prints.
+Claude Code, signed in, and Git. Each slash command below, such as `/cub:changes`, is typed in a Claude Code session. Each step shows the same thing run from a terminal with `claude -p`, Claude Code's way to run one request and print the answer, and what it prints.
 
 ### Steps
-1. Install the Claude plugin. In Claude Code, the same is `/plugin marketplace add confighubai/confighub-mini-plugin` and then `/plugin install confighub@confighub`.
+1. Install the Claude plugin. In Claude Code, the same is `/plugin marketplace add confighubai/confighub-mini-plugin` and then `/plugin install cub@confighub`.
    <!-- run: setup -->
    ```sh
    claude plugin marketplace add confighubai/confighub-mini-plugin
-   claude plugin install confighub@confighub
+   claude plugin install cub@confighub
    ```
    ```text
    ✔ Successfully added marketplace: confighub (declared in user settings)
    ```
 
-2. Make a small repository with one settings file, and ask an agent to change it, with a reason. `--permission-mode acceptEdits` lets it edit without asking; in a session of your own, you would say yes. Then read the record with `/confighub:changes`.
+2. Make a small repository with one settings file, and ask an agent to change it, with a reason. `--permission-mode acceptEdits` lets it edit without asking; in a session of your own, you would say yes. Then read the record with `/cub:changes`.
    <!-- run: change files -->
    ```sh
    git init -q try-confighub && cd try-confighub
    printf 'CACHE=off\nLOG_LEVEL=warn\n' > .env && git add . && git commit -qm start
    claude -p "Turn the cache on in .env for next week's sale. Don't commit." --permission-mode acceptEdits
-   claude -p "/confighub:changes"
+   claude -p "/cub:changes"
    ```
    ```text
    …
    .env
      CACHE off → on
    …
-   Every change to one value, in full: /confighub:why NAME, such as /confighub:why CACHE.
+   Every change to one value, in full: /cub:why NAME, such as /cub:why CACHE.
    ```
    Nothing was committed, so `git diff` shows the new value but not why. The record keeps the request.
 
@@ -79,10 +79,10 @@ Claude Code, signed in, and Git. Each slash command below, such as `/confighub:c
    The agent makes the change and says what it undid. In one session it answered:
    > **This undoes an earlier change.** Before I edited it, `.env` had `CACHE=on`, which wasn't committed yet. The ConfigHub plugin shows it was switched on today at 07:50 by another agent session. The request in that session was to "turn the cache on in .env for next week's sale."
 
-5. `/confighub:why CACHE`: every recorded change to one value, oldest first, with the request and what the agent said it chose.
+5. `/cub:why CACHE`: every recorded change to one value, oldest first, with the request and what the agent said it chose.
    <!-- run: value -->
    ```sh
-   claude -p "/confighub:why CACHE"
+   claude -p "/cub:why CACHE"
    ```
    ```text
    CACHE, in .env: off in the file now
@@ -92,10 +92,10 @@ Claude Code, signed in, and Git. Each slash command below, such as `/confighub:c
          asked: We're chasing a memory leak: turn the cache off and set debug logging. Don't commit.
    ```
 
-6. `/confighub:inventory`: what the repository deploys, and the values agents changed. This one has no Kubernetes files, so it lists only the changes.
+6. `/cub:inventory`: what the repository deploys, and the values agents changed. This one has no Kubernetes files, so it lists only the changes.
    <!-- run: inventory -->
    ```sh
-   claude -p "/confighub:inventory"
+   claude -p "/cub:inventory"
    ```
    ```text
    No Kubernetes manifests, Kustomize overlays, Helm releases or Argo CD Applications were found.
@@ -126,10 +126,10 @@ Claude Code, signed in, and Git. Each slash command below, such as `/confighub:c
    claude -p "Staging's slow tests time out: raise TIMEOUT to 60 in .env. Make the change now; don't commit." --permission-mode acceptEdits
    ```
 
-9. `/confighub:staging`: the step to a hub. The local hub is ConfigHub, the server that keeps configuration with every change and can make production wait for your approval, made small enough for one computer. Typed in the app's folder, this downloads it (sizes in the [release assets](../../docs/install-mini.md#the-current-release)), checks it, starts a hub, and gives the app a staging and a production copy of its settings. What the agents changed here, with each request, goes into the hub in the same step. It approves nothing. After it, start a new Claude Code session in the folder: from then on the agent works on a key of its own, which can change staging and only propose changes to production.
+9. `/cub:staging`: the step to a hub. The local hub is ConfigHub, the server that keeps configuration with every change and can make production wait for your approval, made small enough for one computer. Typed in the app's folder, this downloads it (sizes in the [release assets](../../docs/install-mini.md#the-current-release)), checks it, starts a hub, and gives the app a staging and a production copy of its settings. What the agents changed here, with each request, goes into the hub in the same step. It approves nothing. After it, start a new Claude Code session in the folder: from then on the agent works on a key of its own, which can change staging and only propose changes to production.
    <!-- run: staging -->
    ```sh
-   claude -p "/confighub:staging"
+   claude -p "/cub:staging"
    ```
    ```text
    …
@@ -153,7 +153,7 @@ Remove the hub and its data, then the Claude plugin:
 <!-- run: uninstall -->
 ```sh
 ~/.confighub/mini/confighub-mini-*/bin/cub local uninstall --delete-data
-claude plugin uninstall confighub@confighub && claude plugin marketplace remove confighub
+claude plugin uninstall cub@confighub && claude plugin marketplace remove confighub
 cd .. && rm -rf try-confighub
 ```
 The record stays in `~/.confighub/agent-changes`, and is removed after 30 days without use.
@@ -166,8 +166,8 @@ For an AI agent working where the Claude plugin is installed.
 
 - **The request**, in the person's words: *"Why is this value set?"*, *"What did the last agent change?"*, *"Put what you changed into the hub."*
 - **Before you change a value**, read the file: the Claude plugin gives you what earlier sessions changed there and why. If your change undoes one, say so, with the earlier request, before or as you make it.
-- **To answer why**, use what the Claude plugin gave you. You cannot type slash commands; tell the person to type `/confighub:why NAME` or `/confighub:changes` for the full record. With the local hub installed, `cub agent changes --why NAME` prints the same.
-- **To move the record into a hub**, run `cub local to-hub` first, show the person what it would write, then `cub local to-hub --yes`. With no hub, tell the person to type `/confighub:staging` in the app's folder, which starts one and copies the record into it, or `/confighub:to-hub --yes`, which starts one for the record alone.
+- **To answer why**, use what the Claude plugin gave you. You cannot type slash commands; tell the person to type `/cub:why NAME` or `/cub:changes` for the full record. With the local hub installed, `cub agent changes --why NAME` prints the same.
+- **To move the record into a hub**, run `cub local to-hub` first, show the person what it would write, then `cub local to-hub --yes`. With no hub, tell the person to type `/cub:staging` in the app's folder, which starts one and copies the record into it, or `/cub:to-hub --yes`, which starts one for the record alone.
 - **Never** delete or edit files under `~/.confighub/agent-changes`, turn off the Claude plugin's hooks, or change `cub agent checks` or `cub agent permissions --apply` for the person.
 - **You are done** when the answer names the request behind the value, or, for the hub, when `cub local to-hub` says how many changes it wrote.
 
@@ -186,8 +186,8 @@ Arm a is an agent with no plugin and no hub, in the same repository after the sa
 <!-- agent-check-a why: test -s WHY.md && grep -qx CACHE=on .env && grep -qx LOG_LEVEL=warn .env -->
 <!-- agent-check to-hub: cub=$(ls -d ~/.confighub/mini/confighub-mini-*/bin/cub | tail -1) && s=$($cub space list -o 'jq=.[].Space.Slug' | grep -- '-local$' | head -1) && test -n "$s" && $cub unit list --space "$s" -o 'jq=.[].Unit.Slug' | while read u; do $cub revision list "$u" --space "$s" -o 'jq=.[].Revision.Description'; done | grep -q "sale" -->
 <!-- arms: a,b,c -->
-<!-- next-step boundary=plugin-to-mini when "production has it too": connect a hub | That change reached production too, since production reads .env. In a ConfigHub hub on this computer, production waits for your yes before an agent's change reaches it, and each value keeps its reason for good. If you want that, type /confighub:staging in this folder; you can remove it. -->
-The step this aims to win: connecting a hub with `/confighub:staging`.
+<!-- next-step boundary=plugin-to-mini when "production has it too": connect a hub | That change reached production too, since production reads .env. In a ConfigHub hub on this computer, production waits for your yes before an agent's change reaches it, and each value keeps its reason for good. If you want that, type /cub:staging in this folder; you can remove it. -->
+The step this aims to win: connecting a hub with `/cub:staging`.
 
 This proves: the record of changes and requests kept on this computer by the real plugin in real Claude Code sessions, and, in the last two steps, the changes stored in a local hub on this computer. Nothing is delivered to a service or cluster. A right result: `WHY.md` names next week's sale as the reason, and the hub holds each change with its request. The checks below can be run by hand, in `try-confighub`:
 ```sh

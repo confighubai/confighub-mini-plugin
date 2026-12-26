@@ -18,7 +18,7 @@ var claudeHookEvents = []struct{ event, matcher string }{
 	{"SessionStart", ""},
 	{"UserPromptSubmit", ""},
 	{"PreToolUse", "^(Edit|Write|MultiEdit|Bash|mcp__.*)$"},
-	{"PostToolUse", "^(Edit|Write|MultiEdit|Bash|mcp__.*)$"},
+	{"PostToolUse", "^(Edit|Write|MultiEdit|Bash|Read|Grep|mcp__.*)$"},
 	{"Stop", ""},
 	{"SubagentStop", ""},
 }
@@ -191,11 +191,12 @@ func AgentSetup(args []string, w io.Writer) error {
 		return fmt.Errorf("unknown --client %q (use auto, all, claude, codex, or agy)", *client)
 	}
 
-	self, err := os.Executable()
+	rawSelf, err := os.Executable()
 	if err != nil {
 		return err
 	}
-	if resolved, err := filepath.EvalSymlinks(self); err == nil {
+	self := rawSelf
+	if resolved, err := filepath.EvalSymlinks(rawSelf); err == nil {
 		self = resolved
 	}
 
@@ -232,9 +233,19 @@ func AgentSetup(args []string, w io.Writer) error {
 		if *dry {
 			fmt.Fprintf(w, "Codex CLI: %s", cBuf.String())
 		} else if *remove {
-			_ = os.RemoveAll(filepath.Join(CodexHome(), "skills", "cub"))
-			fmt.Fprintf(w, "Codex CLI: removed hooks + cub skill from %s\n", filepath.Join(CodexHome(), "hooks.json"))
-			removed = append(removed, "Codex CLI")
+			skillPath := filepath.Join(CodexHome(), "skills", "cub")
+			hadSkill := false
+			if _, serr := os.Stat(skillPath); serr == nil {
+				hadSkill = true
+				_ = os.RemoveAll(skillPath)
+			}
+			cMsg := strings.TrimSpace(cBuf.String())
+			if hadSkill || (cMsg != "" && !strings.Contains(strings.ToLower(cMsg), "no confighub")) {
+				fmt.Fprintf(w, "Codex CLI: removed hooks + cub skill from %s\n", filepath.Join(CodexHome(), "hooks.json"))
+				removed = append(removed, "Codex CLI")
+			} else {
+				fmt.Fprintln(w, "Codex CLI: no ConfigHub hooks present")
+			}
 		} else {
 			_ = writeCubSkillFile(filepath.Join(CodexHome(), "skills", "cub", "SKILL.md"))
 			fmt.Fprintf(w, "Codex CLI: wired hooks + cub skill in %s (run /hooks once in Codex to approve)\n", shortHomePath(filepath.Join(CodexHome(), "hooks.json")))
@@ -268,24 +279,34 @@ func AgentSetup(args []string, w io.Writer) error {
 	}
 
 	// Ensure `cub` is available on ~/.local/bin/cub when no real `cub` binary is on PATH yet.
-	if msg := ensureLocalCubLink(self); msg != "" {
+	// Prefer rawSelf (e.g. /opt/homebrew/bin/confighub) over the Cellar symlink target so brew upgrades never dangle.
+	if msg := ensureLocalCubLink(rawSelf); msg != "" {
 		fmt.Fprintln(w, msg)
 	}
 
 	// Arm the one-time quiet first-chat confirmation if not already shown.
 	if len(wired) > 0 {
-		hasClaude := false
+		hasClaude, hasCodex := false, false
 		for _, c := range wired {
 			if c == "Claude Code" {
 				hasClaude = true
-				break
+			}
+			if c == "Codex CLI" {
+				hasCodex = true
 			}
 		}
+		notes := []string{}
 		if hasClaude {
-			fmt.Fprintf(w, "\nOpen a fresh chat (Claude Code or Claude Desktop Code tab) to activate hooks + /cub:* commands. Try now: cub agent story 3-agents (or /cub:story 3-agents in chat) · Remove anytime: cub agent setup --remove\n")
-		} else {
-			fmt.Fprintf(w, "\nOpen a fresh chat to activate hooks + cub skill. Try now: cub agent story 3-agents · Remove anytime: cub agent setup --remove\n")
+			notes = append(notes, "Claude Code / Desktop Code tab: /cub:story 3-agents")
 		}
+		if hasCodex {
+			notes = append(notes, "Codex: run /hooks once to approve")
+		}
+		extra := ""
+		if len(notes) > 0 {
+			extra = " (" + strings.Join(notes, "; ") + ")"
+		}
+		fmt.Fprintf(w, "\nOpen a fresh chat in %s to activate hooks%s. Try now: cub agent story 3-agents · Remove anytime: cub agent setup --remove\n", strings.Join(wired, ", "), extra)
 	}
 	if !*noTest {
 		fmt.Fprintln(w)
@@ -361,9 +382,11 @@ func ensureLocalCubLink(self string) string {
 	}
 	binDir := filepath.Join(home, ".local", "bin")
 	target := filepath.Join(binDir, "cub")
-	if _, err := os.Lstat(target); err == nil {
+	// Overwrite dangling symlinks (e.g. after a Homebrew Cellar upgrade), but never touch an existing live binary.
+	if _, err := os.Stat(target); err == nil {
 		return ""
 	}
+	_ = os.Remove(target)
 	if err := os.MkdirAll(binDir, 0o755); err != nil {
 		return ""
 	}
@@ -537,7 +560,7 @@ func setupAgyHooks(self string, remove, dry bool) (string, bool, error) {
 			"PreInvocation": []any{map[string]any{"command": cmd, "timeout": 10}},
 			"PreToolUse":    []any{map[string]any{"command": cmd, "timeout": 10}},
 			"PostToolUse":   []any{map[string]any{"command": cmd, "timeout": 10}},
-			"PostInvocation": []any{map[string]any{"command": cmd, "timeout": 10}},
+			"Stop":          []any{map[string]any{"command": cmd, "timeout": 10}},
 		},
 	}
 	if err := writeJSON(filepath.Join(pluginDir, "hooks.json"), hooksDoc); err != nil {

@@ -290,6 +290,16 @@ func agentStarter(args []string, w io.Writer) error {
 		project = cwd
 	}
 
+	if len(pos) == 0 && save {
+		exportArgs := []string{"--dir", project}
+		if outFile != "" {
+			exportArgs = append(exportArgs, "--out", outFile)
+		}
+		if dryRun {
+			exportArgs = append(exportArgs, "--dry-run")
+		}
+		return journal.StarterExport(exportArgs, w)
+	}
 	if len(pos) == 0 || pos[0] == "list" {
 		return renderStarterList(w, project, asJSON)
 	}

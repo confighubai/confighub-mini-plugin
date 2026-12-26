@@ -6,7 +6,7 @@ The words on this page are explained in [the glossary](README.md#words).
 
 ## Install it
 
-In a terminal (Apple Silicon Mac), run `cub plugin install server && cub server local up` (or `cub local start`), or follow [the install steps](install-mini.md) up to and including `cub space list`. In Claude Code, `/confighub:staging`, typed in an app's folder, starts the Local Hub too and gives that app a staging and a production copy of its settings. On Linux or Intel Mac, sign in to a **Cloud Hub** with `cub auth login` or deploy into a local `kind` cluster with `cub server install -i`.
+In a terminal (Apple Silicon Mac), run `cub plugin install server && cub server local up` (or `cub local start`), or follow [the install steps](install-mini.md) up to and including `cub space list`. In Claude Code, `/cub:staging`, typed in an app's folder, starts the Local Hub too and gives that app a staging and a production copy of its settings. On Linux or Intel Mac, sign in to a **Cloud Hub** with `cub auth login` or deploy into a local `kind` cluster with `cub server install -i`.
 
 ## Try one story
 
@@ -20,7 +20,7 @@ The package's `START-HERE.txt` lists more stories, and its `./verify` checks, on
 
 ## Put your agents' record into the hub
 
-If you have used the Claude plugin in a repository, its record of what agents changed can go into the hub. Each recorded change becomes a revision, with the request or reason behind it. If you typed `/confighub:staging` in the repository, it is there already.
+If you have used the Claude plugin in a repository, its record of what agents changed can go into the hub. Each recorded change becomes a revision, with the request or reason behind it. If you typed `/cub:staging` in the repository, it is there already.
 
 1. Go to the repository, and see what would be written, without writing it:
 

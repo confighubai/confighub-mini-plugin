@@ -8,6 +8,6 @@
     }
   },
   "enabledPlugins": {
-    "confighub@confighub": true
+    "cub@confighub": true
   }
 }

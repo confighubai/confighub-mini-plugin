@@ -8,7 +8,7 @@ Moving off Heroku to Fly or Vercel right now? Jump straight to the [zero-hub rea
 
 You need Claude Code or Codex CLI with the [ConfigHub plugin](../README.md#install), `heroku login`, and a folder with a Heroku Git remote (`heroku git:remote -a APP`).
 
-1. **Connect:** Run `/confighub:staging` in Claude Code (or `/confighub:staging --heroku APP` if there is no Git remote).
+1. **Connect:** Run `/cub:staging` in Claude Code (or `/cub:staging --heroku APP` if there is no Git remote).
    - First run downloads and starts the local hub (~60 MB, two processes on `127.0.0.1`; remove anytime with `cub local uninstall --delete-data`).
    - Reads production (and pipeline staging, if present) config vars into the hub. Writes nothing to Heroku.
 2. **Propose:** Open a fresh Claude Code session (scoped agent key) and ask for a change, e.g. `Raise WEB_CONCURRENCY to 8 in production. Checkout times out under load.` Staging updates at once; production waits.
@@ -50,7 +50,7 @@ Writes nothing, never prints credential values, and prints missing/differing non
 
 ### Moving staging off Heroku too
 
-Once production is live on Fly or Vercel, connect a separate staging app on the new host (e.g., `FLY_STAGING_APP` or Vercel Preview environment) and run `/confighub:staging` in that folder—or copy the same staging vars via `cub repo deliver --compare --heroku HEROKU_STAGING_APP --fly FLY_STAGING_APP` before retiring your Heroku pipeline.
+Once production is live on Fly or Vercel, connect a separate staging app on the new host (e.g., `FLY_STAGING_APP` or Vercel Preview environment) and run `/cub:staging` in that folder—or copy the same staging vars via `cub repo deliver --compare --heroku HEROKU_STAGING_APP --fly FLY_STAGING_APP` before retiring your Heroku pipeline.
 
 ### Managed move with approvals (with the hub)
 

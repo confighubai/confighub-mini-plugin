@@ -1,12 +1,12 @@
-# What a repository deploys: `/confighub:inventory`
+# What a repository deploys: `/cub:inventory`
 
 This page is for anyone who opens a GitOps repository they did not write, or have not looked at in a while, and needs to know what it deploys before they or an agent change it.
 
-The walkthrough [what your GitOps repository deploys](../examples/walkthroughs/tool-inventory.md) runs `/confighub:inventory` on a repository shaped like a platform team's, with charts deployed by Argo CD ApplicationSets, and shows how to check that it reads files only. [The Claude plugin](../examples/walkthroughs/tool-plugin.md) runs it with the Claude plugin's other commands.
+The walkthrough [what your GitOps repository deploys](../examples/walkthroughs/tool-inventory.md) runs `/cub:inventory` on a repository shaped like a platform team's, with charts deployed by Argo CD ApplicationSets, and shows how to check that it reads files only. [The Claude plugin](../examples/walkthroughs/tool-plugin.md) runs it with the Claude plugin's other commands.
 
 A GitOps repository is a Git repository that a tool such as Flux or Argo CD reads to decide what runs on your clusters. Its folders do not say which of them reach a cluster. A folder can look deployed and be deployed by nothing. Two environments can differ in values nobody wrote down. And an agent's change to production can sit in a file nobody opens.
 
-`/confighub:inventory` reads the repository's files and tells you:
+`/cub:inventory` reads the repository's files and tells you:
 
 - each app and chart, what in the repository deploys it, and for which clusters;
 - the value files kept for each cluster, and what reads them (both multi-source `$values/...` refs and single-source `helm.valueFiles: [values-prod.yaml]` layouts for remote or in-repo charts);
@@ -21,7 +21,7 @@ It needs no cluster, no account and no hub, it changes nothing, and it sends not
 Amara joins a platform team and is given the shop's GitOps repository. Her first task is to raise the api's memory in production. Before she asks an agent to do it, she opens Claude Code in the repository and types:
 
 ```
-/confighub:inventory
+/cub:inventory
 ```
 
 She reads:
@@ -67,7 +67,7 @@ In one screen she learns four things she did not know:
 
 ## How to run it
 
-- In Claude Code, with the Claude plugin installed: type `/confighub:inventory` in the repository.
+- In Claude Code, with the Claude plugin installed: type `/cub:inventory` in the repository.
 - In a terminal: run `cub repo inventory DIR` (or `bin/confighub repo inventory DIR` from the Claude plugin's folder), where `DIR` is the repository. Without `DIR`, it reads the current folder.
 - Without installing the plugin: see the next section.
 
@@ -115,7 +115,7 @@ When nothing in the repository deploys a folder, it says so. That is not always 
 
 **Values that differ between environments.** For each base with more than one overlay, the overlays are built and compared value by value. Only values that differ are shown, up to twelve for each base. Values that look like passwords, keys or tokens are shown as `(not shown)`.
 
-**Values agents changed.** The latest changes from the Claude plugin's record in this repository: the value, from what to what, when, and the request or reason behind it. `/confighub:why VALUE` shows every recorded change to one value.
+**Values agents changed.** The latest changes from the Claude plugin's record in this repository: the value, from what to what, when, and the request or reason behind it. `/cub:why VALUE` shows every recorded change to one value.
 
 ## For Helm + Argo CD / Flux platform teams: the PR is the gate
 
@@ -123,7 +123,7 @@ If your team manages 40+ Helm releases with `values.yaml` + `values-dev.yaml` / 
 
 1. **No 12-chart local-hub limit:** Inventory reads every `Application`, `ApplicationSet`, `HelmRelease`, and values file in the repo with **no local-hub chart cap** (the ~12-chart note applies only to rendering charts inside a local laptop hub; note that `review@v0` renders up to 12 Applications per single `ApplicationSet` and counts the rest).
 2. **Zero-local-install CI trial:** Add [`confighubai/confighub-mini-plugin/review@v0`](../review/README.md) on a branch + `.github/CODEOWNERS` on your `values-prod.yaml` paths, open a PR, and see every layered value diff and reason in the PR comment—nothing installed on anyone's laptop and zero cluster credentials.
-3. **Layered `helm.valueFiles` example (Argo CD multi-source `$values/...` or umbrella chart):** For an Argo CD multi-source `Application` pointing at a remote chart (`kube-prometheus-stack`) with `helm.valueFiles: [$values/charts/monitoring/values.yaml, $values/charts/monitoring/values-prod.yaml]` (or an in-repo umbrella chart), `/confighub:inventory` lists the chart, version, and exact layered value files per environment:
+3. **Layered `helm.valueFiles` example (Argo CD multi-source `$values/...` or umbrella chart):** For an Argo CD multi-source `Application` pointing at a remote chart (`kube-prometheus-stack`) with `helm.valueFiles: [$values/charts/monitoring/values.yaml, $values/charts/monitoring/values-prod.yaml]` (or an in-repo umbrella chart), `/cub:inventory` lists the chart, version, and exact layered value files per environment:
 
    ```text
    Argo CD
@@ -167,7 +167,7 @@ Here's what the inventory finds in the two example repositories most teams copy:
 The inventory tells you what the repository deploys today. It does not keep anything.
 
 - **For each pull request to show what it changes on each cluster, and wait for a person on your team to approve it**, add [the review](../review/README.md#a-person-approves-and-argo-cd-keeps-reading-git): one workflow file, and GitHub's own code owners. Argo CD or Flux keeps reading Git, and nothing is installed on anyone's computer.
-- **To keep each environment's values with the reason for each change**, add the local hub, which is ConfigHub made small enough to run on your laptop. In Claude Code, type `/confighub:staging` in the app's folder: it starts the hub and gives the app a staging and a production copy of its settings ([install the local hub](install-mini.md)).
+- **To keep each environment's values with the reason for each change**, add the local hub, which is ConfigHub made small enough to run on your laptop. In Claude Code, type `/cub:staging` in the app's folder: it starts the hub and gives the app a staging and a production copy of its settings ([install the local hub](install-mini.md)).
 - **For the whole team to see the same inventory, and for agents to propose changes that a person approves**, use your organization's shared hub. [From the Claude plugin to ConfigHub](from-plugin-to-confighub.md) walks through each step.
 
 The last line of the inventory names the next step: the review, in a repository Argo CD or Flux reads, and otherwise the local hub. `CUB_MINI_TIPS=0` turns that line off.

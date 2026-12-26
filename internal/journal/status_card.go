@@ -274,7 +274,7 @@ func renderGuideCard(w io.Writer, project, folderName, appName string, changeCou
 
 	status := "Zero Hub · offline (zero servers, no account)"
 	if appName != "" {
-		status = "app marker " + appName + " (hub status unverified locally; run cub mini waiting)"
+		status = "app marker " + appName + " (hub status unverified locally; run cub changeorder list)"
 	}
 
 	header := "ConfigHub · What you can do in " + folderName
@@ -291,20 +291,24 @@ func renderGuideCard(w io.Writer, project, folderName, appName string, changeCou
 	)
 
 	if appName == "" {
+		previewHint := `Ask "Try <KEY>=<VAL> in a preview" or run /cub:staging`
+		if os.Getenv("CUB_NO_LOCAL_HUB") == "1" {
+			previewHint = `Use your signed-in Cloud Hub (/cub:to-hub) · cub changeorder list`
+		}
 		lines = append(lines,
-			card.Branch(false)+fmt.Sprintf("%s  Ask \"Try <KEY>=<VAL> in a preview\" or run /cub:staging", card.Bold("2. Previews & prod gates", color)),
+			card.Branch(false)+fmt.Sprintf("%s  %s", card.Bold("2. Previews & prod gates", color), previewHint),
 			card.SubBranch(false, true)+card.Dim("Sandboxes: cub agent claude --in nono --with vercel (blocks sk_live_* before boot)", color),
 		)
 	} else {
 		lines = append(lines,
 			card.Branch(false)+fmt.Sprintf("%s  Ask \"Open Friday's prod settings as a preview\" · cub changeorder list", card.Bold("2. Previews & prod gates", color)),
-			card.SubBranch(false, true)+card.Dim("Deliver & drift: cub repo deliver --compare --card · cub agent sandbox nono -- <CMD>", color),
+			card.SubBranch(false, true)+card.Dim("Deliver & drift: cub agent deliver --compare --card · cub agent sandbox nono -- <CMD>", color),
 		)
 	}
 
 	lines = append(lines,
 		card.Branch(false)+fmt.Sprintf("%s  cub agent changes --export-md diff.md · cub agent starter list", card.Bold("3. Share what worked", color)),
-		card.SubBranch(false, true)+card.Dim("Team handoff: cub agent share/join (memory-only, no .env in Slack) · /cub:to-hub", color),
+		card.SubBranch(false, true)+card.Dim("Team handoff: cub agent share --approve-wait / cub agent join (memory-only, no .env in Slack) · /cub:to-hub", color),
 	)
 
 	ociHint := "cub bundle init|validate|build|podspec (K8s 1.36+ volumes[].image, >1 MiB OK)"
@@ -318,5 +322,9 @@ func renderGuideCard(w io.Writer, project, folderName, appName string, changeCou
 		card.SubBranch(true, true)+card.Dim("Interactive storyboards & guide: https://confighub.github.io/helm-expt/ai-agents/brief/intro.html", color),
 	)
 
-	card.Render(w, header, lines, "Just ask in plain English — or run /cub:card · /cub:lock · /cub:why · /cub:changes · /cub:staging", color)
+	footer := "Just ask in plain English — or run /cub:story · /cub:card · /cub:lock · /cub:why · /cub:changes"
+	if os.Getenv("CUB_NO_LOCAL_HUB") != "1" {
+		footer += " · /cub:staging"
+	}
+	card.Render(w, header, lines, footer, color)
 }

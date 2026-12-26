@@ -99,7 +99,7 @@ func main() {
 	market := map[string]any{
 		"name":        "confighub",
 		"owner":       map[string]string{"name": "ConfigHub"},
-		"description": "ConfigHub (`cub`) for Claude Code, Codex & Antigravity: ship faster with durable config that remembers every setting and why it changed, previews safely, approves production on your terms, and migrates across services keeping your config.",
+		"description": "ConfigHub (`cub`) for Claude Code, Codex & Antigravity: durable operational memory, pre-write holds, field locks, sandboxes, and zero-secret env sharing — scales from laptop Zero Hub to Cloud Hub and the AI Operations Factory.",
 		"plugins":     []map[string]any{{"name": "cub", "source": "./plugins/confighub", "description": m["description"], "version": *version}},
 	}
 	check(os.MkdirAll(filepath.Join(*out, ".claude-plugin"), 0o755))
