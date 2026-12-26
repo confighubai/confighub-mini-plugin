@@ -8,7 +8,7 @@ How it works: https://confighub.github.io/helm-expt/ai-agents/how-it-works.html
 ## Files
 - [`devcontainer.json`](devcontainer.json) — self-contained drop-in `.devcontainer/devcontainer.json` for GitHub Codespaces, DevPod, VS Code, and Cursor
 - [`devcontainer-feature.json`](devcontainer-feature.json) — standard Dev Container Feature metadata (`version` and `space` options)
-- [`install.sh`](install.sh) — installs the pinned, SHA-256-verified `cub` binary (`v0.99.97`, MIT, ~7 MB) on Linux (`amd64`/`arm64`)
+- [`install.sh`](install.sh) — installs the pinned, SHA-256-verified `cub` binary (`v0.99.98`, MIT, ~7 MB) on Linux (`amd64`/`arm64`)
 
 ## 1. Drop into any repository (2 lines)
 Copy [`devcontainer.json`](devcontainer.json) to `.devcontainer/devcontainer.json` (its `postCreateCommand` runs `install.sh` + `cub agent setup --client all` with zero extra repo files required). Set `CONFIGHUB_SPACE` in `remoteEnv` to the Space name for your app or staging environment (e.g. `shop-staging`).
