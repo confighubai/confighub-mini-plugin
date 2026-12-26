@@ -124,6 +124,7 @@ Share & graduate (Zero -> Local / Cloud Hub):
   cub agent join URL -- CMD        Join a shared test environment strictly in memory
   cub agent preview [flags]        Run app with staging, production, try, or --from-live Friday settings
   cub agent push [flags]           Promote Space operational memory & locks to Cloud Hub (--cloud) or Local Hub (--local)
+  cub agent pull-locks [flags]     Sync field locks from a Cloud Hub Space into local <7 ms hook cache (Coder/Daytona)
 
 GitOps & live delivery (Zero / Local / Cloud Hub):
   cub agent inventory [DIR]        Map Kustomize overlays, Helm releases, Argo/Flux apps & env diffs offline
@@ -262,6 +263,7 @@ var nounVerbs = map[string]map[string]string{
 		"join":             "env-join",
 		"preview":          "preview",
 		"push":             "to-hub",
+		"pull-locks":       "pull-locks",
 		"why":              "why",
 		"status":           "agent-status",
 		"changes":          "changes",
