@@ -84,6 +84,8 @@ if [ -n "${SPACE}" ]; then
     grep -v '^export CONFIGHUB_SPACE=' "$rc" > "${rc}.tmp" && mv "${rc}.tmp" "$rc"
     echo "export CONFIGHUB_SPACE=\"${SPACE}\"" >> "$rc"
   done
+  # Pull any promoted Cloud Hub field locks into the local <7 ms hook cache (no-op if Zero Hub / offline).
+  cub agent pull-locks --space "${SPACE}" --quiet || true
   echo "ConfigHub ready · space=${SPACE} (persisted in ~/.profile & ~/.bashrc) · run 'claude', 'codex', or 'cub agent claude --space ${SPACE}'"
 else
   echo "ConfigHub ready · mode=zero-hub · run 'claude', 'codex', or 'cub agent claude --space <SPACE>'"

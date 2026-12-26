@@ -107,6 +107,8 @@ resource "coder_agent" "main" {
     cub agent test
 
     if [ -n "$${CONFIGHUB_SPACE:-}" ]; then
+      # Pull any promoted Cloud Hub field locks into the local <7 ms hook cache (no-op if Zero Hub / offline).
+      cub agent pull-locks --space "$${CONFIGHUB_SPACE}" --quiet || true
       echo "ConfigHub ready · space=$${CONFIGHUB_SPACE} · workspace=${data.coder_workspace.me.name} · run 'claude' or 'codex'"
     else
       echo "ConfigHub ready · mode=zero-hub · workspace=${data.coder_workspace.me.name} · run 'claude' or 'codex'"

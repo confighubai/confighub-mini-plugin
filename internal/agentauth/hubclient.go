@@ -468,3 +468,51 @@ func (c *nativeHubClient) DeleteUnit(ctx context.Context, spaceID, unitSlug stri
 	c.mu.Unlock()
 	return nil
 }
+
+// ErrUnitNotFound reports that the requested Space or Unit does not exist on the Hub.
+var ErrUnitNotFound = errNativeUnitNotFound
+
+// ReadNativeUnitData reads raw data bytes for a named Unit inside a Space from a
+// ConfigHub Hub over HTTPS using a bearer token (CUB_TOKEN), requiring no external
+// `cub` CLI binary. Falls back to legacy slug-path endpoints for provisional hubs.
+func ReadNativeUnitData(ctx context.Context, hubURL, hubToken, space, unitSlug string) ([]byte, error) {
+	hubURL = strings.TrimRight(strings.TrimSpace(hubURL), "/")
+	if hubURL == "" || strings.TrimSpace(space) == "" || strings.TrimSpace(unitSlug) == "" {
+		return nil, errors.New("confighub: hubURL, space, and unitSlug are required")
+	}
+	hc := &http.Client{Timeout: 5 * time.Second}
+	c := newNativeHubClient(hubURL, hubToken, space, hc)
+	isNative, spaceID, err := c.useNativeREST(ctx)
+	if err != nil {
+		if strings.Contains(err.Error(), "not found on hub") {
+			return nil, ErrUnitNotFound
+		}
+		return nil, err
+	}
+	if isNative {
+		return c.GetUnitJSON(ctx, spaceID, unitSlug, 512*1024)
+	}
+	// Legacy slug-path fallback (e.g. local mock/provisional hub servers).
+	endpoint := fmt.Sprintf("%s/api/v1/spaces/%s/units/%s", hubURL, url.PathEscape(space), url.PathEscape(unitSlug))
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, err
+	}
+	c.setAuth(req)
+	resp, err := hc.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 512*1024))
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, ErrUnitNotFound
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("confighub unit read returned HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+	return body, nil
+}

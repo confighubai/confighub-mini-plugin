@@ -54,6 +54,12 @@ func agentHook(pkg string, input io.Reader, output io.Writer, codex bool) {
 	}
 	var event syncEvent
 	_ = json.Unmarshal(raw, &event)
+	// Refresh cached Cloud Hub field locks once on SessionStart when CONFIGHUB_SPACE
+	// + Hub auth are configured (1.2s bounded, strictly fail-open) so fresh Coder /
+	// Daytona containers inherit team locks automatically while PreToolUse stays <7 ms offline.
+	if event.Event == "SessionStart" {
+		syncHubLocksBestEffort(event.Cwd)
+	}
 	// The next agent is told of a value a person refused, read from the hub
 	// with the agent's own key where the owner set that key up for this
 	// folder's hooks; the plugin reads what cub mini refuse left on this
