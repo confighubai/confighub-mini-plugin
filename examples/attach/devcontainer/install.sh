@@ -5,7 +5,7 @@ set -eu
 # Works on Debian/Ubuntu/Alpine Linux (amd64 and arm64) in GitHub Codespaces,
 # DevPod, VS Code Dev Containers, and Cursor Dev Containers.
 
-VERSION="${VERSION:-v0.99.99}"
+VERSION="${VERSION:-v0.99.100}"
 if [ -n "${INSTALL_DIR:-}" ]; then
   TARGET_DIR="${INSTALL_DIR}"
 elif [ -w /usr/local/bin ]; then
