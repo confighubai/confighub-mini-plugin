@@ -479,7 +479,7 @@ func agentStarter(args []string, w io.Writer) error {
 		lines = append(lines, card.Branch(false)+fmt.Sprintf("locks        %s %s", card.Yellow("🔒", color), lockNote))
 	}
 	if res.ExportedYAML != "" {
-		lines = append(lines, card.Branch(false)+fmt.Sprintf("manifest     %s %s (commit for teammates: cub agent starter apply)", card.Green("✓", color), filepath.Base(res.ExportedYAML)))
+		lines = append(lines, card.Branch(false)+fmt.Sprintf("blueprint    %s %s (promoted Space defaults & locks — teammates run: cub agent starter apply)", card.Green("✓", color), filepath.Base(res.ExportedYAML)))
 	}
 	nextCmd := fmt.Sprintf("cub agent card --space %s · cub agent <claude|codex|agy> --space %s", res.Space, res.Space)
 	lines = append(lines, card.Branch(true)+fmt.Sprintf("next         %s", nextCmd))

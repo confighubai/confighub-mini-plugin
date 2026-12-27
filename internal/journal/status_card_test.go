@@ -86,17 +86,41 @@ func TestStatusCardGuideDetectsRepoCapabilities(t *testing.T) {
 		"app config (.env / JSON)",
 		"Vercel",
 		"OCI Config Bundle",
-		"1. Memory",
-		"2. Previews & prod gates",
-		"3. Share what worked",
+		"1. Rehearse & Memory",
+		"2. Variants & Sandboxes",
+		"3. Blueprints & Handoffs",
 		"--export-md diff.md",
-		"cub agent starter list",
+		"cub agent starter --save",
 		"cub agent share --approve-wait",
 		"4. K8s & OCI bundles",
-		"brief/intro.html",
+		"brief/principles.html",
 	} {
 		if !strings.Contains(got, want) && !strings.Contains(flatGot, want) {
 			t.Fatalf("--guide card missing %q:\n%s", want, got)
+		}
+	}
+}
+
+func TestStatusCardSurfacesDoctrineBoundaries(t *testing.T) {
+	t.Setenv("CUB_CONFIG", t.TempDir())
+	t.Setenv("NO_COLOR", "1")
+	t.Setenv("CODER_WORKSPACE_NAME", "agent-2")
+	project := t.TempDir()
+
+	if err := os.WriteFile(filepath.Join(project, ".env"), []byte("APP_MODE=staging\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := AddSpaceConnections(project, []string{"vercel", "stripe"}); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := StatusCard([]string{"--dir", project}, &out); err != nil {
+		t.Fatal(err)
+	}
+	got := out.String()
+	for _, want := range []string{"appconfigs", ".env", "services", "stripe, vercel", "sandbox", "coder:agent-2", "variants", "promote to staging/prod"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("doctrine status card missing %q:\n%s", want, got)
 		}
 	}
 }

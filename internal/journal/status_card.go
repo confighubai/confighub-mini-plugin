@@ -88,16 +88,23 @@ func StatusCard(args []string, w io.Writer) error {
 
 	statusLine := hooksStatusLine(project, color)
 	spaceName := ActiveSpace()
-	var spaceLine, configFilesLine string
+	displaySpace, _ := SpaceScopeSummary(project)
+	var spaceLine, configFilesLine, servicesLine, sandboxLine string
 	if spaceName != "" {
-		spaceLine = fmt.Sprintf("space        %s %s (durable local Space · promote via 'cub agent push --apply-guards')", card.Green("✓", color), spaceName)
-		if localFiles := LocalConfigFiles(project); len(localFiles) > 0 {
-			shown := localFiles
-			if len(shown) > 5 {
-				shown = append(append([]string(nil), localFiles[:5]...), fmt.Sprintf("+%d more", len(localFiles)-5))
-			}
-			configFilesLine = fmt.Sprintf("config files %s %s (durable in Space %s)", card.Dim("·", color), strings.Join(shown, ", "), spaceName)
+		spaceLine = fmt.Sprintf("space        %s %s (local namespace · promote via 'cub agent push --apply-guards')", card.Green("✓", color), spaceName)
+	}
+	if localFiles := LocalConfigFiles(project); len(localFiles) > 0 {
+		shown := localFiles
+		if len(shown) > 5 {
+			shown = append(append([]string(nil), localFiles[:5]...), fmt.Sprintf("+%d more", len(localFiles)-5))
 		}
+		configFilesLine = fmt.Sprintf("appconfigs   %s %s (in Space %s)", card.Dim("·", color), strings.Join(shown, ", "), displaySpace)
+	}
+	if stacks := ListSpaceConnections(project); len(stacks) > 0 {
+		servicesLine = fmt.Sprintf("services     %s %s (attached access · live keys blocked)", card.Green("✓", color), strings.Join(stacks, ", "))
+	}
+	if sb := activeSandboxLabel(); sb != "" {
+		sandboxLine = fmt.Sprintf("sandbox      %s %s (compute disposable · Space durable)", card.Green("✓", color), sb)
 	}
 
 	if appName == "" {
@@ -110,6 +117,12 @@ func StatusCard(args []string, w io.Writer) error {
 		if configFilesLine != "" {
 			lines = append(lines, card.Branch(false)+configFilesLine)
 		}
+		if servicesLine != "" {
+			lines = append(lines, card.Branch(false)+servicesLine)
+		}
+		if sandboxLine != "" {
+			lines = append(lines, card.Branch(false)+sandboxLine)
+		}
 		lines = append(lines, card.Branch(false)+memoryLine)
 		if starterManifestLine != "" {
 			lines = append(lines, card.Branch(false)+starterManifestLine)
@@ -118,14 +131,14 @@ func StatusCard(args []string, w io.Writer) error {
 			lines = append(lines, lockLines...)
 		}
 		inClaudeShell := os.Getenv("CLAUDECODE") != "" || os.Getenv("CLAUDE_CODE_ENTRYPOINT") != ""
-		envHint := "Zero Hub (run cub agent push to promote to Cloud Hub or optional Local Hub)"
+		envHint := "local Space -> promote to staging/prod via cub agent push"
 		footer := "cub agent card · cub agent lock <KEY> · cub agent why <KEY> · cub agent push"
 		if inClaudeShell && isClaudeWired(ClaudeHome()) {
-			envHint = "Zero Hub (run /cub:staging or cub agent push to promote to Cloud Hub)"
+			envHint = "local Space -> promote to staging/prod via /cub:staging or cub agent push"
 			footer = "/cub:help · /cub:card · /cub:lock · /cub:why <KEY> · /cub:changes · /cub:staging"
 		}
 		lines = append(lines,
-			card.Branch(false)+fmt.Sprintf("environments %s %s", card.Dim("·", color), envHint),
+			card.Branch(false)+fmt.Sprintf("variants     %s %s", card.Dim("·", color), envHint),
 			card.Branch(true)+fmt.Sprintf("waiting      %s nothing waiting for your approval", card.Green("✓", color)),
 		)
 		title := "ConfigHub · " + folderName + " (Zero Hub · offline)"
@@ -163,8 +176,17 @@ func StatusCard(args []string, w io.Writer) error {
 	// remote check.
 	lines := []string{
 		card.Branch(false) + statusLine,
-		card.Branch(false) + memoryLine,
 	}
+	if configFilesLine != "" {
+		lines = append(lines, card.Branch(false)+configFilesLine)
+	}
+	if servicesLine != "" {
+		lines = append(lines, card.Branch(false)+servicesLine)
+	}
+	if sandboxLine != "" {
+		lines = append(lines, card.Branch(false)+sandboxLine)
+	}
+	lines = append(lines, card.Branch(false)+memoryLine)
 	if len(lockLines) > 0 {
 		lines = append(lines, lockLines...)
 	}
@@ -222,6 +244,23 @@ func SpaceScopeSummary(project string) (string, string) {
 		}
 	}
 	return spaceName, "local hooks · hub unverified"
+}
+
+func activeSandboxLabel() string {
+	switch {
+	case strings.TrimSpace(os.Getenv("NONO_SANDBOX_MODE")) != "":
+		return "nono"
+	case strings.TrimSpace(os.Getenv("CODER_WORKSPACE_NAME")) != "":
+		return "coder:" + strings.TrimSpace(os.Getenv("CODER_WORKSPACE_NAME"))
+	case strings.TrimSpace(os.Getenv("DAYTONA_WORKSPACE_ID")) != "":
+		return "daytona:" + strings.TrimSpace(os.Getenv("DAYTONA_WORKSPACE_ID"))
+	case strings.TrimSpace(os.Getenv("DAYTONA_SANDBOX_ID")) != "":
+		return "daytona:" + strings.TrimSpace(os.Getenv("DAYTONA_SANDBOX_ID"))
+	case strings.TrimSpace(os.Getenv("REMOTE_CONTAINERS")) != "":
+		return "devcontainer"
+	default:
+		return ""
+	}
 }
 
 func hooksStatusLine(project string, color bool) string {
@@ -286,8 +325,8 @@ func renderGuideCard(w io.Writer, project, folderName, appName string, changeCou
 	}
 
 	lines = append(lines,
-		card.Branch(false)+fmt.Sprintf("%s  Ask \"Why is <KEY> set?\" · /cub:changes · /cub:why <KEY>", card.Bold("1. Memory", color)),
-		card.SubBranch(false, true)+card.Dim("Guardrails: cub agent lock <KEY> --reason \"...\" · cub agent undo --dry-run · cub agent starter vercel", color),
+		card.Branch(false)+fmt.Sprintf("%s  Rehearse: cub agent story 3-agents · Ask \"Why is <KEY> set?\" · /cub:why <KEY>", card.Bold("1. Rehearse & Memory", color)),
+		card.SubBranch(false, true)+card.Dim("Guardrails: cub agent lock <KEY> --reason \"...\" · cub agent undo --dry-run", color),
 	)
 
 	if appName == "" {
@@ -296,19 +335,19 @@ func renderGuideCard(w io.Writer, project, folderName, appName string, changeCou
 			previewHint = `Use your signed-in Cloud Hub (/cub:to-hub) · cub changeorder list`
 		}
 		lines = append(lines,
-			card.Branch(false)+fmt.Sprintf("%s  %s", card.Bold("2. Previews & prod gates", color), previewHint),
-			card.SubBranch(false, true)+card.Dim("Sandboxes: cub agent claude --in nono --with vercel (blocks sk_live_* before boot)", color),
+			card.Branch(false)+fmt.Sprintf("%s  %s", card.Bold("2. Variants & Sandboxes", color), previewHint),
+			card.SubBranch(false, true)+card.Dim("Bind sandbox: cub agent claude --in nono --with vercel (blocks sk_live_* before boot)", color),
 		)
 	} else {
 		lines = append(lines,
-			card.Branch(false)+fmt.Sprintf("%s  Ask \"Open Friday's prod settings as a preview\" · cub changeorder list", card.Bold("2. Previews & prod gates", color)),
+			card.Branch(false)+fmt.Sprintf("%s  Ask \"Open Friday's prod settings as a preview\" · cub changeorder list", card.Bold("2. Variants & Sandboxes", color)),
 			card.SubBranch(false, true)+card.Dim("Deliver & drift: cub agent deliver --compare --card · cub agent sandbox nono -- <CMD>", color),
 		)
 	}
 
 	lines = append(lines,
-		card.Branch(false)+fmt.Sprintf("%s  cub agent changes --export-md diff.md · cub agent starter list", card.Bold("3. Share what worked", color)),
-		card.SubBranch(false, true)+card.Dim("Team handoff: cub agent share --approve-wait / cub agent join (memory-only, no .env in Slack) · /cub:to-hub", color),
+		card.Branch(false)+fmt.Sprintf("%s  cub agent starter --save · cub agent changes --export-md diff.md", card.Bold("3. Blueprints & Handoffs", color)),
+		card.SubBranch(false, true)+card.Dim("Safe share: cub agent share --approve-wait / cub agent join (memory-only, zero .env in Slack) · /cub:to-hub", color),
 	)
 
 	ociHint := "cub bundle init|validate|build|podspec (K8s 1.36+ volumes[].image, >1 MiB OK)"
@@ -319,7 +358,7 @@ func renderGuideCard(w io.Writer, project, folderName, appName string, changeCou
 	}
 	lines = append(lines,
 		card.Branch(true)+fmt.Sprintf("%s  %s", card.Bold("4. K8s & OCI bundles", color), ociHint),
-		card.SubBranch(true, true)+card.Dim("Interactive storyboards & guide: https://confighub.github.io/helm-expt/ai-agents/brief/intro.html", color),
+		card.SubBranch(true, true)+card.Dim("Principles & Intro: https://confighub.github.io/helm-expt/ai-agents/brief/principles.html", color),
 	)
 
 	footer := "Just ask in plain English — or run /cub:story · /cub:card · /cub:lock · /cub:why · /cub:changes"
