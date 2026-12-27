@@ -291,13 +291,14 @@ func FieldLocks(args []string, w io.Writer) error {
 		}
 		if *cardFlag {
 			lines := []string{
-				card.Branch(true) + fmt.Sprintf("%s %s locked (agent edits blocked)", card.Yellow("🔒", color), card.Bold(k, color)),
+				card.Branch(false) + fmt.Sprintf("%s %s locked (agent edits blocked)", card.Yellow("🔒", color), card.Bold(k, color)),
 			}
 			if r := strings.TrimSpace(*reason); r != "" {
-				lines = append(lines, card.SubBranch(true, true)+card.Dim("reason: "+r, color))
+				lines = append(lines, card.SubBranch(false, true)+card.Dim("reason: "+r, color))
 			} else {
-				lines = append(lines, card.SubBranch(true, true)+card.Dim("tip: add --reason \"...\" so agents know why to adapt instead of retrying", color))
+				lines = append(lines, card.SubBranch(false, true)+card.Dim("tip: add --reason \"...\" so agents know why to adapt instead of retrying", color))
 			}
+			lines = append(lines, card.Branch(true)+card.Dim("promote lesson: cub agent starter --save (blueprint) · cub agent push --cloud (team)", color))
 			card.Render(w, title, lines, "unlock anytime: cub agent lock --unlock "+k+spaceSuffix, color)
 		} else {
 			fmt.Fprintf(w, "Locked %s.\n", k)
