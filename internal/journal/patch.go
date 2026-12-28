@@ -15,7 +15,8 @@ type patchHunk struct {
 
 // patchWrites predicts the resulting configuration file contents for a Codex
 // apply_patch payload without modifying anything on disk. Files that cannot be
-// read or whose hunks do not locate cleanly are skipped (fail-open).
+// read or whose hunks do not locate cleanly are skipped (fail-open). Files
+// outside project are included, since a field lock holds wherever its file is.
 func patchWrites(patch, cwd, project string) []pendingWrite {
 	rawLines := strings.Split(strings.ReplaceAll(patch, "\r\n", "\n"), "\n")
 	var out []pendingWrite
@@ -59,9 +60,6 @@ func patchWrites(patch, cwd, project string) []pendingWrite {
 				continue
 			}
 			rel := relPath(project, path)
-			if strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) {
-				continue
-			}
 			body := strings.Join(added, "\n")
 			if len(added) > 0 {
 				body += "\n"
@@ -76,10 +74,6 @@ func patchWrites(patch, cwd, project string) []pendingWrite {
 			path := resolve(strings.TrimPrefix(trimmed, "*** Delete File: "))
 			i++
 			if path == "" {
-				continue
-			}
-			rel := relPath(project, path)
-			if strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) {
 				continue
 			}
 			out = append(out, pendingWrite{path: path, deleted: true})
@@ -143,9 +137,6 @@ func patchWrites(patch, cwd, project string) []pendingWrite {
 				continue
 			}
 			rel := relPath(project, path)
-			if strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) {
-				continue
-			}
 			current, err := os.ReadFile(path)
 			if err != nil || len(current) > maxFile || Kind(rel, current) == "" {
 				continue
