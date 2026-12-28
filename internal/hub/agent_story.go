@@ -51,7 +51,7 @@ Flags:
   --json                Machine-readable JSON output
 
 Flagship stories:
-  3-agents        David's 3-worktree coordination + Story 28 fx-api (Claude + Codex + Antigravity)
+  3-agents        3-worktree coordination + Story 28 fx-api (Claude + Codex + Antigravity)
   rds-lock        Story 23: lock DB_MAX_CONNS=50, stop bad edit, why & config-only undo
   prod-hold       Story 27: PreToolUse catches direct prod deploy/secret commands live
   share-env       Story 29: share staging without .env in Slack (zero-disk memory-only join)
@@ -346,7 +346,7 @@ func runStoryList(opts agentStoryOptions, w io.Writer) error {
 		"  Rehearse on your repo  · cub agent story 3-agents --from-repo .  (secret-free /tmp copy)",
 		"  Compose flags          · cub agent claude --story prod-hold --with vercel --in nono",
 		"  Terminal proof         · cub agent story rds-lock --cli",
-		"  In AI chat             · \"Walk me through David's 3-agent story\"  or  /cub:story 3-agents",
+		"  In AI chat             · \"Walk me through the 3-agent story\"  or  /cub:story 3-agents",
 	)
 	card.Render(w, "ConfigHub Stories · AI-Led Interactive Journeys", lines, "Zero Hub -> Cloud Hub (or optional Local Hub) -> Ops Factory", card.UseColor(w))
 	return nil

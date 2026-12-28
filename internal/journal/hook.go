@@ -242,6 +242,38 @@ func hookForClientMode(stdin io.Reader, stdout io.Writer, codex, agy bool) {
 }
 
 func handle(e event, now time.Time, out io.Writer) error {
+	if e.Tool == "Bash" && (e.Event == "PostToolUse" || e.Event == "PostToolUseFailure") {
+		return handleShellDone(e, now, out)
+	}
+	return handleEvent(e, now, out)
+}
+
+// handleShellDone adds to the reply after a shell command what it did to a
+// locked setting, whatever else the hook has to say or fails to do.
+func handleShellDone(e event, now time.Time, out io.Writer) error {
+	project := Project(e.Cwd)
+	s := session{dir: filepath.Join(Dir(), key(project), e.Session), project: project}
+	var in struct {
+		Command string `json:"command"`
+	}
+	_ = json.Unmarshal(e.Input, &in)
+	agent, person := s.afterShellLocks(e.ToolID, in.Command)
+	if agent == "" {
+		return handleEvent(e, now, out)
+	}
+	var reply, told bytes.Buffer
+	if err := handleEvent(e, now, &reply); err != nil {
+		logError(err)
+	}
+	if err := withContext(reply.Bytes(), e.Event, []string{agent}, &told); err != nil {
+		return err
+	}
+	addSystemMessage(&told, person)
+	_, err := out.Write(told.Bytes())
+	return err
+}
+
+func handleEvent(e event, now time.Time, out io.Writer) error {
 	project := Project(e.Cwd)
 	s := session{dir: filepath.Join(Dir(), key(project), e.Session), project: project}
 	switch e.Event {
@@ -376,8 +408,14 @@ func handle(e event, now time.Time, out io.Writer) error {
 				Command string `json:"command"`
 			}
 			_ = json.Unmarshal(e.Input, &in)
+			if blocked, err := s.checkSelfDisarm(e, in.Command, out); err != nil || blocked {
+				return err
+			}
 			// A line that writes no file needs no note of the files before it.
 			if !writesNoFiles(in.Command) {
+				if blocked, err := s.checkLockedShell(e, in.Command, out); err != nil || blocked {
+					return err
+				}
 				s.beforeShell(e.ToolID)
 			}
 			if asked, err := s.askBeforeUndo(e, now, out); err != nil || asked {

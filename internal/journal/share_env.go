@@ -235,9 +235,22 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 	unlocks := fmt.Sprintf("%d staging setting(s)", len(nonSecret))
 	if len(secretKeyNames) > 0 {
 		if len(proxyGrants) > 0 {
-			unlocks += fmt.Sprintf(" + %d brokered proxy token(s) (%d req cap · zero upstream key shared)", len(proxyGrants), maxRequests)
+			unlocks += fmt.Sprintf(" + %d brokered proxy token(s) (%d req cap · relay holds key in RAM; recipient never sees key)", len(proxyGrants), maxRequests)
 		} else {
 			unlocks += fmt.Sprintf(" + %d E2E-sealed test key(s) (memory only)", len(secretKeyNames))
+		}
+	}
+	var sharedNames []string
+	for k := range nonSecret {
+		sharedNames = append(sharedNames, k)
+	}
+	sort.Strings(sharedNames)
+	sharedSummary := ""
+	if len(sharedNames) > 0 {
+		if len(sharedNames) <= 5 {
+			sharedSummary = strings.Join(sharedNames, ", ")
+		} else {
+			sharedSummary = fmt.Sprintf("%s +%d more", strings.Join(sharedNames[:5], ", "), len(sharedNames)-5)
 		}
 	}
 	// 1. Recipient-only card (stdout): safe to pipe or paste to the intended colleague.
@@ -255,13 +268,18 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 		displayURL += "?for=" + url.QueryEscape(recipientLabel)
 	}
 	firstRunCmd := "curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh -s -- --no-setup && export PATH=\"$HOME/.local/bin:$PATH\" && " + joinCmd
-	rows := []string{
-		card.Branch(false) + fmt.Sprintf("unlocks %s", unlocks),
-		card.Branch(true) + card.Green("guard   live keys blocked (--mode test) · zero .env on disk · expires "+inv.ExpiresAt, color),
-	}
+	var rows []string
 	if recipientLabel != "" {
-		rows = append([]string{card.Branch(false) + fmt.Sprintf("for     %s", recipientLabel)}, rows...)
+		rows = append(rows, card.Branch(false)+fmt.Sprintf("for     %s", recipientLabel))
 	}
+	rows = append(rows, card.Branch(false)+fmt.Sprintf("unlocks %s", unlocks))
+	if sharedSummary != "" {
+		rows = append(rows, card.Branch(false)+fmt.Sprintf("keys    %s", sharedSummary))
+	}
+	rows = append(rows,
+		card.Branch(false)+"install <7 MB MIT binary at ~/.local/bin/cub · zero IDE edits · undo: rm -f ~/.local/bin/cub",
+		card.Branch(true)+card.Green("guard   live keys blocked (--mode test) · zero .env on disk · expires "+inv.ExpiresAt, color),
+	)
 	footer := "confirm recipient & 16-char key fingerprint before approving"
 	if !noFooter {
 		footer += " · zero .env in Slack"
@@ -269,7 +287,7 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 	card.Render(w, fmt.Sprintf("ConfigHub · Recipient Invite · %s (%s · %s)", appName, variant, mode), rows, footer, color)
 	// Print unwrapped, unboxed copy-paste commands strictly BELOW the box so
 	// copying into Slack or a terminal never embeds box-drawing │ characters.
-	fmt.Fprintf(w, "\nInvite link:\n  %s\n\nAlready have cub:\n  %s\n\nFirst time (installs <7 MB MIT cub, zero IDE edits):\n  %s\n", displayURL, joinCmd, firstRunCmd)
+	fmt.Fprintf(w, "\nInvite link:\n  %s\n\nAlready have cub:\n  %s\n\nFirst time (installs <7 MB MIT cub to ~/.local/bin/cub, zero IDE edits · remove: rm -f ~/.local/bin/cub):\n  %s\n", displayURL, joinCmd, firstRunCmd)
 	if !noFooter {
 		fmt.Fprintln(w, "\nTry ConfigHub: https://confighub.github.io/helm-expt/ai-agents/brief/intro.html")
 	}

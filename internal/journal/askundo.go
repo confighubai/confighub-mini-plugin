@@ -43,16 +43,25 @@ func (s session) askBeforeUndo(e event, now time.Time, out io.Writer) (bool, err
 		return false, nil
 	}
 	this := filepath.Base(s.dir)
-	var ids []string
-	var sets [][]Entry
-	for _, r := range records(s.project, false) {
-		if r.id == this || strings.HasPrefix(r.id, this+",") {
-			continue
-		}
-		ids, sets = append(ids, r.id), append(sets, r.entries)
+	type projRecords struct {
+		ids  []string
+		sets [][]Entry
 	}
-	if len(ids) == 0 {
-		return false, nil
+	recCache := map[string]projRecords{}
+	loadProjRecords := func(proj string) projRecords {
+		canon := canonicalPath(proj)
+		if pr, ok := recCache[canon]; ok {
+			return pr
+		}
+		var pr projRecords
+		for _, r := range records(proj, false) {
+			if r.id == this || strings.HasPrefix(r.id, this+",") {
+				continue
+			}
+			pr.ids, pr.sets = append(pr.ids, r.id), append(pr.sets, r.entries)
+		}
+		recCache[canon] = pr
+		return pr
 	}
 	entries := s.entries()
 	var prompts []string
@@ -68,8 +77,20 @@ func (s session) askBeforeUndo(e event, now time.Time, out io.Writer) (bool, err
 	var lines []string
 	var heldTargets []string
 	for _, w := range writes {
+		targetProject := s.project
 		rel := relPath(s.project, w.path)
 		if strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) {
+			targetProject = Project(filepath.Dir(w.path))
+			if checksLevel(targetProject) == checksOff {
+				continue
+			}
+			rel = relPath(targetProject, w.path)
+			if strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) {
+				continue
+			}
+		}
+		pr := loadProjRecords(targetProject)
+		if len(pr.ids) == 0 {
 			continue
 		}
 		current, err := os.ReadFile(w.path)
@@ -99,7 +120,7 @@ func (s session) askBeforeUndo(e event, now time.Time, out io.Writer) (bool, err
 		if len(changed) == 0 {
 			continue
 		}
-		_, byValue := valueHistory(ids, sets, func(f, _ string) bool { return f == rel })
+		_, byValue := valueHistory(pr.ids, pr.sets, func(f, _ string) bool { return f == rel })
 		for _, v := range changed {
 			if v.Hidden || v.Old == "" {
 				continue
@@ -121,6 +142,9 @@ func (s session) askBeforeUndo(e event, now time.Time, out io.Writer) (bool, err
 			// levels (!askMode), both Claude Code and Codex hold once with deny
 			// and release only after the person confirms in their next prompt.
 			holdKey := "ask-undo:" + rel + "\x00" + v.Path
+			if canonicalPath(targetProject) != canonicalPath(s.project) {
+				holdKey = "ask-undo:" + canonicalPath(w.path) + "\x00" + v.Path
+			}
 			if askMode {
 				if !e.Codex {
 					told, err := s.toldOf(holdKey, now)
@@ -565,7 +589,31 @@ var sedMeta = regexp.MustCompile(`(^|[^\\])[+?(){}|]`)
 // sedWrites are the files a sed -i with one plain substitution would change,
 // each as it would be afterwards. Anything else sed can do is left alone.
 func sedWrites(args []string, cwd string) []pendingWrite {
-	var exprs, files []string
+	edit, files, ok := sedEdit(args)
+	if !ok {
+		return nil
+	}
+	var out []pendingWrite
+	for _, f := range files {
+		path := f
+		if !filepath.IsAbs(path) {
+			path = filepath.Join(cwd, path)
+		}
+		current, err := os.ReadFile(path)
+		if err != nil || len(current) > maxFile {
+			continue
+		}
+		if after := edit(current); string(after) != string(current) {
+			out = append(out, pendingWrite{path: path, after: after})
+		}
+	}
+	return out
+}
+
+// sedEdit is what a sed -i with one plain substitution does to a file, and the
+// files it is given. It is not ok when sed is asked for anything else.
+func sedEdit(args []string) (edit func([]byte) []byte, files []string, ok bool) {
+	var exprs []string
 	inPlace, extended := false, false
 	for i := 0; i < len(args); i++ {
 		a := args[i]
@@ -586,7 +634,7 @@ func sedWrites(args []string, cwd string) []pendingWrite {
 		case a == "-E" || a == "-r":
 			extended = true
 		case strings.HasPrefix(a, "-"):
-			return nil
+			return nil, nil, false
 		case len(exprs) == 0:
 			exprs = append(exprs, a)
 		default:
@@ -594,33 +642,24 @@ func sedWrites(args []string, cwd string) []pendingWrite {
 		}
 	}
 	if !inPlace || len(exprs) != 1 || len(files) == 0 {
-		return nil
+		return nil, nil, false
 	}
 	expr := exprs[0]
 	if len(expr) < 4 || expr[0] != 's' {
-		return nil
+		return nil, nil, false
 	}
 	parts := splitSed(expr[2:], expr[1])
 	if len(parts) != 3 || (parts[2] != "" && parts[2] != "g") || strings.ContainsAny(parts[1], `\&`) {
-		return nil
+		return nil, nil, false
 	}
 	if !extended && sedMeta.MatchString(parts[0]) {
-		return nil
+		return nil, nil, false
 	}
 	re, err := regexp.Compile(parts[0])
 	if err != nil {
-		return nil
+		return nil, nil, false
 	}
-	var out []pendingWrite
-	for _, f := range files {
-		path := f
-		if !filepath.IsAbs(path) {
-			path = filepath.Join(cwd, path)
-		}
-		current, err := os.ReadFile(path)
-		if err != nil || len(current) > maxFile {
-			continue
-		}
+	return func(current []byte) []byte {
 		lines := strings.Split(string(current), "\n")
 		for i, l := range lines {
 			if parts[2] == "g" {
@@ -629,11 +668,8 @@ func sedWrites(args []string, cwd string) []pendingWrite {
 				lines[i] = l[:loc[0]] + parts[1] + l[loc[1]:]
 			}
 		}
-		if after := strings.Join(lines, "\n"); after != string(current) {
-			out = append(out, pendingWrite{path: path, after: []byte(after)})
-		}
-	}
-	return out
+		return []byte(strings.Join(lines, "\n"))
+	}, files, true
 }
 
 // splitSed splits a substitution's pattern, replacement and flags at the
