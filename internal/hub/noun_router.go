@@ -27,8 +27,8 @@ const (
 )
 
 // Version is the embedded plugin CLI version; release builds may override it
-// via -ldflags "-X github.com/confighubai/confighub-mini-plugin/internal/hub.Version=v0.99.104".
-var Version = "v0.99.104"
+// via -ldflags "-X github.com/confighubai/confighub-mini-plugin/internal/hub.Version=v0.99.105".
+var Version = "v0.99.105"
 
 // NounRoute is the resolved dispatch target for top-level CLI arguments.
 type NounRoute struct {
