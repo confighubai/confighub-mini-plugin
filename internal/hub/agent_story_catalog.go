@@ -55,7 +55,7 @@ var flagshipStories = []storySpec{
 		Number:          28,
 		Flagship:        true,
 		Kind:            "flagship",
-		Title:           "David's 3-agent coordination (Claude + Codex + Antigravity)",
+		Title:           "3-agent coordination (Claude + Codex + Antigravity)",
 		Tier:            "Zero -> Cloud",
 		Duration:        "90s",
 		Fixture:         "3-agents",
