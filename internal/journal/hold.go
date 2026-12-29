@@ -108,6 +108,126 @@ func productionChanges(line, dir string) []productionChange {
 		}
 		out = append(out, pc)
 	}
+	out = append(out, productionDeployChanges(line, dir)...)
+	return out
+}
+
+// productionDeployChanges catches direct production deploy commands
+// (`vercel --prod`, `vercel deploy --prod`, `fly deploy`, `flyctl deploy`)
+// that mutate live production without going through an approval gate.
+func productionDeployChanges(line, dir string) []productionChange {
+	var out []productionChange
+	for _, sc := range scanShell(line) {
+		var words []string
+		for _, w := range sc.words {
+			var sb strings.Builder
+			for _, p := range w {
+				sb.WriteString(p.text)
+			}
+			words = append(words, sb.String())
+		}
+		// Strip leading keywords/env assignments/npx/pnpm/yarn/bunx/npm exec wrappers.
+		i := 0
+		for i < len(words) {
+			w := words[i]
+			if shellKeywords[w] || w == "command" || w == "env" || w == "npx" || w == "bunx" || w == "--" {
+				i++
+				continue
+			}
+			if eq := strings.IndexByte(w, '='); eq > 0 && !strings.HasPrefix(w, "-") && !strings.Contains(w[:eq], "/") {
+				i++
+				continue
+			}
+			if (w == "npm" || w == "pnpm" || w == "yarn") && i+1 < len(words) && (words[i+1] == "exec" || words[i+1] == "dlx") {
+				i += 2
+				continue
+			}
+			if strings.HasPrefix(w, "-") && i > 0 {
+				// Skip wrapper flags like `npx --yes`, `npm exec --yes --package=vercel`.
+				if (w == "--package" || w == "-p") && i+1 < len(words) {
+					i += 2
+				} else {
+					i++
+				}
+				continue
+			}
+			break
+		}
+		if i >= len(words) {
+			continue
+		}
+		prog := filepath.Base(words[i])
+		if at := strings.IndexByte(prog, '@'); at > 0 {
+			prog = prog[:at]
+		}
+		args := words[i+1:]
+		// Drop a leading `--` separator used by `npm exec vercel -- --prod`.
+		if len(args) > 0 && args[0] == "--" {
+			args = args[1:]
+		}
+		switch prog {
+		case "vercel", "vc":
+			// Only direct deploys with --prod / --target=production (skip `vercel env ...` which Commands handles).
+			if len(args) > 0 && (args[0] == "env" || args[0] == "pull" || args[0] == "ls" || args[0] == "list" || args[0] == "inspect" || args[0] == "logs" || args[0] == "login" || args[0] == "whoami" || args[0] == "link") {
+				continue
+			}
+			isProd := false
+			for j := 0; j < len(args); j++ {
+				a := args[j]
+				if a == "--prod" || a == "--target=production" || a == "--target=prod" {
+					isProd = true
+				}
+				if a == "--target" && j+1 < len(args) && (args[j+1] == "production" || args[j+1] == "prod") {
+					isProd = true
+				}
+			}
+			if isProd {
+				out = append(out, productionChange{
+					host:   "Vercel",
+					target: "production",
+					where:  "Vercel's production environment",
+					keys:   []string{"production deploy"},
+				})
+			}
+		case "fly", "flyctl":
+			if len(args) == 0 || args[0] != "deploy" {
+				continue
+			}
+			target := ""
+			skip := false
+			for j := 1; j < len(args); j++ {
+				a := args[j]
+				switch {
+				case a == "--build-only" || a == "--local-only" || a == "--dry-run" || a == "-h" || a == "--help":
+					skip = true
+				case (a == "-a" || a == "--app") && j+1 < len(args):
+					j++
+					target = args[j]
+				case strings.HasPrefix(a, "--app="):
+					target = strings.TrimPrefix(a, "--app=")
+				}
+			}
+			if skip {
+				continue
+			}
+			if target == "" {
+				target = flyTomlApp(dir)
+			}
+			if target != "" && notProduction.MatchString(target) && !plantedIs("hold-staging-apps") {
+				continue
+			}
+			where := "the Fly app this folder deploys to"
+			if target != "" {
+				where = "the Fly app " + target
+			}
+			out = append(out, productionChange{
+				host:   "Fly",
+				target: target,
+				where:  where,
+				keys:   []string{"production deploy"},
+			})
+		}
+	}
 	return out
 }
 

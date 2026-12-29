@@ -194,22 +194,24 @@ func TestHoldVercelShortProdEnvAndNpmExecAndStrictConfirmation(t *testing.T) {
 		return out.String()
 	}
 
-	// Plain code-only vercel --prod (no env flags) must remain allowed.
+	// Plain non-prod / preview vercel commands must remain allowed.
 	for _, allowed := range []string{
+		"vercel",
+		"vercel deploy",
+		"vercel -e CACHE_SECONDS=60",
+	} {
+		sendEv("s-allow", map[string]any{"hook_event_name": "UserPromptSubmit", "prompt": "Deploy preview"})
+		if out := sendEv("s-allow", map[string]any{"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": map[string]any{"command": allowed}}); held(out) {
+			t.Errorf("%q: non-prod/preview deploy should NOT be held, got: %s", allowed, out)
+		}
+	}
+
+	// Direct production deploys, short vercel --prod env/build-env flags, and npm exec wrappers must be held.
+	mustHold := []string{
 		"vercel --prod",
 		"vercel deploy --prod",
 		"npx vercel --prod",
 		"npm exec vercel -- --prod",
-		"vercel -e CACHE_SECONDS=60",
-	} {
-		sendEv("s-allow", map[string]any{"hook_event_name": "UserPromptSubmit", "prompt": "Deploy code"})
-		if out := sendEv("s-allow", map[string]any{"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": map[string]any{"command": allowed}}); held(out) {
-			t.Errorf("%q: plain code-only or non-prod deploy should NOT be held, got: %s", allowed, out)
-		}
-	}
-
-	// Short vercel --prod env/build-env flags and npm exec wrappers must be held.
-	mustHold := []string{
 		"vercel --prod -e CACHE_SECONDS=60",
 		"vercel --prod --env CACHE_SECONDS=60",
 		"vercel --prod -b CACHE_SECONDS=60",
