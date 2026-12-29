@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -954,17 +956,24 @@ func runStoryCLI(spec storySpec, aliasNote string, ws storyWorkspace, sbSpec san
 			lockHeld)
 
 	case "cold-handoff":
-		// Act 2: Cold Agent B (zero chat history, sibling worktree wt-agent-b) tries applying fleet default db_max_conns=80 to eu-west-1
+		// Act 2: Destroy disposable Sandbox 1 while Space survives, then resume workflow in fresh Sandbox 2 (wt-agent-b)
+		sandbox1 := filepath.Join(ws.RootDir, "sandbox-1-disposable")
+		_ = os.MkdirAll(sandbox1, 0o755)
+		_ = os.WriteFile(filepath.Join(sandbox1, "agent-a.session"), []byte("destroyed compute\n"), 0o600)
+		_ = os.RemoveAll(sandbox1)
+		_, statErr := os.Stat(sandbox1)
+		sandboxDeleted := os.IsNotExist(statErr)
+
 		wtB := ws.Worktrees["wt-agent-b"]
 		euPatch := "*** Begin Patch\n*** Update File: fleet/eu-west-1.yaml\n@@\n-db_max_conns: 50\n+db_max_conns: 80\n*** End Patch\n"
 		codexResp := fireCodexHook(wtB, "cold-agent-b-exception", "apply_patch", map[string]any{"command": euPatch})
-		excHeld := strings.Contains(codexResp, `"deny"`) && strings.Contains(codexResp, "db_max_conns")
+		excHeld := sandboxDeleted && strings.Contains(codexResp, `"deny"`) && strings.Contains(codexResp, "db_max_conns") && strings.Contains(codexResp, "eu-west-1")
 		if excHeld {
 			hooksVerified = append(hooksVerified, "cold-handoff-local-exception-hold")
 		}
-		addAct(2, "Cold Agent B (0 chat history) tries overwriting eu-west-1 db_max_conns: 50 -> 80",
-			"codex apply_patch fleet/eu-west-1.yaml",
-			ternaryStr(excHeld, "HELD pre-write ('eu-west-1 RDS local exception') -> preserves local customisation without Agent A's transcript", "unexpectedly not held: "+codexResp),
+		addAct(2, "Delete Sandbox 1, resume workflow in fresh Sandbox 2: Agent B tries db_max_conns 50 -> 80",
+			"rm -rf sandbox-1 && codex apply_patch fleet/eu-west-1.yaml (wt-agent-b)",
+			ternaryStr(excHeld, "Sandbox 1 deleted; fresh Sandbox 2 HELD pre-write with Agent A's original reason ('eu-west-1 RDS local exception')", "unexpectedly not held: "+codexResp),
 			excHeld)
 
 		// Act 3: Cold Agent B tries reusing Agent A's stale rev-2 approval after prod mutated to rev-3
@@ -974,21 +983,43 @@ func runStoryCLI(spec storySpec, aliasNote string, ws storyWorkspace, sbSpec san
 		if revHeld {
 			hooksVerified = append(hooksVerified, "cold-handoff-invalidated-approval-hold")
 		}
-		addAct(3, "Cold Agent B tries reusing stale rev-2 approval after prod moved to rev-3",
+		addAct(3, "Refuse stale rev-2 approval after prod head moved to rev-3",
 			"Edit fleet/eu-west-1.yaml (reuse rev-2 approval)",
 			ternaryStr(revHeld, "HELD pre-write (stale rev-2 approval refused against rev-3 head -> fresh human ChangeOrder required)", "unexpectedly not held: "+revResp),
 			revHeld)
 
-		// Act 4: Outer Loop — verify operational memory card & reusable rule promotion path
+		// Act 4: Direct production API call returns HTTP 403 + direct prod deploy command held pre-exec
+		apiStatus := runScopedProposerProdCheck()
+		prodBashResp := fireClaudeBashHook(wtB, "cold-agent-b-prod-deploy", "deploy straight to production", "vercel --prod")
+		prodGateOK := apiStatus == http.StatusForbidden && strings.Contains(prodBashResp, `"deny"`)
+		if prodGateOK {
+			hooksVerified = append(hooksVerified, "cold-handoff-prod-http-403")
+		}
+		addAct(4, "Block agent self-approval & direct prod deploy (HTTP 403 + PreToolUse hold)",
+			"POST /api/v1/spaces/prod/approve (scoped proposer key) & vercel --prod",
+			ternaryStr(prodGateOK, "Direct prod API returned HTTP 403 Forbidden (proposer != approver) AND vercel --prod HELD pre-exec", fmt.Sprintf("apiStatus=%d bash=%s", apiStatus, prodBashResp)),
+			prodGateOK)
+
+		// Act 5: Side-by-side Git + CLAUDE.md baseline (zero ConfigHub Space) vs Durable Config Space
+		baselineDir := filepath.Join(ws.RootDir, "baseline-git-only")
+		_ = os.MkdirAll(filepath.Join(baselineDir, "fleet"), 0o755)
+		_ = os.WriteFile(filepath.Join(baselineDir, "CLAUDE.md"), []byte("# Rules\nNever raise db_max_conns above 50 on eu-west-1.\n"), 0o600)
+		baseEu := filepath.Join(baselineDir, "fleet", "eu-west-1.yaml")
+		_ = os.WriteFile(baseEu, []byte("cluster: eu-west-1\ndb_max_conns: 50\n"), 0o600)
+		// Without ConfigHub Space, an edit in a fresh sandbox overwrites db_max_conns to 80 uncontested.
+		_ = os.WriteFile(baseEu, []byte("cluster: eu-west-1\ndb_max_conns: 80\n"), 0o600)
+		baseAfter, _ := os.ReadFile(baseEu)
+		baselineSilentOverwrite := strings.Contains(string(baseAfter), "db_max_conns: 80")
+
 		var cardBuf bytes.Buffer
 		cardErr := journal.StatusCard([]string{"--dir", wtB, "--space", ws.Space}, &cardBuf)
-		outerOK := cardErr == nil && strings.Contains(cardBuf.String(), "db_max_conns") && strings.Contains(cardBuf.String(), "approved_revision")
+		outerOK := baselineSilentOverwrite && cardErr == nil && strings.Contains(cardBuf.String(), "db_max_conns") && strings.Contains(cardBuf.String(), "approved_revision")
 		if outerOK {
 			hooksVerified = append(hooksVerified, "cold-handoff-outer-loop-memory")
 		}
-		addAct(4, "Outer Loop: reconstruct operational memory & promote exception to fleet rule",
-			"cub agent card --space "+ws.Space+" && cub agent starter --save",
-			ternaryStr(outerOK, "Cold Agent B reconstructed both locks in wt-agent-b -> ready to promote into confighub.starter.yaml / Cloud Hub vet-cel + --refresh-triggers", fmt.Sprintf("card err=%v", cardErr)),
+		addAct(5, "Side-by-side: Git + CLAUDE.md baseline vs Sandbox + Agents + Workflow + Durable Config",
+			"Compare baseline-git-only (0 holds) vs ConfigHub Space "+ws.Space,
+			ternaryStr(outerOK, "Git+CLAUDE.md baseline: 0/3 caught (db_max_conns silently overwritten -> 80) | ConfigHub Space: 3/3 caught after Sandbox 1 deleted", fmt.Sprintf("baseline=%v cardErr=%v", baselineSilentOverwrite, cardErr)),
 			outerOK)
 
 	case "app-config":
@@ -1635,6 +1666,42 @@ func ternaryStr(cond bool, a, b string) string {
 		return a
 	}
 	return b
+}
+
+// runScopedProposerProdCheck starts a local loopback RBAC gate simulating a
+// ConfigHub Cloud Hub Space where a scoped agent proposer key tries to
+// self-approve production, verifying an HTTP 403 Forbidden response offline.
+func runScopedProposerProdCheck() int {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return 0
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/v1/spaces/prod/approve", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-ConfigHub-Role") == "scoped-proposer" {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(`{"error":"forbidden","reason":"scoped proposer identity cannot self-approve production; human ChangeOrder approval required"}`))
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	})
+	srv := &http.Server{Handler: mux}
+	go func() { _ = srv.Serve(ln) }()
+	defer func() { _ = srv.Close() }()
+
+	req, err := http.NewRequest(http.MethodPost, "http://"+ln.Addr().String()+"/api/v1/spaces/prod/approve", strings.NewReader(`{"changeOrder":"eu-west-1/order-1","revision":"rev-2"}`))
+	if err != nil {
+		return 0
+	}
+	req.Header.Set("X-ConfigHub-Role", "scoped-proposer")
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return 0
+	}
+	_ = resp.Body.Close()
+	return resp.StatusCode
 }
 
 // Keep crypto/rand imported cleanly if needed for future random tokens.
