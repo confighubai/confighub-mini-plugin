@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -103,6 +104,13 @@ func DefaultSpaceName(cwd string, baseEnv []string) string {
 			break
 		}
 	}
+	// Prefer the Git repository's main root basename (via --git-common-dir) so
+	// sibling Git worktrees all share the exact same default Space name.
+	if repoName := gitCommonRepoName(cwd); repoName != "" {
+		if s := sanitizeSpaceSlug(repoName); s != "" {
+			return s
+		}
+	}
 	proj := Project(cwd)
 	if proj != "" {
 		if s := sanitizeSpaceSlug(filepath.Base(proj)); s != "" {
@@ -113,6 +121,21 @@ func DefaultSpaceName(cwd string, baseEnv []string) string {
 		return s
 	}
 	return "default"
+}
+
+func gitCommonRepoName(dir string) string {
+	out, err := exec.Command("git", "-C", dir, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
+	if err != nil {
+		return ""
+	}
+	common := filepath.Clean(strings.TrimSpace(string(out)))
+	if common == "" {
+		return ""
+	}
+	if filepath.Base(common) == ".git" {
+		return filepath.Base(filepath.Dir(common))
+	}
+	return filepath.Base(common)
 }
 
 func sanitizeSpaceSlug(raw string) string {

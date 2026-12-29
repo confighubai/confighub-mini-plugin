@@ -612,6 +612,10 @@ func (r *shellReader) effect(args []string, allKnown bool, in *string, code stri
 	}
 
 	switch {
+	case name == "git":
+		for _, pw := range gitRestoreWrites(args, r.cwd) {
+			r.write(pw.path, pw.after, false)
+		}
 	case name == "cd" || name == "pushd":
 		to := ""
 		if len(plain) > 0 {

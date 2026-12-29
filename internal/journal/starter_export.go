@@ -174,9 +174,52 @@ func StarterExport(args []string, w io.Writer) error {
 		detectedFiles = []string{".env.example"}
 	}
 
-	keys := make([]string, 0, len(values))
-	for k := range values {
-		keys = append(keys, k)
+	// Export ONLY intentional guardrails (explicit Space locks, explicit --reason,
+	// or recorded non-secret `why` rationales) so `starter apply` never locks
+	// accidental/broken unreasoned settings for every clone. Only fall back to
+	// `.env.example` keys when the repo has zero locks and zero reasons yet.
+	reasonedKeys := map[string]string{}
+	for k, r := range recordedReasons {
+		if _, ok := values[k]; ok && r != "" {
+			reasonedKeys[k] = r
+		}
+	}
+	for k, r := range lockReasons {
+		if _, ok := values[k]; ok && r != "" {
+			reasonedKeys[k] = r
+		}
+	}
+	for k, r := range approvedReasons {
+		if _, ok := values[k]; ok && r != "" {
+			reasonedKeys[k] = r
+		}
+	}
+	// Also keep explicitly locked keys even if they had no --reason string yet.
+	for _, fl := range ListLocks(proj) {
+		if !starterExportKeyValid(fl.Key) {
+			continue
+		}
+		if _, ok := values[fl.Key]; ok && reasonedKeys[fl.Key] == "" {
+			reasonedKeys[fl.Key] = "Locked guardrail in Space"
+		}
+	}
+
+	var keys []string
+	if len(reasonedKeys) > 0 {
+		for k := range reasonedKeys {
+			keys = append(keys, k)
+		}
+	} else {
+		// No explicit locks or recorded reasons yet — fall back to .env.example keys
+		// (or detected shareable defaults) with a clear source note.
+		for k := range values {
+			src := valueSource[k]
+			if src == "" {
+				src = "repository config"
+			}
+			reasonedKeys[k] = fmt.Sprintf("Default from %s", src)
+			keys = append(keys, k)
+		}
 	}
 	sort.Strings(keys)
 
@@ -192,23 +235,9 @@ func StarterExport(args []string, w io.Writer) error {
 	fmt.Fprintf(&b, "owns: [%s]\n", strings.Join(keys, ", "))
 	fmt.Fprintf(&b, "defaults:\n")
 	for _, k := range keys {
-		r := approvedReasons[k]
-		if r == "" {
-			r = lockReasons[k]
-		}
-		if r == "" {
-			r = recordedReasons[k]
-		}
-		if r == "" {
-			src := valueSource[k]
-			if src == "" {
-				src = "repository config"
-			}
-			r = fmt.Sprintf("Default exported from %s", src)
-		}
 		fmt.Fprintf(&b, "  - key: %s\n", k)
 		fmt.Fprintf(&b, "    value: %s\n", yamlQuote(values[k]))
-		fmt.Fprintf(&b, "    reason: %s\n", yamlQuote(r))
+		fmt.Fprintf(&b, "    reason: %s\n", yamlQuote(reasonedKeys[k]))
 	}
 	fmt.Fprintf(&b, "# Optional Hub wiring (no-op in offline Zero Hub; enforces human approval once promoted to Cloud Hub):\n")
 	fmt.Fprintf(&b, "wires:\n")
