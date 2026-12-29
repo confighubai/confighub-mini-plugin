@@ -91,6 +91,7 @@ func StarterExport(args []string, w io.Writer) error {
 	// or other shareable config file exists yet.
 	var detectedFiles []string
 	values := map[string]string{}
+	valueSource := map[string]string{}
 	candidates := []string{".env.example", "app-config.json", "wrangler.jsonc", "fly.toml", "vercel.json"}
 	if includeLocalEnv {
 		candidates = []string{".env.example", ".env", ".env.local", "app-config.json", "wrangler.jsonc", "fly.toml", "vercel.json"}
@@ -102,12 +103,17 @@ func StarterExport(args []string, w io.Writer) error {
 				continue
 			}
 			if vals, ok := Flat(rel, data); ok && len(vals) > 0 {
-				detectedFiles = append(detectedFiles, rel)
+				addedAny := false
 				for k, v := range vals {
-					if Credential(k, v) {
+					if !starterExportKeyValid(k) || Credential(k, v) || containsLivePrefix(v) || starterContainsTemplate(v) {
 						continue
 					}
 					values[k] = v
+					valueSource[k] = rel
+					addedAny = true
+				}
+				if addedAny {
+					detectedFiles = append(detectedFiles, rel)
 				}
 			}
 		}
@@ -117,22 +123,57 @@ func StarterExport(args []string, w io.Writer) error {
 		readCandidates([]string{".env"})
 	}
 	// Preserve explicit Space field lock reasons (user-approved constraints, never private chat transcripts).
+	proj := Project(dir)
 	lockReasons := map[string]string{}
-	for _, fl := range ListLocks(Project(dir)) {
-		if fl.Reason != "" && !Credential(fl.Key, fl.Reason) && !containsLivePrefix(fl.Reason) {
+	for _, fl := range ListLocks(proj) {
+		if !starterExportKeyValid(fl.Key) {
+			continue
+		}
+		if fl.Reason != "" && !Credential(fl.Key, fl.Reason) && !containsLivePrefix(fl.Reason) && !starterContainsTemplate(fl.Reason) {
 			lockReasons[fl.Key] = fl.Reason
 		}
 		if _, ok := values[fl.Key]; !ok && !Credential(fl.Key, "") {
 			values[fl.Key] = ""
+			valueSource[fl.Key] = "Space lock"
+		}
+	}
+	// Also pick up structured non-secret `why` reasons recorded alongside
+	// ordinary setting edits (never raw user chat prompts).
+	recordedReasons := map[string]string{}
+	var recIDs []string
+	var recSets [][]Entry
+	for _, r := range records(proj, false) {
+		recIDs, recSets = append(recIDs, r.id), append(recSets, r.entries)
+	}
+	if len(recIDs) > 0 {
+		order, byValue := latestValues(recIDs, recSets)
+		for _, k := range order {
+			_, path, _ := strings.Cut(k, "\x00")
+			if !starterExportKeyValid(path) {
+				continue
+			}
+			hits := byValue[k]
+			if len(hits) == 0 {
+				continue
+			}
+			h := hits[len(hits)-1]
+			if h.hidden || h.why == "" {
+				continue
+			}
+			why := strings.TrimSpace(h.why)
+			if why == "" || Credential(path, why) || containsLivePrefix(why) || starterContainsTemplate(why) {
+				continue
+			}
+			recordedReasons[path] = why
 		}
 	}
 	if len(values) == 0 {
 		return fmt.Errorf("no non-secret settings found in .env, .env.example, or config files under %s", dir)
 	}
+	if len(detectedFiles) == 0 {
+		detectedFiles = []string{".env.example"}
+	}
 
-	// Never fall back to private user prompts or unreviewed local journal text
-	// when exporting a shareable starter; include only explicitly approved
-	// explanations passed via --reason KEY=TEXT.
 	keys := make([]string, 0, len(values))
 	for k := range values {
 		keys = append(keys, k)
@@ -155,11 +196,19 @@ func StarterExport(args []string, w io.Writer) error {
 		if r == "" {
 			r = lockReasons[k]
 		}
+		if r == "" {
+			r = recordedReasons[k]
+		}
+		if r == "" {
+			src := valueSource[k]
+			if src == "" {
+				src = "repository config"
+			}
+			r = fmt.Sprintf("Default exported from %s", src)
+		}
 		fmt.Fprintf(&b, "  - key: %s\n", k)
 		fmt.Fprintf(&b, "    value: %s\n", yamlQuote(values[k]))
-		if r != "" {
-			fmt.Fprintf(&b, "    reason: %s\n", yamlQuote(r))
-		}
+		fmt.Fprintf(&b, "    reason: %s\n", yamlQuote(r))
 	}
 	fmt.Fprintf(&b, "# Optional Hub wiring (no-op in offline Zero Hub; enforces human approval once promoted to Cloud Hub):\n")
 	fmt.Fprintf(&b, "wires:\n")
@@ -174,6 +223,32 @@ func StarterExport(args []string, w io.Writer) error {
 	}
 	fmt.Fprintf(w, "Exported starter %q (%d non-secret default(s)) to %s\n", name, len(keys), outPath)
 	return nil
+}
+
+func starterExportKeyValid(k string) bool {
+	if len(k) == 0 {
+		return false
+	}
+	if (k[0] < 'A' || k[0] > 'Z') && (k[0] < 'a' || k[0] > 'z') {
+		return false
+	}
+	for i := 0; i < len(k); i++ {
+		c := k[i]
+		ok := (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '.' || c == '-' || c == '/'
+		if !ok {
+			return false
+		}
+	}
+	return true
+}
+
+func starterContainsTemplate(s string) bool {
+	for _, pat := range []string{"{{", "}}", "${", "$(", "<%", "%>", "#{", "`", "{%", "%}", "$."} {
+		if strings.Contains(s, pat) {
+			return true
+		}
+	}
+	return strings.HasPrefix(strings.TrimSpace(s), "=")
 }
 
 func containsLivePrefix(s string) bool {
@@ -201,6 +276,12 @@ func sanitizeStarterName(s string) string {
 	}
 	if res[0] < 'a' || res[0] > 'z' {
 		res = "app-" + res
+	}
+	if len(res) < 2 {
+		res = res + "-app"
+	}
+	if len(res) > 41 {
+		res = strings.TrimRight(res[:41], "-")
 	}
 	return res
 }

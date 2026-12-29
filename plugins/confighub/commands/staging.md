@@ -1,5 +1,5 @@
 ---
-description: Zero Hub → Cloud Hub (universal: macOS, Linux, sandboxes, c3agent) or optional offline Local Hub (confighub/cub-server, Apple Silicon Mac): give this app staging and approval-gated production settings
+description: Local/Hub previews & production approval gates ONLY (do NOT use for sharing a branch with a coworker/teammate — use `cub agent share --dry-run` instead)
 argument-hint: "[FOLDER] [--heroku APP | --unikraft SERVICE] (auto-detects Vercel & Fly)"
 disable-model-invocation: true
 allowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/bin/confighub":*)

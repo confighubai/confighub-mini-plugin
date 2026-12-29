@@ -406,7 +406,10 @@ func AgentSandbox(args []string, stdin io.Reader, stdout, stderr io.Writer) erro
 	var warnings []string
 	sandboxBin, err := lookPathOrDryRun(spec.Binary, dryRun, &warnings)
 	if err != nil {
-		return fmt.Errorf("agent sandbox: %q not found on PATH", spec.Binary)
+		return fmt.Errorf("agent sandbox: %s", missingSandboxError(spec.Binary))
+	}
+	if spec.Kind == "nono" {
+		warnings = append(warnings, "note: nono --allow-cwd still allows reading files inside the current folder (including .env) unless excluded")
 	}
 
 	sanitizedEnv := stripEnvKeys(baseEnv, agentRunStripKeys...)
@@ -449,4 +452,17 @@ func AgentSandbox(args []string, stdin io.Reader, stdout, stderr io.Writer) erro
 		fmt.Fprintf(stderr, "%s · space %q · sandbox %s%s · %d lock(s) armed\n", card.BadgeOn(card.UseColor(stderr)), space, spec.Display, stackNote, locks)
 	}
 	return agentRunExec(sandboxBin, wrappedArgs, sanitizedEnv, stdin, stdout, stderr)
+}
+
+func missingSandboxError(bin string) string {
+	switch bin {
+	case "nono":
+		return fmt.Sprintf("%q not found on PATH — install nono first (macOS: brew install nono-sh/tap/nono · Linux/Cargo: cargo install nono-cli · https://nono.sh); note that nono --allow-cwd still allows reading files in the current folder (including .env) unless excluded", bin)
+	case "daytona":
+		return fmt.Sprintf("%q not found on PATH — install the Daytona CLI first (https://www.daytona.io/docs)", bin)
+	case "coder":
+		return fmt.Sprintf("%q not found on PATH — install the Coder CLI first (https://coder.com/docs/install)", bin)
+	default:
+		return fmt.Sprintf("%q not found on PATH", bin)
+	}
 }
