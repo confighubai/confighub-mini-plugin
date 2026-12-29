@@ -591,6 +591,10 @@ func locksToHub(cub, dir, context string, yes bool) error {
 				q, _ := json.Marshal(fl.Reason)
 				doc.WriteString("    reason: " + string(q) + "\n")
 			}
+			if fl.LockedBy != "" {
+				q, _ := json.Marshal(fl.LockedBy)
+				doc.WriteString("    locked_by: " + string(q) + "\n")
+			}
 			if !fl.LockedAt.IsZero() {
 				doc.WriteString("    locked_at: " + fl.LockedAt.UTC().Format(time.RFC3339) + "\n")
 			}
