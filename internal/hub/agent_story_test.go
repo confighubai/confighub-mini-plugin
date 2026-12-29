@@ -112,11 +112,33 @@ func TestAgentStoryAllFlagshipsCLIAndSetupOnly(t *testing.T) {
 						t.Fatalf("cold-handoff worktree %s missing fleet/eu-west-1.yaml: %v", wt, err)
 					}
 				}
-				if len(rep.Acts) < 4 {
-					t.Fatalf("cold-handoff expected >=4 acts (inner + outer loop), got %d", len(rep.Acts))
+				if len(rep.Acts) < 5 {
+					t.Fatalf("cold-handoff expected >=5 acts (4-layer side-by-side proof), got %d", len(rep.Acts))
 				}
 			}
 		})
+	}
+}
+
+func TestAgentStory4LayerAliasAndSideBySideProof(t *testing.T) {
+	spec, _, err := resolveStory("4-layer")
+	if err != nil || spec.Slug != "cold-handoff" {
+		t.Fatalf("expected 4-layer alias to resolve to cold-handoff, got spec=%+v err=%v", spec, err)
+	}
+	var out bytes.Buffer
+	if err := AgentStory([]string{"4-layer", "--cli", "--dir", filepath.Join(t.TempDir(), "four-layer")}, strings.NewReader(""), &out, &out); err != nil {
+		t.Fatalf("cub agent story 4-layer --cli failed: %v\n%s", err, out.String())
+	}
+	text := out.String()
+	for _, want := range []string{
+		"Sandbox 1 deleted",
+		"HTTP 403 Forbidden",
+		"Git+CLAUDE.md baseline: 0/3 caught",
+		"ConfigHub Space: 3/3 caught",
+	} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("expected 4-layer proof output to contain %q, got:\n%s", want, text)
+		}
 	}
 }
 
