@@ -73,6 +73,16 @@ func StatusCard(args []string, w io.Writer) error {
 			if fl.Reason != "" {
 				item = fmt.Sprintf("%s (%s)", fl.Key, fl.Reason)
 			}
+			var meta []string
+			if fl.LockedBy != "" {
+				meta = append(meta, "by "+fl.LockedBy)
+			}
+			if !fl.LockedAt.IsZero() {
+				meta = append(meta, fl.LockedAt.UTC().Format("2006-01-02"))
+			}
+			if len(meta) > 0 {
+				item += " " + card.Dim("["+strings.Join(meta, " · ")+"]", color)
+			}
 			isLast := i == shown-1 && len(locks) <= 4
 			lockLines = append(lockLines, card.SubBranch(false, isLast)+item)
 		}
@@ -93,7 +103,11 @@ func StatusCard(args []string, w io.Writer) error {
 	var spaceLine, configFilesLine, servicesLine, sandboxLine string
 	if spaceName != "" {
 		if hubSynced {
-			spaceLine = fmt.Sprintf("space        %s %s (Cloud Hub locks synced · local cache active)", card.Green("✓", color), spaceName)
+			syncLabel := "local cache active"
+			if syncAt, ok := cloudHubLocksSyncTime(project); ok {
+				syncLabel = "synced " + syncAt.UTC().Format("2006-01-02 15:04 UTC")
+			}
+			spaceLine = fmt.Sprintf("space        %s %s (Cloud Hub locks synced · %s)", card.Green("✓", color), spaceName, syncLabel)
 		} else {
 			spaceLine = fmt.Sprintf("space        %s %s (local namespace · promote via 'cub agent push --apply-guards')", card.Green("✓", color), spaceName)
 		}

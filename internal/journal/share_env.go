@@ -248,10 +248,10 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 	sort.Strings(sharedNames)
 	sharedSummary := ""
 	if len(sharedNames) > 0 {
-		if len(sharedNames) <= 5 {
+		if len(sharedNames) <= 20 {
 			sharedSummary = strings.Join(sharedNames, ", ")
 		} else {
-			sharedSummary = fmt.Sprintf("%s +%d more", strings.Join(sharedNames[:5], ", "), len(sharedNames)-5)
+			sharedSummary = fmt.Sprintf("%s +%d more", strings.Join(sharedNames[:20], ", "), len(sharedNames)-20)
 		}
 	}
 	// 1. Recipient-only card (stdout): safe to pipe or paste to the intended colleague.
@@ -270,6 +270,7 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 	}
 	firstRunCmd := "curl -fsSL https://confighub.github.io/helm-expt/ai-agents/install.sh | sh -s -- --no-setup && export PATH=\"$HOME/.local/bin:$PATH\" && " + joinCmd
 	var rows []string
+	rows = append(rows, card.Branch(false)+fmt.Sprintf("invite  %s", inv.InviteCode))
 	if recipientLabel != "" {
 		rows = append(rows, card.Branch(false)+fmt.Sprintf("for     %s", recipientLabel))
 	}
@@ -278,10 +279,11 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 		rows = append(rows, card.Branch(false)+fmt.Sprintf("keys    %s", sharedSummary))
 	}
 	rows = append(rows,
+		card.Branch(false)+"verify  when you run join, both terminals display a matching 16-char X25519 fingerprint — confirm it with the owner before approval",
 		card.Branch(false)+"install <7 MB MIT binary at ~/.local/bin/cub · zero IDE edits · undo: rm -f ~/.local/bin/cub",
 		card.Branch(true)+card.Green("guard   live keys blocked (--mode test) · zero .env on disk · expires "+inv.ExpiresAt, color),
 	)
-	footer := "confirm recipient & 16-char key fingerprint before approving"
+	footer := "invite " + inv.InviteCode + " · both terminals confirm 16-char X25519 fingerprint at join"
 	if !noFooter {
 		footer += " · zero .env in Slack"
 	}
