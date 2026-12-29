@@ -101,6 +101,7 @@ Commands:
 	"agent": `cub agent: Free OSS Agents Tier — durable operational memory, locks, sandboxes & Hub graduation.
 
 Start & try (Zero Hub — 100% offline, no server, no account):
+  cub agent scan [--limit N]       Read-only Git history scan for config flip-flops (A->B->A) & churn hotspots
   cub agent story [SLUG|list]      Play a 60s live ConfigHub story in /tmp (--from-repo . rehearses your repo)
   cub agent card [--guide]         Check ● ON/OFF status, Space scope, active locks, and repo guide
   cub agent test [--json]          Run a 2-second offline pre-write hold self-test (0 repo files touched)
@@ -272,6 +273,7 @@ var nounVerbs = map[string]map[string]string{
 		"undo":             "undo",
 		"halt":             "halt",
 		"resume":           "resume",
+		"scan":             "scan",
 		"card":             "card",
 		"inventory":        "inventory",
 		"drift":            "drift",
