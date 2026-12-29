@@ -157,8 +157,19 @@ func (s session) refuseLocked(path, value string, h heldField, how string, out i
 	if h.lock.Reason != "" {
 		msg += fmt.Sprintf(" (%s)", h.lock.Reason)
 	}
+	if h.lock.LockedBy != "" || !h.lock.LockedAt.IsZero() {
+		who := h.lock.LockedBy
+		if who == "" {
+			who = "owner"
+		}
+		if !h.lock.LockedAt.IsZero() {
+			msg += fmt.Sprintf(" [locked by %s on %s]", who, h.lock.LockedAt.UTC().Format("2006-01-02"))
+		} else {
+			msg += fmt.Sprintf(" [locked by %s]", who)
+		}
+	}
 	msg += "." + how
-	msg += " Ask the person before changing it, or they can unlock it with: " + s.unlockWith(h)
+	msg += " Agents cannot unlock this — ask the person to run: " + s.unlockWith(h)
 	EmitOSC7501Blocked(fmt.Sprintf("ConfigHub: held locked field %s in %s", shortPath(value), s.where(path)))
 	return json.NewEncoder(out).Encode(map[string]any{
 		"hookSpecificOutput": map[string]string{
@@ -200,24 +211,64 @@ func haltFilePath() string {
 	return filepath.Join(home, ".confighub", "halt")
 }
 
-// isGuardStateFile reports whether path points to a ConfigHub lock or halt
-// state file that an agent must not tamper with directly.
+// isGuardStateFile reports whether path points to a ConfigHub lock, halt,
+// state directory, or global client hook config file that an agent must not
+// disable or delete directly.
 func isGuardStateFile(path string) bool {
 	if path == "" {
 		return false
 	}
 	hp := haltFilePath()
+	home, _ := os.UserHomeDir()
+	confighubDir := ""
+	var protectedFiles []string
+	var protectedDirs []string
+	if home != "" {
+		confighubDir = filepath.Join(home, ".confighub")
+		protectedDirs = append(protectedDirs,
+			confighubDir,
+			filepath.Join(home, ".gemini", "config", "plugins", "confighub"),
+		)
+		protectedFiles = append(protectedFiles,
+			filepath.Join(home, ".claude", "settings.json"),
+			filepath.Join(home, ".codex", "hooks.json"),
+		)
+	}
+	if codexHome := strings.TrimSpace(os.Getenv("CODEX_HOME")); codexHome != "" {
+		protectedFiles = append(protectedFiles, filepath.Join(codexHome, "hooks.json"))
+	}
+	if d := strings.TrimSpace(Dir()); d != "" {
+		protectedDirs = append(protectedDirs, d)
+	}
 	for _, cand := range []string{filepath.Clean(path), canonicalPath(path)} {
 		if hp != "" && (cand == filepath.Clean(hp) || cand == canonicalPath(hp)) {
 			return true
 		}
-		base := filepath.Base(cand)
-		if base != "locks.json" && base != "hub-locks.json" {
-			continue
-		}
-		for _, root := range []string{filepath.Clean(Dir()), canonicalPath(Dir())} {
-			if root != "" && strings.HasPrefix(cand, root+string(filepath.Separator)) {
+		for _, pf := range protectedFiles {
+			if cand == filepath.Clean(pf) || cand == canonicalPath(pf) {
 				return true
+			}
+		}
+		for _, pd := range protectedDirs {
+			if cand == filepath.Clean(pd) || cand == canonicalPath(pd) {
+				return true
+			}
+		}
+		base := filepath.Base(cand)
+		if base == "locks.json" || base == "hub-locks.json" {
+			for _, root := range []string{filepath.Clean(Dir()), canonicalPath(Dir())} {
+				if root != "" && strings.HasPrefix(cand, root+string(filepath.Separator)) {
+					return true
+				}
+			}
+		}
+		// Any file inside ~/.gemini/config/plugins/confighub (e.g. hooks.json).
+		if home != "" {
+			agyPlugin := filepath.Join(home, ".gemini", "config", "plugins", "confighub")
+			for _, root := range []string{filepath.Clean(agyPlugin), canonicalPath(agyPlugin)} {
+				if root != "" && strings.HasPrefix(cand, root+string(filepath.Separator)) {
+					return true
+				}
 			}
 		}
 	}
@@ -304,7 +355,7 @@ func selfDisarmAction(line, cwd string, depth int) string {
 					if isGuardStateFile(p) {
 						return prog + " " + filepath.Base(p)
 					}
-					if strings.Contains(a, "locks.json") || strings.Contains(a, "hub-locks.json") || strings.Contains(a, ".confighub/halt") {
+					if strings.Contains(a, "locks.json") || strings.Contains(a, "hub-locks.json") || strings.Contains(a, ".confighub/halt") || strings.Contains(a, ".claude/settings.json") || strings.Contains(a, ".codex/hooks.json") || strings.HasSuffix(strings.TrimRight(a, "/"), ".confighub") {
 						return prog + " ConfigHub guard state"
 					}
 				}

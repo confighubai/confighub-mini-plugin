@@ -554,7 +554,7 @@ func buildAgentRunPlanWithOptions(opts agentRunOptions, cwd string, baseEnv []st
 	if hasSandbox && sbSpec.Remote {
 		sbBin, err := lookPathOrDryRun(sbSpec.Binary, dryRun, &warnings)
 		if err != nil {
-			return agentRunPlan{}, fmt.Errorf("agent run: %q not found on PATH", sbSpec.Binary)
+			return agentRunPlan{}, fmt.Errorf("agent run: %s", missingSandboxError(sbSpec.Binary))
 		}
 		remoteEnv := map[string]string{
 			"CONFIGHUB_AGENT":      resolvedName,
@@ -723,7 +723,7 @@ func buildAgentRunPlanWithOptions(opts agentRunOptions, cwd string, baseEnv []st
 			if plan.Cleanup != nil {
 				plan.Cleanup()
 			}
-			return agentRunPlan{}, fmt.Errorf("agent run: %q not found on PATH", sbSpec.Binary)
+			return agentRunPlan{}, fmt.Errorf("agent run: %s", missingSandboxError(sbSpec.Binary))
 		}
 		plan.Args = wrapSandboxArgs(sbSpec, plan.Binary, plan.Args, nil)
 		plan.Binary = sbBin

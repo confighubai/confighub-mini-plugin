@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -31,10 +32,10 @@ func (s session) askBeforeUndo(e event, now time.Time, out io.Writer) (bool, err
 	}
 	askMode := level == checksAsk
 	if !askMode {
-		// In default mode, hold file edits (Edit/Write/MultiEdit/apply_patch)
-		// once before overwriting a reasoned value, controlled by
-		// CUB_MINI_STOP_BEFORE_UNDO.
-		if e.Tool == "Bash" || !stoppingBeforeUndo() {
+		// In default mode, hold both file edits and supported shell edits
+		// (sed, redirections, git checkout/restore) once before overwriting a
+		// reasoned value, controlled by CUB_MINI_STOP_BEFORE_UNDO.
+		if !stoppingBeforeUndo() {
 			return false, nil
 		}
 	}
@@ -471,6 +472,10 @@ func shellWrites(line, cwd string) []pendingWrite {
 			out = append(out, sedWrites(words[1:], cwd)...)
 			continue
 		}
+		if filepath.Base(words[0]) == "git" {
+			out = append(out, gitRestoreWrites(words[1:], cwd)...)
+			continue
+		}
 		if target == "" {
 			continue
 		}
@@ -694,4 +699,91 @@ func splitSed(s string, delim byte) []string {
 		}
 	}
 	return append(parts, cur.String())
+}
+
+// gitRestoreWrites predicts the resulting file contents for `git checkout -- <file>`
+// and `git restore <file>` so silent-undo holds fire before Git clobbers an
+// intentional uncommitted configuration edit.
+func gitRestoreWrites(args []string, cwd string) []pendingWrite {
+	// Skip global git flags like -C DIR.
+	dir := cwd
+	i := 0
+	for i < len(args) {
+		a := args[i]
+		if a == "-C" && i+1 < len(args) {
+			d := args[i+1]
+			if !filepath.IsAbs(d) && dir != "" {
+				d = filepath.Join(dir, d)
+			}
+			dir = filepath.Clean(d)
+			i += 2
+			continue
+		}
+		if strings.HasPrefix(a, "-") {
+			i++
+			continue
+		}
+		break
+	}
+	if i >= len(args) {
+		return nil
+	}
+	sub := args[i]
+	rest := args[i+1:]
+	var files []string
+	switch sub {
+	case "checkout":
+		seenDashDash := false
+		for _, a := range rest {
+			if a == "--" {
+				seenDashDash = true
+				continue
+			}
+			if seenDashDash {
+				files = append(files, a)
+			}
+		}
+	case "restore":
+		for j := 0; j < len(rest); j++ {
+			a := rest[j]
+			if a == "--" {
+				files = append(files, rest[j+1:]...)
+				break
+			}
+			if a == "-s" || a == "--source" {
+				j++
+				continue
+			}
+			if strings.HasPrefix(a, "-") {
+				continue
+			}
+			files = append(files, a)
+		}
+	default:
+		return nil
+	}
+	if len(files) == 0 {
+		return nil
+	}
+	root := gitRoot(dir)
+	if root == "" {
+		return nil
+	}
+	var out []pendingWrite
+	for _, f := range files {
+		p := f
+		if !filepath.IsAbs(p) {
+			p = filepath.Join(dir, p)
+		}
+		rel := relPath(root, p)
+		if strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) {
+			continue
+		}
+		headRaw, err := exec.Command("git", "-C", root, "show", "HEAD:"+filepath.ToSlash(rel)).Output()
+		if err != nil || len(headRaw) > maxFile {
+			continue
+		}
+		out = append(out, pendingWrite{path: p, after: headRaw})
+	}
+	return out
 }

@@ -291,15 +291,29 @@ func agentStarter(args []string, w io.Writer) error {
 	}
 
 	if len(pos) == 0 && save {
-		exportArgs := []string{project}
-		if !dryRun {
-			target := outFile
-			if target == "" {
-				target = filepath.Join(project, "confighub.starter.yaml")
-			}
-			exportArgs = append(exportArgs, "--out", target)
+		target := outFile
+		if target == "" {
+			target = filepath.Join(project, "confighub.starter.yaml")
 		}
-		return journal.StarterExport(exportArgs, w)
+		var buf bytes.Buffer
+		if err := journal.StarterExport([]string{project}, &buf); err != nil {
+			return err
+		}
+		if _, err := starter.Parse(filepath.Base(target), buf.Bytes()); err != nil {
+			return fmt.Errorf("starter --save self-check failed (nothing written): %w", err)
+		}
+		if dryRun {
+			_, err := w.Write(buf.Bytes())
+			return err
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(target, buf.Bytes(), 0o644); err != nil {
+			return err
+		}
+		fmt.Fprintf(w, "Exported and validated starter blueprint at %s (teammates run: cub agent starter apply)\n", target)
+		return nil
 	}
 	if len(pos) == 0 || pos[0] == "list" {
 		return renderStarterList(w, project, asJSON)
@@ -421,8 +435,24 @@ func agentStarter(args []string, w io.Writer) error {
 		res.ExportedYAML = outFile
 		if !dryRun {
 			if save {
-				var sink bytes.Buffer
-				if err := journal.StarterExport([]string{project, "--out", outFile}, &sink); err != nil {
+				var buf bytes.Buffer
+				if err := journal.StarterExport([]string{project}, &buf); err == nil {
+					if _, perr := starter.Parse(filepath.Base(outFile), buf.Bytes()); perr == nil {
+						if err := os.MkdirAll(filepath.Dir(outFile), 0o755); err != nil {
+							return err
+						}
+						if err := os.WriteFile(outFile, buf.Bytes(), 0o644); err != nil {
+							return err
+						}
+					} else {
+						if err := os.MkdirAll(filepath.Dir(outFile), 0o755); err != nil {
+							return err
+						}
+						if err := os.WriteFile(outFile, m.Raw, 0o644); err != nil {
+							return err
+						}
+					}
+				} else {
 					if err := os.MkdirAll(filepath.Dir(outFile), 0o755); err != nil {
 						return err
 					}
@@ -477,6 +507,14 @@ func agentStarter(args []string, w io.Writer) error {
 			lockNote = fmt.Sprintf("armed %d lock(s) (%d total in Space)", len(res.LocksArmed), totalLocks)
 		}
 		lines = append(lines, card.Branch(false)+fmt.Sprintf("locks        %s %s", card.Yellow("🔒", color), lockNote))
+		shown := 0
+		for _, d := range m.Defaults {
+			if d.Reason == "" || shown >= 4 {
+				continue
+			}
+			shown++
+			lines = append(lines, card.Branch(false)+fmt.Sprintf("  guard      %s — %s", card.Bold(d.Key, color), d.Reason))
+		}
 	}
 	if res.ExportedYAML != "" {
 		lines = append(lines, card.Branch(false)+fmt.Sprintf("blueprint    %s %s (promoted Space defaults & locks — teammates run: cub agent starter apply)", card.Green("✓", color), filepath.Base(res.ExportedYAML)))

@@ -107,9 +107,16 @@ resource "coder_agent" "main" {
     cub agent test
 
     if [ -n "$${CONFIGHUB_SPACE:-}" ]; then
-      # Pull any promoted Cloud Hub field locks into the local <7 ms hook cache (no-op if Zero Hub / offline).
-      cub agent pull-locks --space "$${CONFIGHUB_SPACE}" --quiet || true
-      echo "ConfigHub ready · space=$${CONFIGHUB_SPACE} · workspace=${data.coder_workspace.me.name} · run 'claude' or 'codex'"
+      if [ -n "$${CUB_TOKEN:-}" ]; then
+        # Pull promoted Cloud Hub field locks into the local sub-20 ms hook cache; report failure honestly.
+        if cub agent pull-locks --space "$${CONFIGHUB_SPACE}" --quiet; then
+          echo "ConfigHub ready · space=$${CONFIGHUB_SPACE} (Cloud Hub locks synced) · workspace=${data.coder_workspace.me.name} · run 'claude' or 'codex'"
+        else
+          echo "WARNING: ConfigHub could not sync Cloud Hub locks for space=$${CONFIGHUB_SPACE} (check CUB_TOKEN / network; local Zero Hub hooks active) · workspace=${data.coder_workspace.me.name}" >&2
+        fi
+      else
+        echo "ConfigHub ready · space=$${CONFIGHUB_SPACE} (local Zero Hub mode; set confighub_agent_token to sync Cloud Hub locks) · workspace=${data.coder_workspace.me.name} · run 'claude' or 'codex'"
+      fi
     else
       echo "ConfigHub ready · mode=zero-hub · workspace=${data.coder_workspace.me.name} · run 'claude' or 'codex'"
     fi

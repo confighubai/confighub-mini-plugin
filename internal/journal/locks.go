@@ -18,6 +18,7 @@ import (
 type FieldLock struct {
 	Key      string    `json:"key"`
 	Reason   string    `json:"reason,omitempty"`
+	LockedBy string    `json:"locked_by,omitempty"`
 	LockedAt time.Time `json:"locked_at"`
 }
 
@@ -279,7 +280,11 @@ func FieldLocks(args []string, w io.Writer) error {
 		if len(positional) > 1 {
 			return fmt.Errorf("unexpected extra argument %q — ConfigHub locks the setting key name (not a value); set %s=%s in your config file first, then run: cub agent lock %s --reason \"...\"", positional[1], k, positional[1], k)
 		}
-		locks[k] = FieldLock{Key: k, Reason: strings.TrimSpace(*reason), LockedAt: time.Now().UTC()}
+		lockedBy := strings.TrimSpace(os.Getenv("CONFIGHUB_AGENT"))
+		if lockedBy == "" {
+			lockedBy = strings.TrimSpace(os.Getenv("USER"))
+		}
+		locks[k] = FieldLock{Key: k, Reason: strings.TrimSpace(*reason), LockedBy: lockedBy, LockedAt: time.Now().UTC()}
 		if err := saveLocks(project, locks); err != nil {
 			return err
 		}

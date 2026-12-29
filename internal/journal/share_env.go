@@ -284,6 +284,7 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 	if !noFooter {
 		footer += " · zero .env in Slack"
 	}
+	fmt.Fprintf(w, "Run my branch with staging settings — no .env needed.\n")
 	card.Render(w, fmt.Sprintf("ConfigHub · Recipient Invite · %s (%s · %s)", appName, variant, mode), rows, footer, color)
 	// Print unwrapped, unboxed copy-paste commands strictly BELOW the box so
 	// copying into Slack or a terminal never embeds box-drawing │ characters.
