@@ -108,7 +108,7 @@ cub local uninstall --delete-data
 
 ## What the package contains
 
-- **`confighub-mini-plugin` (this repo, MIT):** Claude Code, Codex & Antigravity hooks, 6 slash commands, skills, and the ~7 MB Zero-Hub client binary (`plugins/confighub/bin/confighub-*.gz`, verified against `SHA256SUMS`). Contains **no** ConfigHub server and **no** PostgreSQL.
+- **`confighub-mini-plugin` (this repo, MIT):** Claude Code, Codex & Antigravity hooks, 6 slash commands, skills, and the lightweight launcher (`plugins/confighub/bin/confighub` + Git-committed `SHA256SUMS`) that fetches only your machine's ~7 MB Zero-Hub binary from GitHub Releases on first run (verified fail-closed against `SHA256SUMS`). Contains **no** compiled binaries in Git, **no** ConfigHub server, and **no** PostgreSQL.
 - **`confighub/cub-server` (official server plugin, OSS):** downloads and runs the official OSS ConfigHub server, Web UI, and PostgreSQL directly on your machine (source in [`confighub/confighub`](https://github.com/confighub/confighub)).
 
 ## Report a problem

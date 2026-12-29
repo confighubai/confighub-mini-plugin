@@ -1,15 +1,19 @@
 package hub
 
 import (
+	"bytes"
 	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -107,5 +111,126 @@ func TestPluginLauncherTeamModeExpansion(t *testing.T) {
 	}
 	if got := strings.TrimSpace(string(out)); got != "0|0|strict|0" {
 		t.Fatalf("expected team mode defaults 0|0|strict|0, got %q", got)
+	}
+}
+
+func gzipBytes(t *testing.T, raw []byte) ([]byte, string) {
+	t.Helper()
+	var buf bytes.Buffer
+	z := gzip.NewWriter(&buf)
+	if _, err := z.Write(raw); err != nil {
+		t.Fatal(err)
+	}
+	if err := z.Close(); err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(buf.Bytes())
+	return buf.Bytes(), hex.EncodeToString(sum[:])
+}
+
+func TestPluginLauncherFetchesVerifiedSinglePlatformBinaryAndCaches(t *testing.T) {
+	if _, err := exec.LookPath("gzip"); err != nil {
+		t.Skip("gzip is not installed")
+	}
+	if _, err := exec.LookPath("curl"); err != nil {
+		if _, err2 := exec.LookPath("wget"); err2 != nil {
+			t.Skip("neither curl nor wget is installed")
+		}
+	}
+
+	gzName := fmt.Sprintf("confighub-%s-%s.gz", runtime.GOOS, runtime.GOARCH)
+	v1Gz, v1Sum := gzipBytes(t, []byte("#!/bin/sh\necho fetched-v1\n"))
+	v2Gz, v2Sum := gzipBytes(t, []byte("#!/bin/sh\necho fetched-v2\n"))
+
+	var hits atomic.Int32
+	var serveTampered atomic.Bool
+	var serveV2 atomic.Bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		switch r.URL.Path {
+		case "/v0.99.112/" + gzName:
+			if serveTampered.Load() {
+				_, _ = w.Write([]byte("not-a-valid-gzip-tampered"))
+				return
+			}
+			if serveV2.Load() {
+				_, _ = w.Write(v2Gz)
+				return
+			}
+			_, _ = w.Write(v1Gz)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	pluginRoot := t.TempDir()
+	binDir := filepath.Join(pluginRoot, "bin")
+	if err := os.MkdirAll(binDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join("..", "..", "plugins", "confighub", "bin", "confighub"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	launcher := filepath.Join(binDir, "confighub")
+	if err := os.WriteFile(launcher, b, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(pluginRoot, "plugin.json"), []byte("{\n  \"name\": \"cub\",\n  \"version\": \"0.99.112\"\n}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(binDir, "SHA256SUMS"), []byte(fmt.Sprintf("%s  %s\n", v1Sum, gzName)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	run := func() (string, error) {
+		cmd := exec.Command("sh", launcher, "--version")
+		cmd.Env = []string{
+			"PATH=" + os.Getenv("PATH"),
+			"HOME=" + t.TempDir(),
+			"CONFIGHUB_RELEASE_BASE=" + srv.URL,
+		}
+		out, err := cmd.CombinedOutput()
+		return strings.TrimSpace(string(out)), err
+	}
+
+	// 1. Tampered download MUST fail closed on SHA-256 mismatch.
+	serveTampered.Store(true)
+	if out, err := run(); err == nil || !strings.Contains(out, "SHA-256 mismatch") {
+		t.Fatalf("expected SHA-256 mismatch refusal on tampered download, got err=%v out=%q", err, out)
+	}
+	serveTampered.Store(false)
+
+	// 2. Valid first run downloads once, verifies, unpacks, and prints clean stdout.
+	hits.Store(0)
+	out, err := run()
+	if err != nil || out != "fetched-v1" {
+		t.Fatalf("first fetch failed: err=%v out=%q", err, out)
+	}
+	if got := hits.Load(); got != 1 {
+		t.Fatalf("expected 1 download hit on first run, got %d", got)
+	}
+
+	// 3. Second run uses unpacked binary with ZERO network hits.
+	out, err = run()
+	if err != nil || out != "fetched-v1" {
+		t.Fatalf("cached run failed: err=%v out=%q", err, out)
+	}
+	if got := hits.Load(); got != 1 {
+		t.Fatalf("expected 0 extra downloads on cached run, got total hits=%d", got)
+	}
+
+	// 4. Updating SHA256SUMS automatically refreshes to v2.
+	serveV2.Store(true)
+	if err := os.WriteFile(filepath.Join(binDir, "SHA256SUMS"), []byte(fmt.Sprintf("%s  %s\n", v2Sum, gzName)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, err = run()
+	if err != nil || out != "fetched-v2" {
+		t.Fatalf("refresh run failed: err=%v out=%q", err, out)
+	}
+	if got := hits.Load(); got != 2 {
+		t.Fatalf("expected 2 total download hits after SHA256SUMS refresh, got %d", got)
 	}
 }
