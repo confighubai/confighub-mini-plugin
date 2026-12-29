@@ -108,6 +108,9 @@ func (h *history) setNew(file string, v Value) *recorded {
 	if _, section, ok := strings.Cut(c.body, "Reasons:"); ok {
 		this := changed{file: file, path: v.Path}
 		r.reason = readReasons(section, []changed{this})[this]
+		if r.reason != "" {
+			r.explicit = true
+		}
 	}
 	if r.reason == "" {
 		r.reason, _, _ = strings.Cut(c.body, "\n")
