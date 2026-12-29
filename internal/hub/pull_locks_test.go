@@ -25,6 +25,7 @@ project: checkout
 locks:
   - key: DB_MAX_CONNS
     reason: "RDS connection ceiling (locked by agent-1)"
+    locked_by: "platform-lead"
     locked_at: 2026-12-26T10:00:00Z
   - key: STRIPE_MODE
     reason: "Keep test mode in staging"
@@ -67,6 +68,14 @@ locks:
 	}
 	if !strings.Contains(out.String(), "Synced 2 field lock(s)") || !strings.Contains(out.String(), "DB_MAX_CONNS") {
 		t.Fatalf("unexpected pull-locks output:\n%s", out.String())
+	}
+	var cardOut bytes.Buffer
+	t.Setenv("NO_COLOR", "1")
+	if err := journal.StatusCard([]string{"--dir", agent2Dir}, &cardOut); err != nil {
+		t.Fatalf("StatusCard failed: %v", err)
+	}
+	if !strings.Contains(cardOut.String(), "by platform-lead") {
+		t.Fatalf("expected synced StatusCard to preserve locked_by from Cloud Hub YAML, got:\n%s", cardOut.String())
 	}
 
 	// 2. Verify PreToolUse holds an Edit to DB_MAX_CONNS completely offline (<7 ms) using cached hub-locks.json!

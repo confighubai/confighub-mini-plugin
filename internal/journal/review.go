@@ -102,6 +102,9 @@ func Review(args []string, w io.Writer) error {
 		var past, mine *history
 		then, okThen := Flat(name, before)
 		now, okNow := Flat(name, after)
+		if okThen {
+			f.baseValues = then
+		}
 		switch {
 		case !there:
 		case (okThen || !was) && okNow:
@@ -281,12 +284,43 @@ func loadRepoLocksForReview(read func(rev, name string) ([]byte, bool), base, he
 	return out
 }
 
+func isExampleConfigFile(name string) bool {
+	base := strings.ToLower(filepath.Base(name))
+	return base == ".env.example" || strings.HasSuffix(base, ".example") || strings.HasSuffix(base, ".sample") || strings.HasSuffix(base, ".template")
+}
+
 func findLockedReviewViolations(files []reviewedFile, locks map[string]FieldLock) []lockedReviewViolation {
 	if len(locks) == 0 {
 		return nil
 	}
 	var out []lockedReviewViolation
 	for _, f := range files {
+		if isExampleConfigFile(f.name) {
+			continue
+		}
+		// Fail closed if a config file containing a locked key is deleted or made
+		// unparseable (e.g., invalid JSON comments/trailing commas).
+		if (f.removed || f.whole) && len(f.baseValues) > 0 {
+			newState := "<unparseable>"
+			if f.removed {
+				newState = "<file deleted>"
+			}
+			for path, oldVal := range f.baseValues {
+				for k, fl := range locks {
+					if strings.EqualFold(path, k) || fitsPath(k, path) {
+						out = append(out, lockedReviewViolation{
+							file:   f.name,
+							path:   path,
+							oldVal: oldVal,
+							newVal: newState,
+							reason: fl.Reason,
+						})
+						break
+					}
+				}
+			}
+			continue
+		}
 		for _, v := range f.values {
 			for k, fl := range locks {
 				if strings.EqualFold(v.Path, k) || fitsPath(k, v.Path) {
@@ -429,6 +463,7 @@ type reviewedFile struct {
 	name, kind     string
 	added, removed bool
 	whole          bool
+	baseValues     map[string]string
 	values         []reviewedValue
 }
 

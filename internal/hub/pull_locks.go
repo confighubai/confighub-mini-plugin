@@ -210,6 +210,9 @@ func parseHubLocksYAML(raw []byte) []journal.FieldLock {
 		case strings.HasPrefix(trimmed, "reason:"):
 			val := strings.TrimSpace(strings.TrimPrefix(trimmed, "reason:"))
 			cur.Reason = unquoteLockYAML(val)
+		case strings.HasPrefix(trimmed, "locked_by:"):
+			val := strings.TrimSpace(strings.TrimPrefix(trimmed, "locked_by:"))
+			cur.LockedBy = unquoteLockYAML(val)
 		case strings.HasPrefix(trimmed, "locked_at:"):
 			val := unquoteLockYAML(strings.TrimSpace(strings.TrimPrefix(trimmed, "locked_at:")))
 			if t, err := time.Parse(time.RFC3339, val); err == nil {

@@ -361,7 +361,7 @@ func selfDisarmAction(line, cwd string, depth int) string {
 					if !filepath.IsAbs(p) && r.cwd != "" {
 						p = filepath.Join(r.cwd, p)
 					}
-					if isGuardStateFile(p) || strings.Contains(dest, "locks.json") || strings.Contains(dest, "hub-locks.json") || strings.Contains(dest, ".confighub/halt") || strings.Contains(dest, ".claude/settings.json") || strings.Contains(dest, ".codex/hooks.json") || strings.HasSuffix(strings.TrimRight(dest, "/"), ".confighub") {
+					if isGuardStateFile(p) || isProjectClaudeSettingsFile(p) || strings.Contains(dest, "locks.json") || strings.Contains(dest, "hub-locks.json") || strings.Contains(dest, ".confighub/halt") || strings.Contains(dest, ".claude/settings") || strings.Contains(dest, ".codex/hooks.json") || strings.HasSuffix(strings.TrimRight(dest, "/"), ".confighub") {
 						return "cp " + filepath.Base(dest)
 					}
 				}
@@ -371,12 +371,15 @@ func selfDisarmAction(line, cwd string, depth int) string {
 					if !filepath.IsAbs(p) && r.cwd != "" {
 						p = filepath.Join(r.cwd, p)
 					}
-					if isGuardStateFile(p) {
+					if isGuardStateFile(p) || isProjectClaudeSettingsFile(p) {
 						return prog + " " + filepath.Base(p)
 					}
-					if strings.Contains(a, "locks.json") || strings.Contains(a, "hub-locks.json") || strings.Contains(a, ".confighub/halt") || strings.Contains(a, ".claude/settings.json") || strings.Contains(a, ".codex/hooks.json") || strings.HasSuffix(strings.TrimRight(a, "/"), ".confighub") {
+					if strings.Contains(a, "locks.json") || strings.Contains(a, "hub-locks.json") || strings.Contains(a, ".confighub/halt") || strings.Contains(a, ".claude/settings") || strings.Contains(a, ".codex/hooks.json") || strings.HasSuffix(strings.TrimRight(a, "/"), ".confighub") {
 						return prog + " ConfigHub guard state"
 					}
+				}
+				if strings.Contains(strings.ToLower(line), "disableallhooks") && strings.Contains(strings.ToLower(line), "settings") {
+					return prog + " disableAllHooks"
 				}
 			}
 		}

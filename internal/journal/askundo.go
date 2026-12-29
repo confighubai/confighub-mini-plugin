@@ -891,20 +891,29 @@ func gitRestoreWrites(args []string, cwd string) []pendingWrite {
 
 // isExplicitRollbackPrompt returns true ONLY when the person's latest prompt
 // unambiguously asks to roll back, revert, undo, or restore configuration
-// changes (rejecting negations like "do not revert" and unrelated UI requests
-// like "add an Undo button").
+// settings (rejecting rollback negations like "do not revert", UI features like
+// "Undo button", and unrelated code reverts like "undo the change to login route",
+// while allowing "Roll back config, don't touch my code").
 func isExplicitRollbackPrompt(prompt string) bool {
 	low := strings.ToLower(strings.TrimSpace(prompt))
 	if low == "" {
 		return false
 	}
 	for _, neg := range []string{
-		"do not ",
-		"don't ",
-		"dont ",
-		"never ",
-		"avoid ",
-		"without ",
+		"do not revert",
+		"don't revert",
+		"dont revert",
+		"never revert",
+		"do not undo",
+		"don't undo",
+		"dont undo",
+		"never undo",
+		"do not roll back",
+		"don't roll back",
+		"never roll back",
+		"do not restore",
+		"don't restore",
+		"without reverting",
 		"undo button",
 		"revert button",
 		"restore button",
@@ -940,10 +949,8 @@ func isExplicitRollbackPrompt(prompt string) bool {
 		"json",
 		"yaml",
 		"toml",
-		"change",
 		"previous value",
 		"prior value",
-		"back to",
 	} {
 		if strings.Contains(low, noun) {
 			return true
