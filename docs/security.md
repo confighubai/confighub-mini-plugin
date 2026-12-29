@@ -18,7 +18,7 @@ The plugin has three parts:
 
 - **Hooks.** Claude Code runs the plugin's program at the start and end of each session and turn, and before and after each tool the agent uses (~16–25 ms per call). This is how the plugin keeps a record of what agents changed in configuration files, and why.
 - **Commands.** The slash commands, such as `/cub:changes` and `/cub:inventory`, run only when a person types them. An agent cannot start them.
-- **One program.** It is built for macOS and Linux, on Intel and ARM, and kept compressed in the plugin's `bin` folder. On first use, the plugin's launcher script verifies the compressed archive against `bin/SHA256SUMS` (**failing closed** if `SHA256SUMS` or `shasum`/`sha256sum` is missing, unless `CONFIGHUB_SKIP_CHECKSUM=1` is set explicitly) and unpacks it next to the compressed copy (or in `~/.confighub/plugin-programs` if the plugin directory is read-only).
+- **One program, zero binaries in Git.** Built for macOS and Linux (Intel and ARM) and published on GitHub Releases. Git stores only the 4 KB launcher (`bin/confighub`) and `bin/SHA256SUMS`. On first use, the launcher fetches only this machine's compressed binary (~7 MB) from the pinned release tag (or uses a local `confighub-<os>-<arch>.gz` if placed beside it for air-gapped use), verifies it against `bin/SHA256SUMS` (**failing closed** if `SHA256SUMS` or `shasum`/`sha256sum` is missing, unless `CONFIGHUB_SKIP_CHECKSUM=1` is set explicitly), and unpacks it once into `bin/` (or `~/.confighub/plugin-programs` if the plugin directory is read-only).
 
 ## What it reads
 
@@ -94,7 +94,7 @@ The words you type after a slash command are passed to the plugin's program as y
 
 ## Checking the program and proving zero network traffic
 
-This MIT-licensed plugin (`confighubai/confighub-mini-plugin`) ships `SHA256SUMS`-verified binaries for macOS and Linux (arm64/amd64). `bin/confighub` verifies the compressed archive against `SHA256SUMS` before unpacking (**failing closed** if `SHA256SUMS` or `shasum`/`sha256sum` is absent unless `CONFIGHUB_SKIP_CHECKSUM=1` is set; if the plugin folder is read-only, the unpacked cache under `~/.confighub/plugin-programs` is keyed by SHA-256). Note that `hooks.json` appends `|| true` so a hook error never blocks normal Claude Code sessions — to verify checksum enforcement directly, run `./plugins/confighub/bin/confighub agent changes --help` (which exits non-zero on mismatch). Release asset checksum verification plus opt-in `stable` tag promotion run in `.github/workflows/release-attest.yml` (actions pinned by commit SHA, least-privilege split jobs).
+This MIT-licensed plugin (`confighubai/confighub-mini-plugin`) publishes `SHA256SUMS`-verified binaries for macOS and Linux (arm64/amd64) on GitHub Releases while keeping the Git repository binary-free. On first run, `bin/confighub` downloads only the matching platform archive from the pinned release tag (or unpacks a local offline `.gz` copy) and verifies it against the Git-committed `bin/SHA256SUMS` before unpacking (**failing closed** if `SHA256SUMS` or `shasum`/`sha256sum` is absent unless `CONFIGHUB_SKIP_CHECKSUM=1` is set; if the plugin folder is read-only, the unpacked cache under `~/.confighub/plugin-programs` is keyed by SHA-256). Note that `hooks.json` appends `|| true` so a hook error never blocks normal Claude Code sessions — to verify checksum enforcement directly, run `./plugins/confighub/bin/confighub agent changes --help` (which exits non-zero on mismatch). Release asset checksum verification plus opt-in `stable` tag promotion run in `.github/workflows/release-attest.yml` (actions pinned by commit SHA, least-privilege split jobs).
 
 **Prove it sends zero bytes (30-second self-contained offline test on macOS or Linux):** Clone the release tag once (first invocation verifies `SHA256SUMS` before unpacking), then run the hook or query under macOS `sandbox-exec` with all network access denied (on Linux, swap `sandbox-exec -p '...'` for `unshare -rn`):
 
@@ -161,7 +161,7 @@ Redaction is pattern-based (implemented in the Go client source for [`confighub/
 
 ## Team rollout: pinning versions and enforcing off switches
 
-For a team or enterprise rollout in Claude Code, set `"CUB_MINI_MODE": "team"` (or any individual switches above) centrally via your organization's managed Claude Code `env` settings or shell profile, and pin a specific release tag (such as `v0.99.111`, or the rolling `v0` tag) of `confighub-mini-plugin` as your internal marketplace source.
+For a team or enterprise rollout in Claude Code, set `"CUB_MINI_MODE": "team"` (or any individual switches above) centrally via your organization's managed Claude Code `env` settings or shell profile, and pin a specific release tag (such as `v0.99.112`, or the rolling `v0` tag) of `confighub-mini-plugin` as your internal marketplace source.
 
 ## Complete uninstall (plugin + Local Hub + local records)
 

@@ -1,6 +1,12 @@
 #!/bin/sh
-# Runs the ConfigHub plugin's program for this machine: the one this plugin carries,
-# or, when the plugin is the one inside the confighub mini package, the package's own.
+# Runs the ConfigHub plugin's program for this machine:
+#   1. If a local confighub-<os>-<arch>.gz is present (air-gapped / offline
+#      bundle), verify it fail-closed against bin/SHA256SUMS and unpack once.
+#   2. If an already-unpacked binary matches bin/SHA256SUMS (or no SHA256SUMS
+#      is present beside a pre-built binary), exec it immediately (~1 ms).
+#   3. Otherwise, download ONLY this machine's confighub-<os>-<arch>.gz (~7 MB)
+#      from the pinned GitHub Release tag, verify it fail-closed against the
+#      Git-committed bin/SHA256SUMS, unpack once, and exec it.
 here=$(cd "$(dirname "$0")" && pwd)
 os=$(uname -s | tr 'A-Z' 'a-z')
 case "$(uname -m)" in
@@ -8,42 +14,12 @@ case "$(uname -m)" in
   arm64|aarch64) arch=arm64 ;;
   *) arch=$(uname -m) ;;
 esac
+gz_name=confighub-$os-$arch.gz
 program=$here/confighub-$os-$arch
-# The programs are kept compressed, four platforms being carried for the one that
-# runs. This machine's is unpacked once after verifying against SHA256SUMS
-# (failing closed if SHA256SUMS or a SHA-256 tool is missing unless
-# CONFIGHUB_SKIP_CHECKSUM=1 is set explicitly), beside them or, where the
-# plugin's folder cannot be written, in the person's own configuration.
-# A Git checkout can keep yesterday's expanded executable beside today's gzip.
-verify_gz() {
-  if [ "${CONFIGHUB_SKIP_CHECKSUM:-0}" = "1" ]; then
-    echo "confighub: warning: skipping SHA256SUMS check (CONFIGHUB_SKIP_CHECKSUM=1)" >&2
-    return 0
-  fi
-  sums=$here/SHA256SUMS
-  if [ ! -f "$sums" ]; then
-    echo "confighub: refusing to unpack without $sums (set CONFIGHUB_SKIP_CHECKSUM=1 to override)" >&2
-    return 1
-  fi
-  gz=confighub-$os-$arch.gz
-  expected=$(awk -v f="$gz" '$2 == f { print $1; exit }' "$sums")
-  if [ -z "$expected" ]; then
-    echo "confighub: $gz is not listed in $sums" >&2
-    return 1
-  fi
-  if command -v shasum >/dev/null 2>&1; then
-    actual=$(shasum -a 256 "$program.gz" | awk '{ print $1 }')
-  elif command -v sha256sum >/dev/null 2>&1; then
-    actual=$(sha256sum "$program.gz" | awk '{ print $1 }')
-  else
-    echo "confighub: refusing to unpack without shasum or sha256sum (set CONFIGHUB_SKIP_CHECKSUM=1 to override)" >&2
-    return 1
-  fi
-  if [ "$actual" != "$expected" ]; then
-    echo "confighub: SHA-256 mismatch for $gz (expected $expected, got $actual)" >&2
-    return 1
-  fi
-}
+stamp=$here/.confighub-$os-$arch.sha256
+sums=$here/SHA256SUMS
+cache_dir=${CUB_CONFIG:-$HOME/.confighub}/plugin-programs
+
 if [ "${CUB_MINI_MODE:-}" = "team" ]; then
   : "${CUB_MINI_EARLIER_SESSIONS:=0}"
   : "${CUB_MINI_COUNT:=0}"
@@ -51,32 +27,157 @@ if [ "${CUB_MINI_MODE:-}" = "team" ]; then
   : "${CUB_MINI_AUTO_ALLOW_BASH:=0}"
   export CUB_MINI_EARLIER_SESSIONS CUB_MINI_COUNT CUB_MINI_HOLD_PRODUCTION CUB_MINI_AUTO_ALLOW_BASH
 fi
-if [ -f "$program.gz" ] && { [ ! -x "$program" ] || [ "$program.gz" -nt "$program" ]; }; then
-  verify_gz || exit 1
-  if ! { gzip -dc "$program.gz" > "$program.$$" && chmod +x "$program.$$" && mv -f "$program.$$" "$program"; } 2>/dev/null; then
-    rm -f "$program.$$" 2>/dev/null
-    sum=${actual:-}
-    if [ -z "$sum" ]; then
-      if command -v shasum >/dev/null 2>&1; then
-        sum=$(shasum -a 256 "$program.gz" | awk '{ print $1 }')
-      elif command -v sha256sum >/dev/null 2>&1; then
-        sum=$(sha256sum "$program.gz" | awk '{ print $1 }')
-      else
-        sum=unverified
+
+read_expected_sum() {
+  if [ ! -f "$sums" ]; then
+    return 1
+  fi
+  awk -v f="$gz_name" '$2 == f { print $1; exit }' "$sums"
+}
+
+hash_file() {
+  if command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{ print $1 }'
+  elif command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{ print $1 }'
+  else
+    return 1
+  fi
+}
+
+verify_gz_file() {
+  target=$1
+  if [ "${CONFIGHUB_SKIP_CHECKSUM:-0}" = "1" ]; then
+    echo "confighub: warning: skipping SHA256SUMS check (CONFIGHUB_SKIP_CHECKSUM=1)" >&2
+    actual=$(hash_file "$target" 2>/dev/null || echo "unverified")
+    return 0
+  fi
+  if [ ! -f "$sums" ]; then
+    echo "confighub: refusing to unpack without $sums (set CONFIGHUB_SKIP_CHECKSUM=1 to override)" >&2
+    return 1
+  fi
+  expected=$(read_expected_sum)
+  if [ -z "$expected" ]; then
+    echo "confighub: $gz_name is not listed in $sums" >&2
+    return 1
+  fi
+  actual=$(hash_file "$target") || {
+    echo "confighub: refusing to unpack without shasum or sha256sum (set CONFIGHUB_SKIP_CHECKSUM=1 to override)" >&2
+    return 1
+  }
+  if [ "$actual" != "$expected" ]; then
+    echo "confighub: SHA-256 mismatch for $gz_name (expected $expected, got $actual)" >&2
+    return 1
+  fi
+}
+
+unpack_gz_file() {
+  src=$1
+  sum=$2
+  if { gzip -dc "$src" > "$program.$$" && chmod +x "$program.$$" && mv -f "$program.$$" "$program"; } 2>/dev/null; then
+    if [ -n "$sum" ]; then
+      printf '%s\n' "$sum" > "$stamp.$$" 2>/dev/null && mv -f "$stamp.$$" "$stamp" 2>/dev/null || rm -f "$stamp.$$" 2>/dev/null
+    fi
+    return 0
+  fi
+  rm -f "$program.$$" 2>/dev/null
+  key=${sum:-unverified}
+  cached=$cache_dir/confighub-$os-$arch-$key
+  if [ ! -x "$cached" ]; then
+    mkdir -p "$cache_dir" || return 1
+    gzip -dc "$src" > "$cached.$$" && chmod +x "$cached.$$" && mv -f "$cached.$$" "$cached" || {
+      rm -f "$cached.$$" 2>/dev/null
+      return 1
+    }
+  fi
+  program=$cached
+  return 0
+}
+
+read_plugin_version() {
+  for mf in "$here/../plugin.json" "$here/../.claude-plugin/plugin.json"; do
+    if [ -f "$mf" ]; then
+      v=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$mf" | head -n 1)
+      if [ -n "$v" ]; then
+        case "$v" in
+          v*) printf '%s\n' "$v" ;;
+          *)  printf 'v%s\n' "$v" ;;
+        esac
+        return 0
       fi
     fi
-    dir=${CUB_CONFIG:-$HOME/.confighub}/plugin-programs
-    program=$dir/confighub-$os-$arch-$sum
-    if [ ! -x "$program" ]; then
-      mkdir -p "$dir" && gzip -dc "$here/confighub-$os-$arch.gz" > "$program.$$" && chmod +x "$program.$$" && mv -f "$program.$$" "$program"
-    fi
+  done
+  return 1
+}
+
+# Path 1: Local compressed archive present (air-gapped / offline bundle).
+if [ -f "$program.gz" ]; then
+  if [ ! -x "$program" ] || [ "$program.gz" -nt "$program" ]; then
+    verify_gz_file "$program.gz" || exit 1
+    unpack_gz_file "$program.gz" "$actual" || exit 1
   fi
-fi
-if [ -x "$program" ]; then
   exec "$program" "$@"
 fi
+
+# Path 2: Already unpacked and matching bin/SHA256SUMS (zero-network hot path).
+expected_sum=""
+if [ -f "$sums" ]; then
+  expected_sum=$(read_expected_sum)
+fi
+
+if [ -x "$program" ]; then
+  if [ -z "$expected_sum" ]; then
+    exec "$program" "$@"
+  fi
+  if [ -f "$stamp" ] && [ "$(cat "$stamp" 2>/dev/null)" = "$expected_sum" ]; then
+    exec "$program" "$@"
+  fi
+fi
+
+if [ -n "$expected_sum" ] && [ -x "$cache_dir/confighub-$os-$arch-$expected_sum" ]; then
+  exec "$cache_dir/confighub-$os-$arch-$expected_sum" "$@"
+fi
+
+# Path 3: Paired confighub-mini binary beside the plugin (dev / minihub checkout).
 if [ -x "$here/../../bin/confighub-mini-app" ]; then
   exec "$here/../../bin/confighub-mini-app" "$@"
 fi
-echo "confighub: no program for $os/$arch in this plugin" >&2
-exit 1
+
+# Path 4: First-run download of ONLY this machine's binary from GitHub Releases,
+# verified fail-closed against the Git-committed bin/SHA256SUMS.
+if [ ! -f "$sums" ] && [ "${CONFIGHUB_SKIP_CHECKSUM:-0}" != "1" ]; then
+  echo "confighub: refusing to unpack without $sums (set CONFIGHUB_SKIP_CHECKSUM=1 to override)" >&2
+  exit 1
+fi
+ver=${CONFIGHUB_VERSION:-$(read_plugin_version || true)}
+if [ -z "$ver" ]; then
+  echo "confighub: no program for $os/$arch in this plugin and no version in plugin.json" >&2
+  exit 1
+fi
+base_url=${CONFIGHUB_RELEASE_BASE:-https://github.com/confighubai/confighub-mini-plugin/releases/download}
+url="$base_url/$ver/$gz_name"
+tmp_dir=$(mktemp -d 2>/dev/null || mktemp -d -t confighub-bin)
+tmp_gz="$tmp_dir/$gz_name"
+cleanup() { rm -rf "$tmp_dir" 2>/dev/null; }
+trap cleanup EXIT INT TERM
+
+if command -v curl >/dev/null 2>&1; then
+  curl -fsSL "$url" -o "$tmp_gz" || {
+    echo "confighub: failed to download $url" >&2
+    exit 1
+  }
+elif command -v wget >/dev/null 2>&1; then
+  wget -qO "$tmp_gz" "$url" || {
+    echo "confighub: failed to download $url" >&2
+    exit 1
+  }
+else
+  echo "confighub: curl or wget is required to download $gz_name on first run" >&2
+  exit 1
+fi
+
+verify_gz_file "$tmp_gz" || exit 1
+unpack_gz_file "$tmp_gz" "$actual" || exit 1
+cleanup
+trap - EXIT INT TERM
+exec "$program" "$@"
