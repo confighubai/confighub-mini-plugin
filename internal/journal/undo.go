@@ -22,7 +22,8 @@ func Undo(args []string, w io.Writer) error {
 	flags := words.NewFlags("undo")
 	dir := flags.String("dir", "", "the folder (default: current directory)")
 	dryRun := flags.Bool("dry-run", false, "show what would be reverted without writing the file")
-	allConfig := flags.Bool("all-config", false, "revert uncommitted recorded changes across all modified config settings")
+	allConfig := flags.Bool("all-config", false, "revert the latest session's uncommitted recorded changes across config settings")
+	allSessions := flags.Bool("all-sessions", false, "with --all-config or FILE, revert uncommitted recorded changes across all sessions")
 	cardFlag := flags.Bool("card", true, "render output as a compact ASCII card")
 	var positional []string
 	for rest := args; len(rest) > 0; {
@@ -110,11 +111,13 @@ func Undo(args []string, w io.Writer) error {
 		fullPath string
 		curVal   string
 		oldVal   string
+		session  string
 	}
 	var plans []undoPlan
 	var alreadyReverted []string
 	var skippedLocked []string
 	var skippedCommitted []string
+	var skippedEarlierSession []string
 
 	matchesTarget := func(file, path string) bool {
 		if target == "" {
@@ -159,7 +162,7 @@ func Undo(args []string, w io.Writer) error {
 					reason = " (" + reason + ")"
 				}
 				if !broadMode {
-					return fmt.Errorf("cannot undo %s in %s: key is locked%s — agents cannot unlock this; the person can unlock with: cub agent lock --unlock %s", path, file, reason, h.lock.Key)
+					return fmt.Errorf("cannot undo %s in %s: key is locked%s — agents cannot unlock this; the person can unlock with: cub agent unlock %s", path, file, reason, h.lock.Key)
 				}
 				skippedLocked = append(skippedLocked, path)
 				continue
@@ -200,9 +203,30 @@ func Undo(args []string, w io.Writer) error {
 			fullPath: fullPath,
 			curVal:   last.new,
 			oldVal:   last.old,
+			session:  last.session,
 		})
 		if !broadMode {
 			break
+		}
+	}
+
+	// In broad mode (--all-config / undo FILE), scope by default to the most
+	// recent session with a revertible change so earlier sessions' good
+	// uncommitted reasoned changes are preserved (override with --all-sessions).
+	if broadMode && !*allSessions && len(plans) > 1 {
+		latestSess := plans[0].session
+		if latestSess != "" {
+			var filtered []undoPlan
+			for _, p := range plans {
+				if p.session == latestSess {
+					filtered = append(filtered, p)
+				} else {
+					skippedEarlierSession = append(skippedEarlierSession, p.path)
+				}
+			}
+			if len(filtered) > 0 {
+				plans = filtered
+			}
 		}
 	}
 
@@ -256,6 +280,14 @@ func Undo(args []string, w io.Writer) error {
 	if !*dryRun {
 		s := session{dir: filepath.Join(Dir(), key(project), "cli-undo"), project: project}
 		now := time.Now().UTC()
+		for _, fp := range fileOrder {
+			if raw, err := os.ReadFile(fp); err == nil {
+				rel := byFile[fp][0].file
+				if vals, ok := Flat(rel, raw); ok {
+					s.noteLast(rel, vals)
+				}
+			}
+		}
 		for _, p := range plans {
 			_ = s.add(Entry{At: now, What: "undo", File: p.file, Text: p.path})
 		}
@@ -276,6 +308,9 @@ func Undo(args []string, w io.Writer) error {
 		}
 		if len(skippedCommitted) > 0 {
 			lines = append(lines, card.Branch(false)+card.Dim("kept committed HEAD setting(s): "+strings.Join(skippedCommitted, ", "), color))
+		}
+		if len(skippedEarlierSession) > 0 {
+			lines = append(lines, card.Branch(false)+card.Dim("kept earlier session setting(s): "+strings.Join(skippedEarlierSession, ", "), color))
 		}
 		lines = append(lines, card.Branch(true)+card.Dim(action+" · code & Git untouched", color))
 		card.Render(w, "ConfigHub · Config-only undo", lines, "undo without git reset · recorded in ~/.confighub", color)

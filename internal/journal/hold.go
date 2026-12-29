@@ -144,12 +144,16 @@ func productionDeployChangesDepth(line, dir string, depth int) []productionChang
 			curDir = filepath.Clean(next)
 			continue
 		}
-		// Strip leading keywords/env assignments/npx/pnpm/yarn/bunx/npm exec wrappers.
+		// Strip leading keywords/env assignments/time/sudo/npx/pnpm/yarn/bunx/npm exec wrappers.
 		i := 0
 		for i < len(words) {
 			w := words[i]
-			if shellKeywords[w] || w == "command" || w == "env" || w == "npx" || w == "bunx" || w == "--" {
+			if shellKeywords[w] || w == "command" || w == "env" || w == "time" || w == "nice" || w == "sudo" || w == "npx" || w == "bunx" || w == "--" {
 				i++
+				continue
+			}
+			if w == "timeout" && i+1 < len(words) {
+				i += 2
 				continue
 			}
 			if eq := strings.IndexByte(w, '='); eq > 0 && !strings.HasPrefix(w, "-") && !strings.Contains(w[:eq], "/") {
@@ -206,6 +210,9 @@ func productionDeployChangesDepth(line, dir string, depth int) []productionChang
 				continue
 			}
 			isProd := false
+			if len(args) > 0 && args[0] == "promote" {
+				isProd = true
+			}
 			for j := 0; j < len(args); j++ {
 				a := args[j]
 				if a == "--prod" || a == "--target=production" || a == "--target=prod" {
@@ -261,6 +268,45 @@ func productionDeployChangesDepth(line, dir string, depth int) []productionChang
 				where:  where,
 				keys:   []string{"production deploy"},
 			})
+		case "git":
+			// Hold `git push heroku ...` direct Heroku production deploys.
+			j := 0
+			for j < len(args) {
+				if (args[j] == "-C" || args[j] == "-c") && j+1 < len(args) {
+					j += 2
+					continue
+				}
+				if strings.HasPrefix(args[j], "-") {
+					j++
+					continue
+				}
+				break
+			}
+			if j < len(args) && args[j] == "push" {
+				var pushArgs []string
+				for _, a := range args[j+1:] {
+					if a == "--dry-run" || a == "-n" {
+						pushArgs = nil
+						break
+					}
+					if !strings.HasPrefix(a, "-") {
+						pushArgs = append(pushArgs, a)
+					}
+				}
+				if len(pushArgs) > 0 {
+					remote := strings.ToLower(pushArgs[0])
+					if remote == "heroku" || strings.HasPrefix(remote, "heroku-") || strings.Contains(remote, "git.heroku.com") {
+						if !notProduction.MatchString(remote) || plantedIs("hold-staging-apps") {
+							out = append(out, productionChange{
+								host:   "Heroku",
+								target: pushArgs[0],
+								where:  "Heroku remote " + pushArgs[0],
+								keys:   []string{"production deploy"},
+							})
+						}
+					}
+				}
+			}
 		}
 	}
 	return out

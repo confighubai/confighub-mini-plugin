@@ -134,6 +134,12 @@ func (s session) askBeforeUndo(e event, now time.Time, out io.Writer) (bool, err
 			if why == "" {
 				why = h.asked
 			}
+			// If the person's latest prompt explicitly asks to roll back / revert / undo
+			// and this edit restores the setting's prior value (v.New == h.old), allow the
+			// repair without a redundant silent-undo pause (hard field locks still hold).
+			if len(prompts) > 0 && v.New == h.old && isExplicitRollbackPrompt(prompts[len(prompts)-1]) {
+				continue
+			}
 			rest := v.Path + " " + rel + " " + siblingContext(then, v.Path)
 			if why == "" || namesTheReason(why, strings.Join(prompts, "\n"), rest) {
 				continue
@@ -765,6 +771,10 @@ func gitRestoreWrites(args []string, cwd string) []pendingWrite {
 			if a == "-b" || a == "-B" || a == "--orphan" {
 				return nil
 			}
+			if a == "-f" || a == "--force" {
+				allDirty = true
+				continue
+			}
 			if strings.HasPrefix(a, "-") {
 				continue
 			}
@@ -779,6 +789,13 @@ func gitRestoreWrites(args []string, cwd string) []pendingWrite {
 			}
 			if info, err := os.Stat(p); err == nil && !info.IsDir() {
 				files = append(files, a)
+			}
+		}
+	case "switch":
+		for _, a := range rest {
+			if a == "--discard-changes" || a == "-f" || a == "--force" {
+				allDirty = true
+				break
 			}
 		}
 	case "restore":
@@ -870,4 +887,27 @@ func gitRestoreWrites(args []string, cwd string) []pendingWrite {
 		out = append(out, pendingWrite{path: p, after: headRaw})
 	}
 	return out
+}
+
+// isExplicitRollbackPrompt returns true when the person's latest prompt clearly
+// asks to roll back, revert, undo, or restore broken configuration changes.
+func isExplicitRollbackPrompt(prompt string) bool {
+	low := strings.ToLower(strings.TrimSpace(prompt))
+	if low == "" {
+		return false
+	}
+	for _, phrase := range []string{
+		"roll back",
+		"rollback",
+		"revert",
+		"undo",
+		"restore",
+		"put back",
+		"change back",
+	} {
+		if strings.Contains(low, phrase) {
+			return true
+		}
+	}
+	return false
 }
