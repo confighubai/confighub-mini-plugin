@@ -889,14 +889,34 @@ func gitRestoreWrites(args []string, cwd string) []pendingWrite {
 	return out
 }
 
-// isExplicitRollbackPrompt returns true when the person's latest prompt clearly
-// asks to roll back, revert, undo, or restore broken configuration changes.
+// isExplicitRollbackPrompt returns true ONLY when the person's latest prompt
+// unambiguously asks to roll back, revert, undo, or restore configuration
+// changes (rejecting negations like "do not revert" and unrelated UI requests
+// like "add an Undo button").
 func isExplicitRollbackPrompt(prompt string) bool {
 	low := strings.ToLower(strings.TrimSpace(prompt))
 	if low == "" {
 		return false
 	}
-	for _, phrase := range []string{
+	for _, neg := range []string{
+		"do not ",
+		"don't ",
+		"dont ",
+		"never ",
+		"avoid ",
+		"without ",
+		"undo button",
+		"revert button",
+		"restore button",
+		"undo feature",
+		"undo stack",
+	} {
+		if strings.Contains(low, neg) {
+			return false
+		}
+	}
+	hasVerb := false
+	for _, verb := range []string{
 		"roll back",
 		"rollback",
 		"revert",
@@ -905,7 +925,27 @@ func isExplicitRollbackPrompt(prompt string) bool {
 		"put back",
 		"change back",
 	} {
-		if strings.Contains(low, phrase) {
+		if strings.Contains(low, verb) {
+			hasVerb = true
+			break
+		}
+	}
+	if !hasVerb {
+		return false
+	}
+	for _, noun := range []string{
+		"config",
+		"setting",
+		".env",
+		"json",
+		"yaml",
+		"toml",
+		"change",
+		"previous value",
+		"prior value",
+		"back to",
+	} {
+		if strings.Contains(low, noun) {
 			return true
 		}
 	}

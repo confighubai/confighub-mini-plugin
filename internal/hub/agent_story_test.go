@@ -132,9 +132,8 @@ func TestAgentStory4LayerAliasAndSideBySideProof(t *testing.T) {
 	text := out.String()
 	for _, want := range []string{
 		"Sandbox 1 deleted",
-		"HTTP 403 Forbidden",
-		"Git+CLAUDE.md baseline: 0/3 caught",
-		"ConfigHub Space: 3/3 caught",
+		"vercel --prod HELD pre-execution",
+		"Cold Agent B reconstructed both locks",
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("expected 4-layer proof output to contain %q, got:\n%s", want, text)
