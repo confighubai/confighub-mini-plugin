@@ -9,6 +9,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"gopkg.in/yaml.v3"
 )
 
 // PluginURL is where the plugin that keeps the record is published.
@@ -28,6 +30,7 @@ func Review(args []string, w io.Writer) error {
 	markdown := flags.Bool("markdown", false, "Markdown, for a pull request's description or a comment on it")
 	asJSON := flags.Bool("json", false, "JSON, for recording the review in a hub or another tool")
 	commitSummary := flags.Bool("commit-summary", false, "short plain-text summary for a commit message, PR/MR description, or Entire checkpoint")
+	failOnLocked := flags.Bool("fail-on-locked", false, "exit non-zero if the diff modifies any key locked in confighub.starter.yaml or Space locks")
 	if err := words.Parse(flags, args); err != nil {
 		return err
 	}
@@ -189,7 +192,14 @@ func Review(args []string, w io.Writer) error {
 		return nil
 	}
 	signed := repoRecordsLine(root, *markdown)
+	// Load repo-committed locks from confighub.starter.yaml (base commit first so
+	// a PR cannot silently delete a lock in the same commit) plus active Space locks.
+	repoLocks := loadRepoLocksForReview(read, *base, *head, project)
+	lockedViolations := findLockedReviewViolations(files, repoLocks)
 	if *markdown {
+		if len(lockedViolations) > 0 {
+			writeLockedViolationsMarkdown(w, lockedViolations)
+		}
 		fmt.Fprintln(w, "### ConfigHub · Configuration changes, value by value")
 		if signed != "" {
 			fmt.Fprintf(w, "\n%s\n", signed)
@@ -198,11 +208,14 @@ func Review(args []string, w io.Writer) error {
 		hasFileChanges, recordedAny, committedAny := writeReviewMarkdown(w, files, direct, len(overlays) > 0)
 		writeTouches(w, touches, true)
 		writeOverlaysMarkdown(w, overlays)
-		if hasFileChanges || len(overlays) > 0 {
+		if hasFileChanges || len(overlays) > 0 || len(lockedViolations) > 0 {
 			_, hasStarter := read(*head, "confighub.starter.yaml")
 			writeReviewFooter(w, hasStarter, recordedAny, committedAny, hasUnrecordedWhy(files, overlays))
 		}
 	} else {
+		if len(lockedViolations) > 0 {
+			writeLockedViolationsText(w, lockedViolations)
+		}
 		if signed != "" {
 			fmt.Fprintf(w, "%s\n\n", signed)
 		}
@@ -211,7 +224,110 @@ func Review(args []string, w io.Writer) error {
 		writeTouches(w, touches, false)
 		writeOverlays(w, overlays)
 	}
+	if *failOnLocked && len(lockedViolations) > 0 {
+		keys := make([]string, 0, len(lockedViolations))
+		for _, lv := range lockedViolations {
+			keys = append(keys, lv.file+":"+lv.path)
+		}
+		return fmt.Errorf("locked configuration modified in PR (%s) — update confighub.starter.yaml in an approved lock change or revert the edit", strings.Join(keys, ", "))
+	}
 	return nil
+}
+
+type lockedReviewViolation struct {
+	file   string
+	path   string
+	oldVal string
+	newVal string
+	reason string
+}
+
+type reviewStarterYAML struct {
+	Defaults []struct {
+		Key    string `yaml:"key"`
+		Value  string `yaml:"value"`
+		Reason string `yaml:"reason"`
+	} `yaml:"defaults"`
+}
+
+func loadRepoLocksForReview(read func(rev, name string) ([]byte, bool), base, head, project string) map[string]FieldLock {
+	out := map[string]FieldLock{}
+	var starterRaw []byte
+	var ok bool
+	if base != "" {
+		starterRaw, ok = read(base, "confighub.starter.yaml")
+	}
+	if !ok {
+		starterRaw, ok = read(head, "confighub.starter.yaml")
+	}
+	if ok && len(starterRaw) > 0 {
+		var doc reviewStarterYAML
+		if yaml.Unmarshal(starterRaw, &doc) == nil {
+			for _, d := range doc.Defaults {
+				k := strings.TrimSpace(d.Key)
+				reason := strings.TrimSpace(d.Reason)
+				if k == "" || strings.HasPrefix(reason, "Default from ") {
+					continue
+				}
+				out[k] = FieldLock{Key: k, Reason: reason}
+			}
+		}
+	}
+	for _, fl := range ListLocks(project) {
+		if _, exists := out[fl.Key]; !exists {
+			out[fl.Key] = fl
+		}
+	}
+	return out
+}
+
+func findLockedReviewViolations(files []reviewedFile, locks map[string]FieldLock) []lockedReviewViolation {
+	if len(locks) == 0 {
+		return nil
+	}
+	var out []lockedReviewViolation
+	for _, f := range files {
+		for _, v := range f.values {
+			for k, fl := range locks {
+				if strings.EqualFold(v.Path, k) || fitsPath(k, v.Path) {
+					out = append(out, lockedReviewViolation{
+						file:   f.name,
+						path:   v.Path,
+						oldVal: v.Old,
+						newVal: v.New,
+						reason: fl.Reason,
+					})
+					break
+				}
+			}
+		}
+	}
+	return out
+}
+
+func writeLockedViolationsMarkdown(w io.Writer, violations []lockedReviewViolation) {
+	fmt.Fprintln(w, "### ⛔ Locked configuration changed")
+	fmt.Fprintln(w, "")
+	fmt.Fprintln(w, "| File | Setting | Change | Lock reason |")
+	fmt.Fprintln(w, "|---|---|---|---|")
+	for _, lv := range violations {
+		reason := lv.reason
+		if reason == "" {
+			reason = "locked guardrail"
+		}
+		fmt.Fprintf(w, "| `%s` | `%s` | `%s → %s` | %s |\n", lv.file, lv.path, cell(lv.oldVal), cell(lv.newVal), cell(reason))
+	}
+	fmt.Fprintln(w, "")
+	fmt.Fprintln(w, "> Enforced by the same lock file (`confighub.starter.yaml`) used by local agent hooks. To change a locked setting intentionally, update the lock in a reviewed commit or run `cub agent unlock <KEY>` + `cub agent starter --save`.")
+	fmt.Fprintln(w, "")
+}
+
+func writeLockedViolationsText(w io.Writer, violations []lockedReviewViolation) {
+	fmt.Fprintln(w, "LOCKED CONFIGURATION CHANGED:")
+	for _, lv := range violations {
+		fmt.Fprintf(w, "  - %s · %s (%s -> %s) — locked: %s\n", lv.file, lv.path, lv.oldVal, lv.newVal, lv.reason)
+	}
+	fmt.Fprintln(w)
 }
 
 // hasUnrecordedWhy reports whether any reviewed file or rendered overlay value

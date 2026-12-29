@@ -91,6 +91,9 @@ func pluginCommand(pkg string, args []string) bool {
 	case "card":
 		check(journal.StatusCard(args[1:], os.Stdout))
 		return true
+	case "scan":
+		check(journal.Scan(args[1:], os.Stdout))
+		return true
 	case "bundle":
 		check(bundle.Run(args[1:]))
 		return true

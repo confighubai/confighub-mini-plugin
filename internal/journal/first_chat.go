@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 const firstChatMarkerFile = ".first-chat-shown"
@@ -72,15 +73,22 @@ func sessionActiveBadge(project string) string {
 // cloudHubLocksSynced reports whether a Space has a synced hub-locks.json cache
 // pulled from Cloud Hub (`cub agent pull-locks`).
 func cloudHubLocksSynced(project string) bool {
+	_, ok := cloudHubLocksSyncTime(project)
+	return ok
+}
+
+// cloudHubLocksSyncTime returns the modification timestamp of the synced
+// hub-locks.json cache when present for the active Space.
+func cloudHubLocksSyncTime(project string) (time.Time, bool) {
 	if ActiveSpace() == "" {
-		return false
+		return time.Time{}, false
 	}
 	for _, d := range projectJournalDirs(project) {
-		if _, err := os.Stat(filepath.Join(d, "hub-locks.json")); err == nil {
-			return true
+		if info, err := os.Stat(filepath.Join(d, "hub-locks.json")); err == nil {
+			return info.ModTime(), true
 		}
 	}
-	return false
+	return time.Time{}, false
 }
 
 // cloudHubLockSyncMissing returns true when a container/session is configured
