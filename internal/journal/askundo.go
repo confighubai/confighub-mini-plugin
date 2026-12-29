@@ -468,6 +468,14 @@ func shellWrites(line, cwd string) []pendingWrite {
 		if len(words) == 0 {
 			continue
 		}
+		if filepath.Base(words[0]) == "cd" && len(words) >= 2 && !strings.HasPrefix(words[1], "-") {
+			nextDir := words[1]
+			if !filepath.IsAbs(nextDir) && cwd != "" {
+				nextDir = filepath.Join(cwd, nextDir)
+			}
+			cwd = filepath.Clean(nextDir)
+			continue
+		}
 		if filepath.Base(words[0]) == "sed" {
 			out = append(out, sedWrites(words[1:], cwd)...)
 			continue
@@ -701,9 +709,11 @@ func splitSed(s string, delim byte) []string {
 	return append(parts, cur.String())
 }
 
-// gitRestoreWrites predicts the resulting file contents for `git checkout -- <file>`
-// and `git restore <file>` so silent-undo holds fire before Git clobbers an
-// intentional uncommitted configuration edit.
+// gitRestoreWrites predicts the resulting file contents for destructive Git
+// working-tree resets (`git checkout -- <file>`, `git checkout <file>`,
+// `git checkout .`, `git restore <file|dot>`, `git reset --hard`, and
+// `git stash` / `git stash push`) so both field locks and silent-undo holds
+// fire before Git clobbers intentional uncommitted configuration edits.
 func gitRestoreWrites(args []string, cwd string) []pendingWrite {
 	// Skip global git flags like -C DIR.
 	dir := cwd
@@ -728,8 +738,13 @@ func gitRestoreWrites(args []string, cwd string) []pendingWrite {
 	if i >= len(args) {
 		return nil
 	}
+	root := gitRoot(dir)
+	if root == "" {
+		return nil
+	}
 	sub := args[i]
 	rest := args[i+1:]
+	allDirty := false
 	var files []string
 	switch sub {
 	case "checkout":
@@ -740,6 +755,29 @@ func gitRestoreWrites(args []string, cwd string) []pendingWrite {
 				continue
 			}
 			if seenDashDash {
+				if a == "." {
+					allDirty = true
+				} else {
+					files = append(files, a)
+				}
+				continue
+			}
+			if a == "-b" || a == "-B" || a == "--orphan" {
+				return nil
+			}
+			if strings.HasPrefix(a, "-") {
+				continue
+			}
+			if a == "." {
+				allDirty = true
+				continue
+			}
+			// Handle `git checkout <file>` (without `--`) when the arg resolves to an existing file.
+			p := a
+			if !filepath.IsAbs(p) && dir != "" {
+				p = filepath.Join(dir, p)
+			}
+			if info, err := os.Stat(p); err == nil && !info.IsDir() {
 				files = append(files, a)
 			}
 		}
@@ -747,7 +785,13 @@ func gitRestoreWrites(args []string, cwd string) []pendingWrite {
 		for j := 0; j < len(rest); j++ {
 			a := rest[j]
 			if a == "--" {
-				files = append(files, rest[j+1:]...)
+				for _, f := range rest[j+1:] {
+					if f == "." {
+						allDirty = true
+					} else {
+						files = append(files, f)
+					}
+				}
 				break
 			}
 			if a == "-s" || a == "--source" {
@@ -757,24 +801,64 @@ func gitRestoreWrites(args []string, cwd string) []pendingWrite {
 			if strings.HasPrefix(a, "-") {
 				continue
 			}
-			files = append(files, a)
+			if a == "." {
+				allDirty = true
+			} else {
+				files = append(files, a)
+			}
+		}
+	case "reset":
+		for _, a := range rest {
+			if a == "--hard" {
+				allDirty = true
+				break
+			}
+		}
+	case "stash":
+		if len(rest) == 0 {
+			allDirty = true
+		} else {
+			first := rest[0]
+			if first == "push" || first == "save" || strings.HasPrefix(first, "-") {
+				allDirty = true
+			}
 		}
 	default:
 		return nil
 	}
+
+	if allDirty {
+		if st, err := exec.Command("git", "-C", root, "status", "--porcelain", "-uno").Output(); err == nil {
+			for _, line := range strings.Split(string(st), "\n") {
+				if len(line) < 4 {
+					continue
+				}
+				rel := strings.TrimSpace(line[3:])
+				if _, after, ok := strings.Cut(rel, " -> "); ok {
+					rel = after
+				}
+				rel = strings.Trim(rel, `"`)
+				if rel != "" && (Kind(rel, nil) != "" || isJSON(strings.ToLower(rel))) {
+					files = append(files, filepath.Join(root, rel))
+				}
+			}
+		}
+	}
 	if len(files) == 0 {
 		return nil
 	}
-	root := gitRoot(dir)
-	if root == "" {
-		return nil
-	}
+	seen := map[string]bool{}
 	var out []pendingWrite
 	for _, f := range files {
 		p := f
 		if !filepath.IsAbs(p) {
 			p = filepath.Join(dir, p)
 		}
+		p = filepath.Clean(p)
+		if seen[p] {
+			continue
+		}
+		seen[p] = true
 		rel := relPath(root, p)
 		if strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) {
 			continue

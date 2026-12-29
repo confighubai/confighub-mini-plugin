@@ -187,6 +187,7 @@ func ShareEnvIO(args []string, confirmIn io.Reader, recipientOut, ownerOut io.Wr
 		}
 		if len(proxySpecs) > 0 {
 			fmt.Fprintf(w, "  brokered proxies (%d): %s (cap %d reqs)\n", len(proxySpecs), strings.Join(proxySpecs, ", "), maxRequests)
+			fmt.Fprintf(w, "  relay key note: in --proxy mode the relay (%s) holds the proxied key in RAM for the invite TTL (default 2 h); the recipient never sees it (self-host agentauth-server via --server to avoid the default relay)\n", serverURL)
 		}
 		fmt.Fprintln(w, "Nothing uploaded (dry-run).")
 		return nil

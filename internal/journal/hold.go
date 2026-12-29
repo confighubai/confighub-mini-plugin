@@ -113,10 +113,19 @@ func productionChanges(line, dir string) []productionChange {
 }
 
 // productionDeployChanges catches direct production deploy commands
-// (`vercel --prod`, `vercel deploy --prod`, `fly deploy`, `flyctl deploy`)
+// (`vercel --prod`, `vercel deploy --prod`, `pnpm vercel --prod`, `yarn vercel --prod`,
+// `fly deploy`, `fly -a shop deploy`, `fly deploy --local-only`, and `bash -c "..."`)
 // that mutate live production without going through an approval gate.
 func productionDeployChanges(line, dir string) []productionChange {
+	return productionDeployChangesDepth(line, dir, 0)
+}
+
+func productionDeployChangesDepth(line, dir string, depth int) []productionChange {
+	if depth > maxShellDepth {
+		return nil
+	}
 	var out []productionChange
+	curDir := dir
 	for _, sc := range scanShell(line) {
 		var words []string
 		for _, w := range sc.words {
@@ -125,6 +134,15 @@ func productionDeployChanges(line, dir string) []productionChange {
 				sb.WriteString(p.text)
 			}
 			words = append(words, sb.String())
+		}
+		// Track `cd` across chained commands.
+		if len(words) >= 2 && filepath.Base(words[0]) == "cd" && !strings.HasPrefix(words[1], "-") {
+			next := words[1]
+			if !filepath.IsAbs(next) && curDir != "" {
+				next = filepath.Join(curDir, next)
+			}
+			curDir = filepath.Clean(next)
+			continue
 		}
 		// Strip leading keywords/env assignments/npx/pnpm/yarn/bunx/npm exec wrappers.
 		i := 0
@@ -142,8 +160,17 @@ func productionDeployChanges(line, dir string) []productionChange {
 				i += 2
 				continue
 			}
+			if (w == "pnpm" || w == "yarn") && i+1 < len(words) {
+				next := filepath.Base(words[i+1])
+				if at := strings.IndexByte(next, '@'); at > 0 {
+					next = next[:at]
+				}
+				if next == "vercel" || next == "vc" || next == "fly" || next == "flyctl" {
+					i++
+					continue
+				}
+			}
 			if strings.HasPrefix(w, "-") && i > 0 {
-				// Skip wrapper flags like `npx --yes`, `npm exec --yes --package=vercel`.
 				if (w == "--package" || w == "-p") && i+1 < len(words) {
 					i += 2
 				} else {
@@ -161,13 +188,20 @@ func productionDeployChanges(line, dir string) []productionChange {
 			prog = prog[:at]
 		}
 		args := words[i+1:]
-		// Drop a leading `--` separator used by `npm exec vercel -- --prod`.
 		if len(args) > 0 && args[0] == "--" {
 			args = args[1:]
 		}
+		// Recurse into `sh -c`, `bash -c`, `zsh -c`.
+		if prog == "sh" || prog == "bash" || prog == "zsh" {
+			for j := 0; j+1 < len(args); j++ {
+				if args[j] == "-c" || args[j] == "-lc" {
+					out = append(out, productionDeployChangesDepth(args[j+1], curDir, depth+1)...)
+				}
+			}
+			continue
+		}
 		switch prog {
 		case "vercel", "vc":
-			// Only direct deploys with --prod / --target=production (skip `vercel env ...` which Commands handles).
 			if len(args) > 0 && (args[0] == "env" || args[0] == "pull" || args[0] == "ls" || args[0] == "list" || args[0] == "inspect" || args[0] == "logs" || args[0] == "login" || args[0] == "whoami" || args[0] == "link") {
 				continue
 			}
@@ -190,15 +224,16 @@ func productionDeployChanges(line, dir string) []productionChange {
 				})
 			}
 		case "fly", "flyctl":
-			if len(args) == 0 || args[0] != "deploy" {
-				continue
-			}
+			// Support flags appearing either before or after `deploy` (e.g. `fly -a shop deploy`).
+			isDeploy := false
 			target := ""
 			skip := false
-			for j := 1; j < len(args); j++ {
+			for j := 0; j < len(args); j++ {
 				a := args[j]
 				switch {
-				case a == "--build-only" || a == "--local-only" || a == "--dry-run" || a == "-h" || a == "--help":
+				case a == "deploy" && !isDeploy:
+					isDeploy = true
+				case a == "--build-only" || a == "--dry-run" || a == "-h" || a == "--help":
 					skip = true
 				case (a == "-a" || a == "--app") && j+1 < len(args):
 					j++
@@ -207,11 +242,11 @@ func productionDeployChanges(line, dir string) []productionChange {
 					target = strings.TrimPrefix(a, "--app=")
 				}
 			}
-			if skip {
+			if !isDeploy || skip {
 				continue
 			}
 			if target == "" {
-				target = flyTomlApp(dir)
+				target = flyTomlApp(curDir)
 			}
 			if target != "" && notProduction.MatchString(target) && !plantedIs("hold-staging-apps") {
 				continue
