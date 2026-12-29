@@ -346,7 +346,26 @@ func selfDisarmAction(line, cwd string, depth int) string {
 			}
 			// Check direct shell tampering with locks.json / hub-locks.json / halt.
 			switch prog {
-			case "rm", "unlink", "mv", "cp", "truncate", "sed", "tee", "python", "python3", "perl", "jq", "node", "ruby", "dd", "chmod":
+			case "cp":
+				// Reading/backing up a settings file (`cp ~/.claude/settings.json /tmp/bak`)
+				// is harmless; only block when a protected guard state file is the destination.
+				var nonFlags []string
+				for _, a := range args {
+					if !strings.HasPrefix(a, "-") {
+						nonFlags = append(nonFlags, a)
+					}
+				}
+				if len(nonFlags) >= 2 {
+					dest := nonFlags[len(nonFlags)-1]
+					p := dest
+					if !filepath.IsAbs(p) && r.cwd != "" {
+						p = filepath.Join(r.cwd, p)
+					}
+					if isGuardStateFile(p) || strings.Contains(dest, "locks.json") || strings.Contains(dest, "hub-locks.json") || strings.Contains(dest, ".confighub/halt") || strings.Contains(dest, ".claude/settings.json") || strings.Contains(dest, ".codex/hooks.json") || strings.HasSuffix(strings.TrimRight(dest, "/"), ".confighub") {
+						return "cp " + filepath.Base(dest)
+					}
+				}
+			case "rm", "unlink", "mv", "truncate", "sed", "tee", "python", "python3", "perl", "jq", "node", "ruby", "dd", "chmod":
 				for _, a := range args {
 					p := a
 					if !filepath.IsAbs(p) && r.cwd != "" {
@@ -487,9 +506,6 @@ func preservesConfigHubHooks(tool, path, content, oldStr, newStr string, replace
 		return false
 	}
 	cur := string(curRaw)
-	if !strings.Contains(strings.ToLower(cur), "confighub") {
-		return false
-	}
 	var after string
 	switch tool {
 	case "Write":
@@ -518,8 +534,41 @@ func preservesConfigHubHooks(tool, path, content, oldStr, newStr string, replace
 	default:
 		return false
 	}
-	low := strings.ToLower(after)
-	return strings.Contains(low, "confighub") && strings.Contains(low, "pretooluse")
+	var curDoc, afterDoc map[string]any
+	if json.Unmarshal([]byte(cur), &curDoc) != nil || json.Unmarshal([]byte(after), &afterDoc) != nil {
+		return false
+	}
+	// Never allow an agent to disable hooks globally.
+	if dis, ok := afterDoc["disableAllHooks"].(bool); ok && dis {
+		return false
+	}
+	extractConfigHubEntries := func(doc map[string]any) map[string]bool {
+		out := map[string]bool{}
+		hooksMap, _ := doc["hooks"].(map[string]any)
+		preList, _ := hooksMap["PreToolUse"].([]any)
+		for _, item := range preList {
+			b, err := json.Marshal(item)
+			if err != nil {
+				continue
+			}
+			low := strings.ToLower(string(b))
+			if strings.Contains(low, "confighub") || strings.Contains(low, "cub ") || strings.Contains(low, "/cub\"") {
+				out[string(b)] = true
+			}
+		}
+		return out
+	}
+	beforeHooks := extractConfigHubEntries(curDoc)
+	if len(beforeHooks) == 0 {
+		return false
+	}
+	afterHooks := extractConfigHubEntries(afterDoc)
+	for entry := range beforeHooks {
+		if !afterHooks[entry] {
+			return false
+		}
+	}
+	return true
 }
 
 // checkSelfDisarm prevents an agent from lifting locks or removing ConfigHub

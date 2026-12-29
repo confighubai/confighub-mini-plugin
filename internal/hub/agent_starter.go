@@ -414,6 +414,10 @@ func agentStarter(args []string, w io.Writer) error {
 	// 3. Arm local Space field locks with starter rationale unless --no-lock
 	if !noLock && len(m.Defaults) > 0 {
 		for _, d := range m.Defaults {
+			// Never lock unreasoned fallback defaults exported from repos with zero locks/reasons.
+			if strings.HasPrefix(strings.TrimSpace(d.Reason), "Default from ") {
+				continue
+			}
 			res.LocksArmed = append(res.LocksArmed, d.Key)
 			if !dryRun {
 				reason := d.Reason

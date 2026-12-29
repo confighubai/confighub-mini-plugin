@@ -275,6 +275,9 @@ func hooksStatusLine(project string, color bool) string {
 	if haltFileExists() {
 		return fmt.Sprintf("status       %s · Space: %s (~/.confighub/halt active — run 'cub agent resume')", card.BadgeHalted(color), spaceName)
 	}
+	if cloudHubLockSyncMissing(project) {
+		return fmt.Sprintf("status       %s · Space: %s (Cloud Hub locks NOT synced — run 'cub agent pull-locks')", card.Yellow("⚠ ConfigHub local hooks ON", color), spaceName)
+	}
 	clients := WiredClients()
 	if len(clients) > 0 {
 		display := make([]string, 0, len(clients))
