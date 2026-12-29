@@ -89,9 +89,14 @@ func StatusCard(args []string, w io.Writer) error {
 	statusLine := hooksStatusLine(project, color)
 	spaceName := ActiveSpace()
 	displaySpace, _ := SpaceScopeSummary(project)
+	hubSynced := cloudHubLocksSynced(project)
 	var spaceLine, configFilesLine, servicesLine, sandboxLine string
 	if spaceName != "" {
-		spaceLine = fmt.Sprintf("space        %s %s (local namespace · promote via 'cub agent push --apply-guards')", card.Green("✓", color), spaceName)
+		if hubSynced {
+			spaceLine = fmt.Sprintf("space        %s %s (Cloud Hub locks synced · local cache active)", card.Green("✓", color), spaceName)
+		} else {
+			spaceLine = fmt.Sprintf("space        %s %s (local namespace · promote via 'cub agent push --apply-guards')", card.Green("✓", color), spaceName)
+		}
 	}
 	if localFiles := LocalConfigFiles(project); len(localFiles) > 0 {
 		shown := localFiles
@@ -145,7 +150,11 @@ func StatusCard(args []string, w io.Writer) error {
 		)
 		title := "ConfigHub · " + folderName + " (Zero Hub · offline)"
 		if spaceName != "" {
-			title = "ConfigHub · Space " + spaceName + " (Zero Hub · local)"
+			if hubSynced {
+				title = "ConfigHub · Space " + spaceName + " (Cloud Hub locks synced)"
+			} else {
+				title = "ConfigHub · Space " + spaceName + " (Zero Hub · local)"
+			}
 		}
 		card.Render(w, title, lines, footer, color)
 		return nil
@@ -235,6 +244,9 @@ func SpaceScopeSummary(project string) (string, string) {
 		}
 	}
 	if appName == "" {
+		if cloudHubLocksSynced(project) {
+			return spaceName, "Cloud Hub locks synced"
+		}
 		return spaceName, "local durable"
 	}
 	cfgPath, ctxName := RegisteredAgentSession(project)

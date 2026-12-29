@@ -187,9 +187,10 @@ func Undo(args []string, w io.Writer) error {
 					}
 					continue
 				}
-				// In broad mode (--all-config / undo FILE), never revert a setting
-				// whose current value is already committed in HEAD.
-				if broadMode {
+				// In broad mode (--all-config / undo FILE) AND bare `cub agent undo`
+				// (no explicit KEY named), never revert a setting whose current value
+				// is already committed in HEAD.
+				if broadMode || target == "" {
 					if hv, ok := headValue(file, path); ok && hv == cur {
 						skippedCommitted = append(skippedCommitted, path)
 						continue

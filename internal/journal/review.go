@@ -110,11 +110,18 @@ func Review(args []string, w io.Writer) error {
 					continue
 				}
 				rv := reviewedValue{Value: v, why: why.of(name, v)}
-				if rv.why == nil && !v.Hidden && !plantedIs("review-no-commit-reason") {
+				if (rv.why == nil || (rv.why.reason == "" && rv.why.outside == "")) && !v.Hidden && !plantedIs("review-no-commit-reason") {
 					if mine == nil {
 						mine = fileCommits(git, *base+".."+headRev(*head), name)
 					}
-					rv.why = mine.setNew(name, v)
+					if commitWhy := mine.setNew(name, v); commitWhy != nil && commitWhy.reason != "" {
+						// Prefer an explicit commit Reasons: entry or commit message when the
+						// session record lacked a structured reason (preserving recorded asked
+						// if the commit only has a generic subject).
+						if rv.why == nil || rv.why.asked == "" || commitWhy.explicit {
+							rv.why = commitWhy
+						}
+					}
 				}
 				if v.Old != "" && !v.Hidden {
 					if past == nil {
@@ -238,6 +245,8 @@ func whyText(v reviewedValue) string {
 		return "changed outside an agent session"
 	case v.why.reason != "":
 		return v.why.reason
+	case v.why.asked != "":
+		return v.why.asked
 	}
 	return "an agent's change; no reason given"
 }
@@ -317,8 +326,9 @@ type reviewedValue struct {
 type recorded struct {
 	reason, asked, outside, session string
 	// commit is the pull request's own commit whose message gave the reason,
-	// where no record does.
-	commit string
+	// where no record does. explicit is true when matched from a Reasons: block.
+	commit   string
+	explicit bool
 }
 
 type explainer map[string][]struct {
@@ -466,6 +476,8 @@ func writeReviewMarkdown(w io.Writer, files []reviewedFile, direct []Command, ha
 					why = "changed outside an agent session"
 				case v.why.reason != "":
 					why = v.why.reason
+				case v.why.asked != "":
+					why = v.why.asked
 				default:
 					why = "an agent's change; no reason given"
 				}

@@ -69,6 +69,20 @@ func sessionActiveBadge(project string) string {
 	return "● ConfigHub ON · " + strings.Join(parts, " · ")
 }
 
+// cloudHubLocksSynced reports whether a Space has a synced hub-locks.json cache
+// pulled from Cloud Hub (`cub agent pull-locks`).
+func cloudHubLocksSynced(project string) bool {
+	if ActiveSpace() == "" {
+		return false
+	}
+	for _, d := range projectJournalDirs(project) {
+		if _, err := os.Stat(filepath.Join(d, "hub-locks.json")); err == nil {
+			return true
+		}
+	}
+	return false
+}
+
 // cloudHubLockSyncMissing returns true when a container/session is configured
 // to pull locks from a Cloud Hub Space (CUB_TOKEN + CONFIGHUB_SPACE set) but no
 // synced hub-locks.json cache exists yet.
@@ -76,12 +90,7 @@ func cloudHubLockSyncMissing(project string) bool {
 	if strings.TrimSpace(os.Getenv("CUB_TOKEN")) == "" || ActiveSpace() == "" {
 		return false
 	}
-	for _, d := range projectJournalDirs(project) {
-		if _, err := os.Stat(filepath.Join(d, "hub-locks.json")); err == nil {
-			return false
-		}
-	}
-	return true
+	return !cloudHubLocksSynced(project)
 }
 
 func haltFileExists() bool {

@@ -138,7 +138,7 @@ func (s session) where(path string) string {
 
 // unlockWith is the command with which the person lifts a lock.
 func (s session) unlockWith(h heldField) string {
-	line := "cub agent lock --unlock " + h.lock.Key
+	line := "cub agent unlock " + h.lock.Key
 	if canonicalPath(h.dir) != canonicalPath(s.project) {
 		line += " --dir '" + strings.ReplaceAll(h.dir, "'", `'\''`) + "'"
 	}
@@ -386,7 +386,7 @@ func selfDisarmAction(line, cwd string, depth int) string {
 				if !filepath.IsAbs(target) && r.cwd != "" {
 					target = filepath.Join(r.cwd, target)
 				}
-				if isGuardStateFile(target) {
+				if isGuardStateFile(target) || (isProjectClaudeSettingsFile(target) && strings.Contains(strings.ToLower(line), "disableallhooks")) {
 					return "redirect to " + filepath.Base(target)
 				}
 			}
@@ -460,10 +460,15 @@ func editedGuardStatePath(e event, project string) string {
 		}
 		if isGuardStateFile(p) {
 			// Allow harmless non-hook edits to ~/.claude/settings.json that preserve
-			// existing ConfigHub hook entries; still refuse removals/wipes.
+			// existing ConfigHub hook entries; still refuse removals/wipes/disableAllHooks.
 			if isClaudeSettingsFile(p) && preservesConfigHubHooks(e.Tool, p, in.Content, in.Old, in.New, in.ReplaceAll, in.Edits) {
 				return ""
 			}
+			return p
+		}
+		// Project-level .claude/settings.json and .claude/settings.local.json must
+		// never be allowed to set disableAllHooks: true or remove ConfigHub hooks.
+		if isProjectClaudeSettingsFile(p) && disablesOrRemovesProjectClaudeHooks(e.Tool, p, in.Content, in.Old, in.New, in.ReplaceAll, in.Edits) {
 			return p
 		}
 	}
@@ -495,6 +500,98 @@ func isClaudeSettingsFile(path string) bool {
 	for _, cand := range []string{filepath.Clean(path), canonicalPath(path)} {
 		if cand == filepath.Clean(want) || cand == canonicalPath(want) {
 			return true
+		}
+	}
+	return false
+}
+
+func isProjectClaudeSettingsFile(path string) bool {
+	clean := filepath.Clean(path)
+	base := filepath.Base(clean)
+	if base != "settings.json" && base != "settings.local.json" {
+		return false
+	}
+	return filepath.Base(filepath.Dir(clean)) == ".claude"
+}
+
+func applyToolEditPreview(tool, path, content, oldStr, newStr string, replaceAll bool, edits []edit) (string, string, bool) {
+	curRaw, err := os.ReadFile(path)
+	cur := ""
+	if err == nil {
+		cur = string(curRaw)
+	}
+	switch tool {
+	case "Write":
+		return cur, content, true
+	case "Edit":
+		if err != nil || oldStr == "" || !strings.Contains(cur, oldStr) {
+			return cur, "", false
+		}
+		if replaceAll {
+			return cur, strings.ReplaceAll(cur, oldStr, newStr), true
+		}
+		return cur, strings.Replace(cur, oldStr, newStr, 1), true
+	case "MultiEdit":
+		if err != nil {
+			return cur, "", false
+		}
+		after := cur
+		for _, ed := range edits {
+			if ed.Old == "" || !strings.Contains(after, ed.Old) {
+				return cur, "", false
+			}
+			if ed.ReplaceAll {
+				after = strings.ReplaceAll(after, ed.Old, ed.New)
+			} else {
+				after = strings.Replace(after, ed.Old, ed.New, 1)
+			}
+		}
+		return cur, after, true
+	default:
+		return cur, "", false
+	}
+}
+
+func disablesOrRemovesProjectClaudeHooks(tool, path, content, oldStr, newStr string, replaceAll bool, edits []edit) bool {
+	cur, after, ok := applyToolEditPreview(tool, path, content, oldStr, newStr, replaceAll, edits)
+	if !ok {
+		return false
+	}
+	var afterDoc map[string]any
+	if json.Unmarshal([]byte(after), &afterDoc) != nil {
+		return strings.Contains(strings.ToLower(after), "disableallhooks")
+	}
+	if dis, ok := afterDoc["disableAllHooks"].(bool); ok && dis {
+		return true
+	}
+	if cur != "" {
+		var curDoc map[string]any
+		if json.Unmarshal([]byte(cur), &curDoc) == nil {
+			extract := func(doc map[string]any) map[string]bool {
+				out := map[string]bool{}
+				hooksMap, _ := doc["hooks"].(map[string]any)
+				preList, _ := hooksMap["PreToolUse"].([]any)
+				for _, item := range preList {
+					b, err := json.Marshal(item)
+					if err != nil {
+						continue
+					}
+					low := strings.ToLower(string(b))
+					if strings.Contains(low, "confighub") || strings.Contains(low, "cub ") || strings.Contains(low, "/cub\"") {
+						out[string(b)] = true
+					}
+				}
+				return out
+			}
+			beforeHooks := extract(curDoc)
+			if len(beforeHooks) > 0 {
+				afterHooks := extract(afterDoc)
+				for entry := range beforeHooks {
+					if !afterHooks[entry] {
+						return true
+					}
+				}
+			}
 		}
 	}
 	return false
