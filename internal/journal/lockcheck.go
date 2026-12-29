@@ -421,8 +421,13 @@ func cubSelfDisarm(args []string) string {
 
 func editedGuardStatePath(e event, project string) string {
 	var in struct {
-		File    string `json:"file_path"`
-		Command string `json:"command"`
+		File       string `json:"file_path"`
+		Content    string `json:"content"`
+		Old        string `json:"old_string"`
+		New        string `json:"new_string"`
+		ReplaceAll bool   `json:"replace_all"`
+		Edits      []edit `json:"edits"`
+		Command    string `json:"command"`
 	}
 	_ = json.Unmarshal(e.Input, &in)
 	cwd := e.Cwd
@@ -435,6 +440,11 @@ func editedGuardStatePath(e event, project string) string {
 			p = filepath.Join(cwd, p)
 		}
 		if isGuardStateFile(p) {
+			// Allow harmless non-hook edits to ~/.claude/settings.json that preserve
+			// existing ConfigHub hook entries; still refuse removals/wipes.
+			if isClaudeSettingsFile(p) && preservesConfigHubHooks(e.Tool, p, in.Content, in.Old, in.New, in.ReplaceAll, in.Edits) {
+				return ""
+			}
 			return p
 		}
 	}
@@ -455,6 +465,61 @@ func editedGuardStatePath(e event, project string) string {
 		}
 	}
 	return ""
+}
+
+func isClaudeSettingsFile(path string) bool {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return false
+	}
+	want := filepath.Join(home, ".claude", "settings.json")
+	for _, cand := range []string{filepath.Clean(path), canonicalPath(path)} {
+		if cand == filepath.Clean(want) || cand == canonicalPath(want) {
+			return true
+		}
+	}
+	return false
+}
+
+func preservesConfigHubHooks(tool, path, content, oldStr, newStr string, replaceAll bool, edits []edit) bool {
+	curRaw, err := os.ReadFile(path)
+	if err != nil {
+		return false
+	}
+	cur := string(curRaw)
+	if !strings.Contains(strings.ToLower(cur), "confighub") {
+		return false
+	}
+	var after string
+	switch tool {
+	case "Write":
+		after = content
+	case "Edit":
+		if oldStr == "" || !strings.Contains(cur, oldStr) {
+			return false
+		}
+		if replaceAll {
+			after = strings.ReplaceAll(cur, oldStr, newStr)
+		} else {
+			after = strings.Replace(cur, oldStr, newStr, 1)
+		}
+	case "MultiEdit":
+		after = cur
+		for _, ed := range edits {
+			if ed.Old == "" || !strings.Contains(after, ed.Old) {
+				return false
+			}
+			if ed.ReplaceAll {
+				after = strings.ReplaceAll(after, ed.Old, ed.New)
+			} else {
+				after = strings.Replace(after, ed.Old, ed.New, 1)
+			}
+		}
+	default:
+		return false
+	}
+	low := strings.ToLower(after)
+	return strings.Contains(low, "confighub") && strings.Contains(low, "pretooluse")
 }
 
 // checkSelfDisarm prevents an agent from lifting locks or removing ConfigHub

@@ -35,6 +35,9 @@ func firstChatConfirmation(project string) string {
 		return ""
 	}
 	spaceName, scopeLabel := SpaceScopeSummary(project)
+	if cloudHubLockSyncMissing(project) {
+		return fmt.Sprintf(`⚠ ConfigHub local hooks ON · Space: %s (Cloud Hub locks NOT synced — check CUB_TOKEN/network and run 'cub agent pull-locks')`, spaceName)
+	}
 	return fmt.Sprintf(`● ConfigHub ON · Space: %s (%s) — ConfigHub: local hooks active (offline, ~7 ms) — edit any config file with a reason to record it, or run "cub agent test" / "/cub:help".`, spaceName, scopeLabel)
 }
 
@@ -50,6 +53,9 @@ func sessionActiveBadge(project string) string {
 	if haltFileExists() {
 		return fmt.Sprintf("⛔ ConfigHub HALTED · Space: %s (~/.confighub/halt active — run 'cub agent resume')", spaceName)
 	}
+	if cloudHubLockSyncMissing(project) {
+		return fmt.Sprintf("⚠ ConfigHub local hooks ON · Space: %s (Cloud Hub locks NOT synced — run 'cub agent pull-locks')", spaceName)
+	}
 	explicitSpace := ActiveSpace()
 	locks := ListLocks(project)
 	forced := os.Getenv("CUB_MINI_BADGE") == "1"
@@ -61,6 +67,21 @@ func sessionActiveBadge(project string) string {
 		parts = append(parts, fmt.Sprintf("%d lock(s) armed", len(locks)))
 	}
 	return "● ConfigHub ON · " + strings.Join(parts, " · ")
+}
+
+// cloudHubLockSyncMissing returns true when a container/session is configured
+// to pull locks from a Cloud Hub Space (CUB_TOKEN + CONFIGHUB_SPACE set) but no
+// synced hub-locks.json cache exists yet.
+func cloudHubLockSyncMissing(project string) bool {
+	if strings.TrimSpace(os.Getenv("CUB_TOKEN")) == "" || ActiveSpace() == "" {
+		return false
+	}
+	for _, d := range projectJournalDirs(project) {
+		if _, err := os.Stat(filepath.Join(d, "hub-locks.json")); err == nil {
+			return false
+		}
+	}
+	return true
 }
 
 func haltFileExists() bool {

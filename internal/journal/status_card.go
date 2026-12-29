@@ -105,6 +105,8 @@ func StatusCard(args []string, w io.Writer) error {
 	}
 	if sb := activeSandboxLabel(); sb != "" {
 		sandboxLine = fmt.Sprintf("sandbox      %s %s (compute disposable · Space durable)", card.Green("✓", color), sb)
+	} else {
+		sandboxLine = fmt.Sprintf("sandbox      %s none (local hooks only — use --in nono for OS isolation)", card.Dim("·", color))
 	}
 
 	if appName == "" {
@@ -220,11 +222,16 @@ func SpaceScopeSummary(project string) (string, string) {
 		if appName != "" {
 			spaceName = appName
 		} else {
-			base := filepath.Base(project)
-			if base == "" || base == "." || base == "/" {
-				base = "project"
+			if repoName := gitCommonRepoName(project); repoName != "" {
+				spaceName = sanitizeSpaceSlug(repoName)
 			}
-			spaceName = base
+			if spaceName == "" {
+				base := filepath.Base(project)
+				if base == "" || base == "." || base == "/" {
+					base = "project"
+				}
+				spaceName = base
+			}
 		}
 	}
 	if appName == "" {

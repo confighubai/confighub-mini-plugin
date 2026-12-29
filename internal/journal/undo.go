@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -15,11 +16,13 @@ import (
 // Undo reverts the latest recorded config setting change(s) in config files
 // without running git reset or touching code files. Flags may appear before
 // or after positional arguments (e.g. `cub agent undo DB_MAX_CONNS --dry-run`).
+// Locked fields are never modified by undo, and broad modes (`--all-config` or
+// `undo FILE`) skip settings that already match committed Git HEAD.
 func Undo(args []string, w io.Writer) error {
 	flags := words.NewFlags("undo")
 	dir := flags.String("dir", "", "the folder (default: current directory)")
 	dryRun := flags.Bool("dry-run", false, "show what would be reverted without writing the file")
-	allConfig := flags.Bool("all-config", false, "revert the latest recorded change across all modified config settings")
+	allConfig := flags.Bool("all-config", false, "revert uncommitted recorded changes across all modified config settings")
 	cardFlag := flags.Bool("card", true, "render output as a compact ASCII card")
 	var positional []string
 	for rest := args; len(rest) > 0; {
@@ -71,6 +74,36 @@ func Undo(args []string, w io.Writer) error {
 		}
 	}
 
+	// Cache committed HEAD values per file when running broad undo (--all-config or undo FILE)
+	// so we never revert good, committed settings.
+	broadMode := *allConfig || targetIsFile
+	root := gitRoot(project)
+	headCache := map[string]map[string]string{}
+	headValue := func(file, path string) (string, bool) {
+		if root == "" {
+			return "", false
+		}
+		vals, loaded := headCache[file]
+		if !loaded {
+			rel := relPath(root, filepath.Join(project, file))
+			if !strings.HasPrefix(rel, "..") && !filepath.IsAbs(rel) {
+				if raw, err := exec.Command("git", "-C", root, "show", "HEAD:"+filepath.ToSlash(rel)).Output(); err == nil {
+					if parsed, ok := Flat(file, raw); ok {
+						vals = parsed
+					}
+				}
+			}
+			headCache[file] = vals
+		}
+		if vals == nil {
+			return "", false
+		}
+		v, ok := vals[path]
+		return v, ok
+	}
+
+	finder := (&session{project: project}).lockFinder()
+
 	type undoPlan struct {
 		file     string
 		path     string
@@ -80,6 +113,8 @@ func Undo(args []string, w io.Writer) error {
 	}
 	var plans []undoPlan
 	var alreadyReverted []string
+	var skippedLocked []string
+	var skippedCommitted []string
 
 	matchesTarget := func(file, path string) bool {
 		if target == "" {
@@ -104,26 +139,39 @@ func Undo(args []string, w io.Writer) error {
 		}
 		last := hits[len(hits)-1]
 		if last.hidden {
-			if !*allConfig && !targetIsFile {
+			if !broadMode {
 				return fmt.Errorf("cannot auto-undo %s in %s: credential values are not stored", path, file)
 			}
 			continue
 		}
 		if last.old == "" || last.new == "" {
-			if !*allConfig && !targetIsFile {
+			if !broadMode {
 				return fmt.Errorf("cannot auto-undo %s in %s: previous value was not recorded", path, file)
 			}
 			continue
 		}
 		fullPath := filepath.Join(project, file)
+		// Never allow undo to overwrite a locked key!
+		if scopes := finder.on(fullPath); len(scopes) > 0 {
+			if h, held := holding(scopes, fullPath, path); held {
+				reason := h.lock.Reason
+				if reason != "" {
+					reason = " (" + reason + ")"
+				}
+				if !broadMode {
+					return fmt.Errorf("cannot undo %s in %s: key is locked%s — agents cannot unlock this; the person can unlock with: cub agent lock --unlock %s", path, file, reason, h.lock.Key)
+				}
+				skippedLocked = append(skippedLocked, path)
+				continue
+			}
+		}
 		raw, err := os.ReadFile(fullPath)
 		if err != nil {
-			if !*allConfig && !targetIsFile {
+			if !broadMode {
 				return err
 			}
 			continue
 		}
-		// Never toggle an already-reverted setting back to the bad value.
 		if vals, ok := Flat(file, raw); ok {
 			if cur, exists := vals[path]; exists {
 				if cur == last.old {
@@ -131,10 +179,18 @@ func Undo(args []string, w io.Writer) error {
 					continue
 				}
 				if cur != last.new {
-					if !*allConfig && !targetIsFile {
+					if !broadMode {
 						return fmt.Errorf("current value of %s in %s is %q (expected recorded %q); refusing to overwrite", path, file, cur, last.new)
 					}
 					continue
+				}
+				// In broad mode (--all-config / undo FILE), never revert a setting
+				// whose current value is already committed in HEAD.
+				if broadMode {
+					if hv, ok := headValue(file, path); ok && hv == cur {
+						skippedCommitted = append(skippedCommitted, path)
+						continue
+					}
 				}
 			}
 		}
@@ -145,7 +201,7 @@ func Undo(args []string, w io.Writer) error {
 			curVal:   last.new,
 			oldVal:   last.old,
 		})
-		if !*allConfig && !targetIsFile {
+		if !broadMode {
 			break
 		}
 	}
@@ -153,6 +209,13 @@ func Undo(args []string, w io.Writer) error {
 	if len(plans) == 0 {
 		if len(alreadyReverted) > 0 {
 			fmt.Fprintf(w, "Already reverted — nothing to undo (%s).\n", strings.Join(alreadyReverted, ", "))
+			return nil
+		}
+		if len(skippedLocked) > 0 && len(skippedCommitted) == 0 {
+			return fmt.Errorf("nothing undone: matching setting(s) are locked (%s)", strings.Join(skippedLocked, ", "))
+		}
+		if len(skippedCommitted) > 0 {
+			fmt.Fprintf(w, "Nothing uncommitted to undo (skipped committed setting(s): %s).\n", strings.Join(skippedCommitted, ", "))
 			return nil
 		}
 		if target != "" {
@@ -207,6 +270,12 @@ func Undo(args []string, w io.Writer) error {
 		var lines []string
 		for _, p := range plans {
 			lines = append(lines, card.Branch(false)+fmt.Sprintf("%s · %s: %s %s %s", card.Bold(p.file, color), p.path, p.curVal, card.Green("→", color), card.Green(p.oldVal, color)))
+		}
+		if len(skippedLocked) > 0 {
+			lines = append(lines, card.Branch(false)+card.Yellow("skipped locked: "+strings.Join(skippedLocked, ", "), color))
+		}
+		if len(skippedCommitted) > 0 {
+			lines = append(lines, card.Branch(false)+card.Dim("kept committed HEAD setting(s): "+strings.Join(skippedCommitted, ", "), color))
 		}
 		lines = append(lines, card.Branch(true)+card.Dim(action+" · code & Git untouched", color))
 		card.Render(w, "ConfigHub · Config-only undo", lines, "undo without git reset · recorded in ~/.confighub", color)

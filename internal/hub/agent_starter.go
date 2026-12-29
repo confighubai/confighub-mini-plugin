@@ -20,16 +20,17 @@ import (
 const agentStarterHelp = `cub agent starter: apply curated, secret-free ConfigHub starters in Stage Zero (offline).
 
 Usage:
+  cub agent starter --save [--dir DIR] [--out FILE] [--dry-run]     # save this repo's locks & guardrails to confighub.starter.yaml
+  cub agent starter apply [FILE] [--space SPACE] [--dir DIR] [--dry-run] [--no-lock] [--json]
   cub agent starter [list] [--dir DIR] [--json]
   cub agent starter inspect <NAME> [--json]
-  cub agent starter apply [FILE] [--space SPACE] [--dir DIR] [--dry-run] [--no-lock] [--json]
   cub agent starter <NAME> [--space SPACE] [--dir DIR] [--dry-run] [--no-lock] [--save] [--out FILE] [--json]
 
 What applying a starter does (Stage Zero — offline, zero secrets):
   1. Connects the matching stack(s) to this Space (connections.json)
   2. Appends missing secret-free defaults + reasons to .env.example (never touches .env)
-  3. Locks each starter default in this Space with its rationale (use --no-lock to skip)
-  4. With --save, writes confighub.starter.yaml so teammates cloning this repo can run:
+  3. Locks each starter guardrail in this Space with its rationale (use --no-lock to skip)
+  4. With --save, validates and writes confighub.starter.yaml (your explicit locks & reasoned guardrails) so teammates cloning this repo can run:
        cub agent starter apply
 
 Aliases:
@@ -38,10 +39,11 @@ Aliases:
   temporal -> temporal-worker · configmap -> yaml-configmap
 
 Examples:
+  cub agent starter --save
+  cub agent starter apply
   cub agent starter list
   cub agent starter inspect vercel
   cub agent starter vercel --space shop-staging --save
-  cub agent starter apply
 `
 
 var starterAliases = map[string]string{

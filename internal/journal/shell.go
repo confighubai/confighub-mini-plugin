@@ -129,6 +129,11 @@ func (s session) afterShell(agent, line, toolID string, now time.Time) error {
 	_ = os.Remove(before)
 	snapshot := session{dir: before + ".values"}
 	defer os.RemoveAll(snapshot.dir)
+	// Never record `cub agent undo` / `cub mini undo` itself as a new forward
+	// change, or a subsequent `undo` would flip the bad value right back.
+	if isCubUndoLine(line) {
+		return nil
+	}
 	var state shellState
 	if json.Unmarshal(b, &state) != nil {
 		return nil
@@ -294,4 +299,30 @@ func writesNoFiles(line string) bool {
 		}
 	}
 	return true
+}
+
+func isCubUndoLine(line string) bool {
+	for _, sc := range scanShell(line) {
+		var words []string
+		for _, w := range sc.words {
+			var sb strings.Builder
+			for _, p := range w {
+				sb.WriteString(p.text)
+			}
+			words = append(words, sb.String())
+		}
+		i := 0
+		for i < len(words) && (shellKeywords[words[i]] || words[i] == "command" || words[i] == "env" || (strings.Contains(words[i], "=") && !strings.HasPrefix(words[i], "-"))) {
+			i++
+		}
+		if i+2 >= len(words) {
+			continue
+		}
+		prog := filepath.Base(words[i])
+		if (prog == "cub" || prog == "confighub" || prog == "confighub-plugin" || strings.HasPrefix(prog, "confighub-")) &&
+			(words[i+1] == "agent" || words[i+1] == "mini") && words[i+2] == "undo" {
+			return true
+		}
+	}
+	return false
 }

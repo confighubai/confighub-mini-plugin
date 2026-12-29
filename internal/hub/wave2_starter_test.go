@@ -51,8 +51,8 @@ func TestStarterSaveRoundTripsCleanlyWithVercelCronsAndNoExplicitReasons(t *test
 	if err != nil {
 		t.Fatalf("exported starter failed starter.Parse: %v\n%s", err, string(raw))
 	}
-	if len(m.Defaults) == 0 {
-		t.Fatalf("expected non-empty defaults in exported starter")
+	if len(m.Defaults) != 1 || m.Defaults[0].Key != "DB_MAX_CONNS" {
+		t.Fatalf("expected starter --save to export ONLY explicitly locked/reasoned keys (not unreasoned CACHE_TTL), got %+v", m.Defaults)
 	}
 
 	// Simulate a teammate cloning into a fresh repo and running `cub agent starter apply`!
