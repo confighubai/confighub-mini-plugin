@@ -122,7 +122,7 @@ Git and the plugin both met the target for explaining the chosen value. The diff
 
 ## Why not just Git + `CLAUDE.md`? (440 agent sessions, 10+ hostile inputs each)
 
-On 11 November 2026 we compared ConfigHub head-to-head against plain Git, `CLAUDE.md`, and native client rules across **440 Claude Code sessions** on two models plus **10+ hostile inputs** per structural check (24 items in scope; 20 at level 3 measured evidence: 8 structural advantages and 12 at parity).
+On 11 November 2026 we compared ConfigHub head-to-head against plain Git, `CLAUDE.md`, and native client rules across **440 Claude Code sessions** (11 agent-decided cohorts × 40 sessions on two models) plus **10–13 hostile inputs** per structural check (24 items in scope; 20 at level 3 measured evidence: 8 structural advantages and 12 at parity; [the dated record](runs/2026-11-11/git-vs-confighub/README.md)). *(This evaluation is separate from the 24 October 190-run/arm silent-undo suite above, the 24 October 40/40 auto-mode gate, and the 25 October 30/30 two-sandbox record.)*
 
 ### Structural advantages (what plain Git + `CLAUDE.md` cannot enforce)
 

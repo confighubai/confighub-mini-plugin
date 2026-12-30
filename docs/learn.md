@@ -78,7 +78,7 @@ claude plugin marketplace add confighubai/confighub-mini-plugin && claude plugin
 
 **Try this (2 minutes):**
 
-1. **See earlier work stay protected:** In that fresh chat, ask your agent to turn `cache` back to `false`. In Claude Code, ConfigHub surfaces the earlier value and your Saturday sale reason *before* overwriting it. *(Across the 190-session silent-undo subset of our 440-session vendor-run eval, ConfigHub recorded `0` silent undos vs `144` without it—[see evidence & method](evidence.md#why-not-just-git--claudemd-440-agent-sessions-10-hostile-inputs-each).)*
+1. **See earlier work stay protected:** In that fresh chat, ask your agent to turn `cache` back to `false`. In Claude Code, ConfigHub surfaces the earlier value and your Saturday sale reason *before* overwriting it. *(Across 190 sequential conflict runs per arm — 380 two-session runs on 24 October 2026 — ConfigHub recorded `0/190` silent undos vs. `144/190` without it: [evaluate](runs/2026-10-24/evaluate/README.md), [evaluate-kinds](runs/2026-10-24/evaluate-kinds/README.md), and [full evidence](evidence.md#the-results).)*
 2. **Approve production on your terms:** The plugin alone refuses direct production secret/env commands (`fly secrets set`, `heroku config:set`, `vercel env add ... production`, `unikraft instances run -e`) once so the agent pauses and asks you (plain `fly deploy` / `vercel --prod` are not blocked by hooks); adding a hub in Part 2 enforces a hard server-side approval gate where the agent proposes and **you approve (`cub variant approve --change-order BASE/ORDER`) and deliver (`cub repo deliver`) in your terminal**.
 3. **Lock sensitive keys:** Freeze any key you want untouched until you say otherwise:
    ```sh

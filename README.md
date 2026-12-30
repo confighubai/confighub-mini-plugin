@@ -8,7 +8,7 @@ Getting a prototype working is easy. Connecting it to real services, sharing it 
 
 *Free and open source · Starts locally · No account required to get started*
 
-[Product site](https://confighub.github.io/helm-expt/ai-agents/) · [5-min App · Access · Deploy guide](https://confighub.github.io/helm-expt/ai-agents/brief/with/app-access-deploy.html) · [440-session A/B evidence](docs/evidence.md) · [`v0.99.65` Codex receipt](docs/runs/2026-12-14/codex-v0.99.65/README.md)
+[Product site](https://confighub.github.io/helm-expt/ai-agents/) · [5-min App · Access · Deploy guide](https://confighub.github.io/helm-expt/ai-agents/brief/with/app-access-deploy.html) · [Measured A/B evidence](docs/evidence.md) · [`v0.99.65` Codex receipt](docs/runs/2026-12-14/codex-v0.99.65/README.md)
 
 ---
 
@@ -97,7 +97,7 @@ app-config.json · LATE_ORDER_HOURS = 48  (24 → 48, session sess-1)
 asked: "Raise LATE_ORDER_HOURS from 24 to 48 because Monday carrier scans lag."
 ```
 
-*Measured across 440 controlled A/B sessions: `144/190` silent reverts without hooks → `0/190` with hooks; `6/6` kept on Sonnet vs. `0/6` without; `40/40` autonomous prod writes held ([Evidence](docs/evidence.md)). Codex `apply_patch` pre-write holds verified 8/8 on the distributed `v0.99.65` binary ([Receipt](docs/runs/2026-12-14/codex-v0.99.65/README.md)).*
+*Measured across separate dated runs ([all records](docs/testing.md#run-records)): `144/190` silent reverts without hooks → `0/190` with hooks across 380 two-session runs on 24 Oct ([evaluate](docs/runs/2026-10-24/evaluate/README.md) · [evaluate-kinds](docs/runs/2026-10-24/evaluate-kinds/README.md)); `30/30` kept vs. `9/30` across two sandboxes sharing only the repo on 25 Oct ([evaluate-apart](docs/runs/2026-10-25/evaluate-apart/README.md)); `40/40` autonomous prod writes held on 24 Oct ([gate-auto](docs/runs/2026-10-24/gate-auto/README.md)); `6/6` kept on Sonnet vs. `0/6` without on `v0.99.48+` ([Evidence](docs/evidence.md)); 8 structural advantages vs. plain Git + `CLAUDE.md` on 11 Nov ([440-session record](docs/runs/2026-11-11/git-vs-confighub/README.md)); and 8/8 Codex `apply_patch` holds on `v0.99.65` ([Receipt](docs/runs/2026-12-14/codex-v0.99.65/README.md)).*
 
 ## Try one live catch in 30 seconds (stay inside Claude or Codex)
 
