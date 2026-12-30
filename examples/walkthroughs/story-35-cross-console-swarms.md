@@ -52,7 +52,7 @@ Without ConfigHub: parallel swarm workers in sibling git worktrees — especiall
      [ -d "$HOME/confighub-mini-plugin" ] || git clone --depth 1 --branch v0 https://github.com/confighubai/confighub-mini-plugin.git "$HOME/confighub-mini-plugin"
      "$HOME/confighub-mini-plugin/plugins/confighub/bin/confighub" agent setup
      ```
-2. **Create a repo with two sibling git worktrees (simulating a parallel swarm):**
+2. **Create a repo with two sibling git worktrees (scripted hook smoke test — pipes handwritten hook JSON events sequentially without live LLM calls):**
    <!-- run: swarm-setup -->
    ```sh
    rm -rf ~/cross-console-swarm && mkdir -p ~/cross-console-swarm/main
@@ -63,7 +63,7 @@ Without ConfigHub: parallel swarm workers in sibling git worktrees — especiall
    git add .env && git commit -m "initial config"
    git worktree add -b worker-b ../worker-b
    ```
-3. **Worker A (Google Antigravity in `main`) raises `REPLICAS=3`; Worker B (Antigravity or Claude Code in `worker-b`) tries to silently reset it and is held:**
+3. **Scripted hook check: pipe Worker A's `REPLICAS=3` edit in `main`, copy `.env` into `worker-b`, and verify Worker B's silent reset is denied pre-write with Worker A's reason:**
    <!-- run: swarm-cross-worktree -->
    ```sh
    export CUB_MINI_CHANGES_DIR=~/cross-console-swarm/.changes

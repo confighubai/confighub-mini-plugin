@@ -35,3 +35,5 @@ Each record is one dated run on a real machine, with real Claude Code or Codex s
 | 9 November 2026 | [A Vault secret read only by the runtime](runs/2026-11-09/vault-secrets/README.md) | The owner supplies a secret from Vault; the proposal key cannot read it, and the runtime's key reads it |
 | 9 November 2026 | [Vercel project-setting read-back](runs/2026-11-09/vercel-readback/README.md) | The recorded value, the Vercel project's value and the local file's value, told apart |
 | 10 November 2026 | [Ordinary app requests and visible ConfigHub activity](runs/2026-11-10/agent-workflow/README.md) | Real Claude Code and Codex sessions: when the plugin offers a hub, and what it says |
+| 11 November 2026 | [Comparing ConfigHub with plain Git and `CLAUDE.md`](runs/2026-11-11/git-vs-confighub/README.md) | 440 sessions across 11 agent-decided cohorts plus 10–13 hostile inputs per structural check (8 advantages, 12 parity ties, 6 second-cohort checks) |
+| 14 December 2026 | [Codex CLI `apply_patch` pre-write hold receipt (`v0.99.65`)](runs/2026-12-14/codex-v0.99.65/README.md) | 8/8 distributed-binary pre-write holds on Codex CLI `apply_patch` |

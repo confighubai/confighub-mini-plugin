@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Runnable 3-agent cross-worktree coordination demo (Claude, Codex, Antigravity).
+"""Scripted offline 3-worktree hook proof (Claude Edit, Codex apply_patch, Antigravity).
 
 Runs completely offline in a disposable temp directory using your installed
-`confighub` binary (or `--bin PATH`), proving:
+`confighub` binary (or `--bin PATH`), sending deterministic hook JSON events
+sequentially (no live LLM calls) to verify:
   1. Shared cross-worktree field locks across 3 sibling Git worktrees.
-  2. Deterministic pre-write holds for both Claude Code Edit and Codex apply_patch.
-  3. Autonomous adaptation recorded with reasons and zero human interruptions.
+  2. Deterministic pre-write holds for Claude Code Edit, Codex apply_patch, and Antigravity.
+  3. Recording follow-up non-conflicting config edits with reasons.
 """
 
 from __future__ import annotations
