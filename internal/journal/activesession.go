@@ -138,9 +138,11 @@ func ReadActiveSession(cwd string, maxAge time.Duration, now time.Time) (ActiveS
 }
 
 type agentStatusReport struct {
-	Active        bool           `json:"active"`
-	Halted        bool           `json:"halted"`
-	Space         string         `json:"space"`
+	Active             bool           `json:"active"`
+	HooksState         string         `json:"hooks_state"`
+	CodexHooksVerified *bool          `json:"codex_hooks_verified,omitempty"`
+	Halted             bool           `json:"halted"`
+	Space              string         `json:"space"`
 	SpaceScope    string         `json:"space_scope"`
 	WiredClients  []string       `json:"wired_clients,omitempty"`
 	Agent         string         `json:"agent"`
@@ -202,11 +204,29 @@ func AgentStatus(args []string, w io.Writer) error {
 
 	wired := WiredClients()
 	halted := haltFileExists()
-	active := !halted && (len(wired) > 0 || envSession != "" || fresh)
+	codexWired := false
+	for _, c := range wired {
+		if c == "Codex CLI" {
+			codexWired = true
+		}
+	}
+	codexVerified := CodexHooksVerified(project)
+	onlyUnapprovedCodex := codexWired && len(wired) == 1 && !codexVerified && envSession == "" && !fresh
+	active := !halted && !onlyUnapprovedCodex && (len(wired) > 0 || envSession != "" || fresh)
+	hooksState := "off"
+	switch {
+	case halted:
+		hooksState = "halted"
+	case onlyUnapprovedCodex:
+		hooksState = "installed_pending_approval"
+	case active:
+		hooksState = "active"
+	}
 	spaceName, spaceScope := SpaceScopeSummary(project)
 
 	report := agentStatusReport{
 		Active:        active,
+		HooksState:    hooksState,
 		Halted:        halted,
 		Space:         spaceName,
 		SpaceScope:    spaceScope,
@@ -219,6 +239,10 @@ func AgentStatus(args []string, w io.Writer) error {
 		LedgerDir:     ledgerDir,
 		MarkerPath:    markerPath,
 		MarkerFresh:   fresh,
+	}
+	if codexWired {
+		v := codexVerified
+		report.CodexHooksVerified = &v
 	}
 	if hasMarker {
 		c := rec

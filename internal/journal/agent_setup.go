@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // claudeHookEvents are the Claude Code hook events wired by `cub agent setup`
@@ -143,6 +144,34 @@ func isCodexWired(codexHome string) bool {
 				return true
 			}
 		}
+	}
+	return false
+}
+
+func codexVerifiedPath() string {
+	return filepath.Join(filepath.Dir(Dir()), "codex-hooks-verified")
+}
+
+// markCodexHooksVerified records that at least one live Codex CLI hook event
+// has been trusted and executed by Codex (after the user approved /hooks).
+func markCodexHooksVerified(now time.Time) {
+	p := codexVerifiedPath()
+	if _, err := os.Stat(p); err == nil {
+		return
+	}
+	_ = os.MkdirAll(filepath.Dir(p), 0o700)
+	_ = os.WriteFile(p, []byte(now.UTC().Format(time.RFC3339)+"\n"), 0o600)
+}
+
+// CodexHooksVerified reports whether Codex CLI hooks have actually fired on
+// this machine or project (distinguishing installed-but-unapproved hooks from
+// trusted, active hooks).
+func CodexHooksVerified(project string) bool {
+	if _, err := os.Stat(codexVerifiedPath()); err == nil {
+		return true
+	}
+	if rec, ok := ReadActiveSession(project, 0, time.Now().UTC()); ok && rec.Harness == "codex" {
+		return true
 	}
 	return false
 }
@@ -290,6 +319,11 @@ func AgentSetup(args []string, w io.Writer) error {
 	}
 	if *remove {
 		if len(removed) > 0 {
+			for _, r := range removed {
+				if r == "Codex CLI" {
+					_ = os.Remove(codexVerifiedPath())
+				}
+			}
 			fmt.Fprintf(w, "\nRemoved ConfigHub hooks from: %s. Your recorded history in %s and unrelated settings were kept.\n", strings.Join(removed, ", "), Dir())
 		}
 		return nil

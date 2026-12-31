@@ -100,6 +100,9 @@ func hookForClientMode(stdin io.Reader, stdout io.Writer, codex, agy bool) {
 		}
 		return
 	}
+	if codex {
+		markCodexHooksVerified(time.Now().UTC())
+	}
 	// Honor the person's emergency halt file (~/.confighub/halt) on PreToolUse
 	// even when CUB_MINI_RECORD=0 disables local prompt/change recording.
 	if e.Event == "PreToolUse" && agyHaltExists() {

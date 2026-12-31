@@ -51,6 +51,7 @@ func TestDeliveryOrderMustPinEveryCurrentUnit(t *testing.T) {
 // A clean checkout of exactly the deployed revision is enough to verify a
 // local overlay. Removing the old blanket refusal must not bypass rendering.
 func TestDeployKustomizeVerifiesTheDeployedOverlay(t *testing.T) {
+	needsRenderer(t)
 	for _, changed := range []bool{false, true} {
 		t.Run(map[bool]string{false: "matching", true: "changed overlay"}[changed], func(t *testing.T) {
 			repo := t.TempDir()
@@ -101,6 +102,7 @@ func TestDeployKustomizeVerifiesTheDeployedOverlay(t *testing.T) {
 }
 
 func TestKustomizeReturnPreservesTheBaseAndChecksItsPatches(t *testing.T) {
+	needsRenderer(t)
 	for _, generated := range []bool{false, true} {
 		t.Run(map[bool]string{false: "ConfigMap", true: "hashed generator"}[generated], func(t *testing.T) {
 			files := map[string]string{}
@@ -171,6 +173,7 @@ func TestKustomizeReturnPreservesTheBaseAndChecksItsPatches(t *testing.T) {
 }
 
 func TestKustomizeReturnRefusesUnreproducibleChangesWithoutWriting(t *testing.T) {
+	needsRenderer(t)
 	repo := writeKustomizeFixture(t, kustomizeFixture)
 	git1(t, repo, "init", "-q", "-b", "main")
 	git1(t, repo, "add", ".")
@@ -253,6 +256,7 @@ func TestAdoptRefusesTwoOverlaysMappedToOneCopy(t *testing.T) {
 }
 
 func TestAdoptCarriesAnEnvironmentSpecificGeneratedConfigMap(t *testing.T) {
+	needsRenderer(t)
 	files := map[string]string{}
 	for p, v := range kustomizeFixture {
 		files[p] = v
