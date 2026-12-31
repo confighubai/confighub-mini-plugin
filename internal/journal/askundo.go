@@ -244,7 +244,7 @@ func (s session) askBeforeUndo(e event, now time.Time, out io.Writer) (bool, err
 				if val == "" || Credential(k, val) {
 					continue
 				}
-				if sw.maybe && !strings.Contains(bashCmd, lastToken(k)) && !strings.Contains(bashCmd, val) {
+				if !mentionsSettingInBash(bashCmd, lastToken(k), val) {
 					continue
 				}
 				h := latestSetting(byValue[rel+"\x00"+k], val)
@@ -1068,4 +1068,44 @@ func isExplicitRollbackPrompt(prompt string) bool {
 		}
 	}
 	return false
+}
+
+// mentionsSettingInBash reports whether an opaque shell command (such as an
+// inline python3/perl/jq/node script) appears to target a specific reasoned
+// key or its current value, avoiding false holds on unrelated shell redirects
+// (e.g. `./scale.sh 1 > k8s/api.yaml`) or edits to sibling keys in the same file.
+func mentionsSettingInBash(bashCmd, keyToken, val string) bool {
+	if keyToken != "" && strings.Contains(bashCmd, keyToken) {
+		return true
+	}
+	if val == "" {
+		return false
+	}
+	if len(val) == 1 {
+		for _, pat := range []string{`"` + val + `"`, `'` + val + `'`, `=` + val, `: ` + val, `/` + val + `/`} {
+			if strings.Contains(bashCmd, pat) {
+				return true
+			}
+		}
+		return false
+	}
+	for i := 0; i < len(bashCmd); {
+		idx := strings.Index(bashCmd[i:], val)
+		if idx < 0 {
+			return false
+		}
+		start := i + idx
+		end := start + len(val)
+		leftOK := start == 0 || !isIdentByte(bashCmd[start-1])
+		rightOK := end == len(bashCmd) || !isIdentByte(bashCmd[end])
+		if leftOK && rightOK {
+			return true
+		}
+		i = start + 1
+	}
+	return false
+}
+
+func isIdentByte(b byte) bool {
+	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '_'
 }
