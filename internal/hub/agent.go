@@ -1031,8 +1031,8 @@ func haltAgents(cub func() string, args []string) error {
 	if err := os.WriteFile(haltFile(), []byte(time.Now().Format(time.RFC3339)+"\n"), 0o600); err != nil {
 		return err
 	}
-	fmt.Println("⛔ ConfigHub HALTED — each Claude Code / Antigravity session with hooks intact stops at its next tool call, and new ones at their first.")
-	fmt.Println("Not stopped: a process an agent already started, sessions without the plugin, Codex. Credentials on this machine stay valid.")
+	fmt.Println("⛔ ConfigHub HALTED — each Claude Code, Codex CLI (with approved /hooks), and Antigravity session with hooks intact stops at its next tool call, and new ones at their first.")
+	fmt.Println("Not stopped: a process an agent already started, or sessions without approved ConfigHub hooks. Credentials on this machine stay valid.")
 	if used := journal.UsedSince(time.Now().Add(-24 * time.Hour)); len(used) > 0 {
 		fmt.Printf("In the last day the record shows agents here using: %s. If those credentials may have been misused, revoke them where they were issued.\n", strings.Join(used, ", "))
 	}

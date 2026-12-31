@@ -47,7 +47,7 @@ func (s storySpec) WalkthroughRawMDURL() string {
 	return walkthroughRawBaseURL + s.WalkthroughFile
 }
 
-// flagshipStories are the 8 curated, self-contained interactive journeys spanning
+// flagshipStories are the curated, self-contained interactive journeys spanning
 // Zero Hub -> Cloud Hub (or optional Local Hub) -> AI Operations Factory.
 var flagshipStories = []storySpec{
 	{

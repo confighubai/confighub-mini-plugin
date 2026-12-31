@@ -40,7 +40,27 @@ func (s session) askBeforeUndo(e event, now time.Time, out io.Writer) (bool, err
 		}
 	}
 	writes := s.pendingWrites(e)
-	if len(writes) == 0 {
+	var bashCmd string
+	var opaqueWrites []shellWrite
+	if e.Tool == "Bash" {
+		var in struct {
+			Command string `json:"command"`
+		}
+		_ = json.Unmarshal(e.Input, &in)
+		bashCmd = in.Command
+		if bashCmd != "" && !writesNoFiles(bashCmd) {
+			cwd := e.Cwd
+			if cwd == "" {
+				cwd = s.project
+			}
+			for _, sw := range readShell(bashCmd, cwd).writes {
+				if sw.unknown {
+					opaqueWrites = append(opaqueWrites, sw)
+				}
+			}
+		}
+	}
+	if len(writes) == 0 && len(opaqueWrites) == 0 {
 		return false, nil
 	}
 	this := filepath.Base(s.dir)
@@ -180,6 +200,97 @@ func (s session) askBeforeUndo(e event, now time.Time, out io.Writer) (bool, err
 			lines = append(lines, fmt.Sprintf("%s. An earlier session set it to %s %s. It undoes that. Every change to it: /cub:why %s",
 				change, show(v.Old), set, name))
 			heldTargets = append(heldTargets, name+" in "+rel)
+		}
+	}
+	// F1: Guard opaque shell/interpreter writes (python3 -c, perl -pi, jq, node,
+	// ruby) targeting config files that carry earlier reasoned values.
+	if len(opaqueWrites) > 0 {
+		handled := map[string]bool{}
+		for _, w := range writes {
+			handled[canonicalPath(w.path)] = true
+		}
+		for _, sw := range opaqueWrites {
+			if handled[canonicalPath(sw.path)] {
+				continue
+			}
+			handled[canonicalPath(sw.path)] = true
+			targetProject := s.project
+			rel := relPath(s.project, sw.path)
+			if strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) {
+				targetProject = Project(filepath.Dir(sw.path))
+				if checksLevel(targetProject) == checksOff {
+					continue
+				}
+				rel = relPath(targetProject, sw.path)
+				if strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) {
+					continue
+				}
+			}
+			pr := loadProjRecords(targetProject)
+			if len(pr.ids) == 0 {
+				continue
+			}
+			current, err := os.ReadFile(sw.path)
+			if err != nil || len(current) > maxFile || Kind(rel, current) == "" {
+				continue
+			}
+			then, ok := Flat(rel, current)
+			if !ok {
+				continue
+			}
+			_, byValue := valueHistory(pr.ids, pr.sets, func(f, _ string) bool { return f == rel })
+			for _, k := range valueNames(then) {
+				val := then[k]
+				if val == "" || Credential(k, val) {
+					continue
+				}
+				if sw.maybe && !strings.Contains(bashCmd, lastToken(k)) && !strings.Contains(bashCmd, val) {
+					continue
+				}
+				h := latestSetting(byValue[rel+"\x00"+k], val)
+				if h == nil {
+					continue
+				}
+				why := h.why
+				if why == "" {
+					why = h.asked
+				}
+				if len(prompts) > 0 && h.old != "" && strings.Contains(bashCmd, h.old) && isExplicitRollbackPrompt(prompts[len(prompts)-1]) {
+					continue
+				}
+				rest := k + " " + rel + " " + siblingContext(then, k)
+				if why == "" || namesTheReason(why, strings.Join(prompts, "\n"), rest) {
+					continue
+				}
+				holdKey := "ask-undo:" + rel + "\x00" + k
+				if canonicalPath(targetProject) != canonicalPath(s.project) {
+					holdKey = "ask-undo:" + canonicalPath(sw.path) + "\x00" + k
+				}
+				if askMode {
+					if !e.Codex {
+						told, err := s.toldOf(holdKey, now)
+						if err != nil || told {
+							continue
+						}
+					}
+				} else {
+					previouslyHeld, hasPrompts, confirmed := holdConfirmedAfter(entries, holdKey)
+					if previouslyHeld && ((!e.Codex && !hasPrompts) || confirmed) {
+						continue
+					}
+					if err := s.add(Entry{At: now, What: "history", File: holdKey}); err != nil {
+						return false, err
+					}
+				}
+				name := shortPath(k)
+				set := fmt.Sprintf("when asked: %q", strings.TrimRight(firstSentence(why, 200), ".;: "))
+				if h.why != "" {
+					set = fmt.Sprintf("because: %q", strings.TrimRight(firstSentence(why, 200), ".;: "))
+				}
+				lines = append(lines, fmt.Sprintf("this command modifies %s via a script where %s is %s (an earlier session set it %s). What this command would leave in %s cannot be read beforehand; use Edit/apply_patch to change another setting safely. Every change to it: /cub:why %s",
+					rel, name, show(val), set, rel, name))
+				heldTargets = append(heldTargets, name+" in "+rel)
+			}
 		}
 	}
 	if len(lines) == 0 {

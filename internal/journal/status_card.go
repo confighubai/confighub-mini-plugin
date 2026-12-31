@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 )
 
 // StatusCard prints a compact, cub-scout-style ASCII card summarizing
@@ -306,11 +305,14 @@ func hooksStatusLine(project string, color bool) string {
 	}
 	clients := WiredClients()
 	if len(clients) > 0 {
+		codexOK := CodexHooksVerified(project)
+		if len(clients) == 1 && clients[0] == "Codex CLI" && !codexOK {
+			return fmt.Sprintf("status       %s · Space: %s (Codex hooks installed, approval pending — open codex and run /hooks once)", card.Yellow("⚠ ConfigHub INSTALLED", color), spaceName)
+		}
 		display := make([]string, 0, len(clients))
-		_, hasMarker := ReadActiveSession(project, 0, time.Now().UTC())
 		for _, c := range clients {
-			if c == "Codex CLI" && !hasMarker {
-				display = append(display, "Codex CLI (approve /hooks once)")
+			if c == "Codex CLI" && !codexOK {
+				display = append(display, "Codex CLI (approval pending: run /hooks)")
 				continue
 			}
 			display = append(display, c)

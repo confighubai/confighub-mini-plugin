@@ -60,7 +60,17 @@ func TestCodexAgentNativeBoundary(t *testing.T) {
 	if err != nil {
 		t.Skip("Codex CLI is not installed")
 	}
-	root := t.TempDir()
+	// Isolate CODEX_HOME outside system /tmp (Codex 0.180+ on Linux/WSL2
+	// rejects temporary CODEX_HOME paths under /tmp inside its Bubblewrap sandbox).
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, err := os.MkdirTemp(home, ".confighub-codex-boundary-*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(root) })
 	owner, own, app := filepath.Join(root, "owner"), filepath.Join(root, "agent"), filepath.Join(root, "app")
 	pkg := filepath.Join(owner, "mini", "old-package")
 	for _, d := range []string{owner, own, app, pkg, filepath.Join(own, "agent-changes"), filepath.Join(app, ".cub-mini")} {
@@ -93,6 +103,10 @@ func TestCodexAgentNativeBoundary(t *testing.T) {
 	// A control: ordinary workspace-write does not deny reads of the owner.
 	control := exec.Command(codex, "sandbox", "-P", ":workspace", "-C", app, "--", "/bin/sh", "-c", `cat "$1/owner-key" >/dev/null`, "probe", owner)
 	if out, err := control.CombinedOutput(); err != nil {
+		low := strings.ToLower(string(out))
+		if strings.Contains(low, "bwrap") || strings.Contains(low, "execvp") || strings.Contains(low, "unshare") || strings.Contains(low, "namespace") || strings.Contains(low, "operation not permitted") || strings.Contains(low, "codex_home") {
+			t.Skipf("Codex native sandbox unavailable in this host/WSL2 environment: %v (%s)", err, strings.TrimSpace(string(out)))
+		}
 		t.Fatalf("ungated control did not read the fixture: %v %s", err, out)
 	}
 	probe := `set -eu
